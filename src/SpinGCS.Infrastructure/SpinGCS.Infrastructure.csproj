@@ -5,6 +5,11 @@
   <ItemGroup>
     <ProjectReference Include="..\SpinGCS.Domain\SpinGCS.Domain.csproj" />
     <ProjectReference Include="..\SpinGCS.Application\SpinGCS.Application.csproj" />
+    <ProjectReference Include="..\SpinGCS.Drivers.Abstractions\SpinGCS.Drivers.Abstractions.csproj" />
+    <ProjectReference Include="..\SpinGCS.Drivers.Simulator\SpinGCS.Drivers.Simulator.csproj" />
+    <ProjectReference Include="..\SpinGCS.Drivers.Modbus\SpinGCS.Drivers.Modbus.csproj" />
+    <ProjectReference Include="..\SpinGCS.Drivers.SerialAscii\SpinGCS.Drivers.SerialAscii.csproj" />
+    <ProjectReference Include="..\SpinGCS.Drivers.InterfaceBox\SpinGCS.Drivers.InterfaceBox.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.11" />

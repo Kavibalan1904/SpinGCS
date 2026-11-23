@@ -20,11 +20,6 @@ public class CalibrationViewModel : ViewModelBase
     public override string Title => "Sensor & Channel Calibration";
 }
 
-public class DevicesViewModel : ViewModelBase
-{
-    public override string Title => "Hardware Devices & Probes";
-}
-
 public class ReportsViewModel : ViewModelBase
 {
     public override string Title => "Inspection Reports & CSV Export";

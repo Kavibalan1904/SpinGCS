@@ -59,9 +59,29 @@ public interface IProbeDriver : IAsyncDisposable
 }
 ```
 
+### Implemented Drivers (Phase 1)
+1. **SimulatorDriver (`Simulator`)**:
+   - Supports configurable waveforms: Sine, Ramp, Constant, Random Walk, Gaussian noise, and linear thermal drift.
+   - Built-in fault injection: `Timeout`, `Saturation` (> 3.0 mm travel limit), `CableBreak`, and `Stale`.
+   - Deterministic test reproducibility via pseudo-random seed parameter.
+2. **InterfaceBoxDriver (`InterfaceBox`)**:
+   - Configurable, profile-driven driver for external digitizer interface boxes.
+   - Profile-driven parsing in JSON (`*.boxprofile.json`) supporting Regex and ByteOffset parsing, endianness, framing, and checksum verification (XOR, LRC, CRC-16).
+   - Bundles `MockInterfaceBox`, an in-process TCP loopback server emulating hardware digitizers for complete hardware-free automated testing.
+   - Emits raw `RawTrafficLogEntry` events (TX/RX, ASCII, Hex, Timestamp) consumed by the Protocol Analyser screen.
+3. **ModbusDriver (`Modbus`)**:
+   - Modbus TCP and RTU support.
+   - Configurable Unit ID, register addresses, register counts, and poll intervals.
+   - Full decoding for `Int16`, `UInt16`, `Int32`, `UInt32`, `Float32` across `BigEndian` (ABCD), `LittleEndian` (DCBA), `WordSwap` (CDAB), and `ByteSwap` (BADC).
+   - Auto-reconnect with exponential back-off (100 ms to 5000 ms).
+4. **SerialAsciiDriver (`SerialAscii`)**:
+   - Supports Free-Running stream mode and Polled Request-Response mode.
+   - Configurable COM port, baud rate, data bits, parity, stop bits, and terminator.
+   - Dual parsing engine: Regex with named capture group `(?<val>...)` and fixed substring columns.
+
 ### High-Throughput Acquisition Pipeline
 * **Isolation**: Each device represents a physical connection (COM, TCP, Simulator). Each channel represents an input on that device.
-* **Bounded Queues**: Each channel maintains a dedicated `System.Threading.Channels.Channel<RawSample>` bounded queue (capacity 1024, `BoundedChannelFullMode.DropOldest`). A slow consumer or UI redraw lag can never backpressure hardware acquisition.
+* **Bounded Queues**: Each channel maintains a dedicated `System.Threading.Channels.Channel<ChannelReading>` bounded queue (capacity 1024, `BoundedChannelFullMode.DropOldest`). A slow consumer or UI redraw lag can never backpressure hardware acquisition.
 * **Fault Isolation**: A timeout or communication failure on one channel/device sets `SampleQuality.Fault` or `SampleQuality.Timeout` on that channel only. Other channels continue uninterrupted.
 * **Last Known Value**: On fault, the acquisition service retains the last good reading greyed-out and logs the fault condition.
 

@@ -9,6 +9,7 @@
     <ProjectReference Include="..\..\src\SpinGCS.Drivers.Simulator\SpinGCS.Drivers.Simulator.csproj" />
     <ProjectReference Include="..\..\src\SpinGCS.Drivers.Modbus\SpinGCS.Drivers.Modbus.csproj" />
     <ProjectReference Include="..\..\src\SpinGCS.Drivers.SerialAscii\SpinGCS.Drivers.SerialAscii.csproj" />
+    <ProjectReference Include="..\..\src\SpinGCS.Drivers.InterfaceBox\SpinGCS.Drivers.InterfaceBox.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

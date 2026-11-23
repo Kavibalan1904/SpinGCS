@@ -181,33 +181,256 @@
     </Border>
   </DataTemplate>
 
-  <!-- Devices View -->
+  <!-- Devices & Protocol Analyser View -->
   <DataTemplate DataType="{x:Type vm:DevicesViewModel}">
-    <Border Background="{DynamicResource BrushSurface}"
-            BorderBrush="{DynamicResource BrushBorder}"
-            BorderThickness="1"
-            CornerRadius="6"
-            Padding="24"
-            Margin="16">
-      <StackPanel>
-        <TextBlock Text="HARDWARE DEVICES"
-                   FontWeight="Bold"
-                   FontSize="{DynamicResource FontSizeCaption}"
-                   Foreground="{DynamicResource BrushTextSecondary}" />
-        <TextBlock Text="IProbeDriver Connections &amp; Diagnostics"
-                   FontWeight="SemiBold"
-                   FontSize="{DynamicResource FontSizeHeader}"
-                   Foreground="{DynamicResource BrushTextPrimary}"
-                   Margin="0,4,0,16" />
-        <Border Background="{DynamicResource BrushSurfaceSecondary}"
-                CornerRadius="4"
-                Padding="16">
-          <TextBlock Text="Phase 1 &amp; 2 will manage physical drivers (Simulator, Modbus RTU/TCP, Serial ASCII, Interface Box) with live diagnostic signal tests."
-                     FontSize="{DynamicResource FontSizeBody}"
-                     Foreground="{DynamicResource BrushTextSecondary}" />
+    <Grid Margin="16">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <!-- Top Diagnostics Bar -->
+      <Border Grid.Row="0"
+              Background="{DynamicResource BrushSurface}"
+              BorderBrush="{DynamicResource BrushBorder}"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="16"
+              Margin="0,0,0,16">
+        <DockPanel LastChildFill="False">
+          <StackPanel DockPanel.Dock="Left">
+            <TextBlock Text="HARDWARE DEVICES &amp; PROTOCOL ANALYSER"
+                       FontWeight="Bold"
+                       FontSize="{DynamicResource FontSizeCaption}"
+                       Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="Interface Box Diagnostics, Emulation &amp; Traffic Stream"
+                       FontWeight="SemiBold"
+                       FontSize="{DynamicResource FontSizeHeader}"
+                       Foreground="{DynamicResource BrushTextPrimary}"
+                       Margin="0,4,0,0" />
+          </StackPanel>
+
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <!-- Mock Box Status Indicator -->
+            <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                    BorderBrush="{DynamicResource BrushBorder}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="12,6"
+                    Margin="0,0,12,0">
+              <TextBlock Text="{Binding MockBoxStatusText}"
+                         FontWeight="SemiBold"
+                         FontSize="{DynamicResource FontSizeBody}"
+                         Foreground="{DynamicResource BrushTextPrimary}" />
+            </Border>
+
+            <Button Command="{Binding ToggleMockBoxCommand}"
+                    Style="{DynamicResource IndustrialPrimaryButtonStyle}"
+                    MinHeight="38"
+                    Padding="16,6"
+                    Content="Toggle Mock Box"
+                    Margin="0,0,8,0" />
+
+            <Button Command="{Binding ClearLogsCommand}"
+                    Style="{DynamicResource IndustrialSecondaryButtonStyle}"
+                    MinHeight="38"
+                    Padding="12,6"
+                    Content="Clear Log" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Main Workspace: Split between Tester & Protocol Analyser -->
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="420" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left: Profile Configuration & Live Parser Tester -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource BrushSurface}"
+                BorderBrush="{DynamicResource BrushBorder}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="16"
+                Margin="0,0,16,0">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+              <TextBlock Text="PROTOCOL PROFILE TESTER"
+                         FontWeight="Bold"
+                         FontSize="{DynamicResource FontSizeSubtitle}"
+                         Foreground="{DynamicResource BrushTextPrimary}" />
+              <TextBlock Text="Validate protocol regex/framing parsing against incoming raw frames."
+                         FontSize="{DynamicResource FontSizeCaption}"
+                         Foreground="{DynamicResource BrushTextSecondary}"
+                         Margin="0,2,0,16" />
+
+              <!-- Active Profile Info -->
+              <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                      CornerRadius="4"
+                      Padding="12"
+                      Margin="0,0,0,16">
+                <StackPanel>
+                  <TextBlock Text="Active Profile: PLACEHOLDER Profile"
+                             FontWeight="Bold"
+                             FontSize="{DynamicResource FontSizeCaption}"
+                             Foreground="{DynamicResource BrushTextPrimary}" />
+                  <TextBlock Text="Regex: CH(?&lt;ch&gt;\d+):(?&lt;val&gt;[-+]?\d*\.?\d+)"
+                             FontFamily="{DynamicResource MonospaceFontFamily}"
+                             FontSize="11"
+                             Foreground="{DynamicResource BrushTextSecondary}"
+                             Margin="0,4,0,0" />
+                  <TextBlock Text="Transport: TCP / Virtual COM (Configurable)"
+                             FontSize="11"
+                             Foreground="{DynamicResource BrushTextSecondary}"
+                             Margin="0,2,0,0" />
+                </StackPanel>
+              </Border>
+
+              <!-- Test Raw Line Input -->
+              <TextBlock Text="Raw Sample Line:"
+                         FontWeight="SemiBold"
+                         FontSize="{DynamicResource FontSizeBody}"
+                         Foreground="{DynamicResource BrushTextPrimary}"
+                         Margin="0,0,0,6" />
+              <TextBox Text="{Binding TestInputText, UpdateSourceTrigger=PropertyChanged}"
+                       FontFamily="{DynamicResource MonospaceFontFamily}"
+                       FontSize="13"
+                       Padding="8,6"
+                       Background="{DynamicResource BrushSurface}"
+                       Foreground="{DynamicResource BrushTextPrimary}"
+                       BorderBrush="{DynamicResource BrushBorder}"
+                       Margin="0,0,0,12" />
+
+              <Button Command="{Binding TestProfileParsingCommand}"
+                      Style="{DynamicResource IndustrialPrimaryButtonStyle}"
+                      HorizontalAlignment="Left"
+                      MinHeight="38"
+                      Padding="16,6"
+                      Content="Test Profile Parsing"
+                      Margin="0,0,0,16" />
+
+              <!-- Test Result Readout -->
+              <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                      BorderBrush="{DynamicResource BrushBorder}"
+                      BorderThickness="1"
+                      CornerRadius="4"
+                      Padding="12"
+                      Margin="0,0,0,24">
+                <StackPanel>
+                  <TextBlock Text="Parsed Result:"
+                             FontSize="{DynamicResource FontSizeCaption}"
+                             FontWeight="Bold"
+                             Foreground="{DynamicResource BrushTextMuted}" />
+                  <TextBlock Text="{Binding TestParseResult}"
+                             FontFamily="{DynamicResource MonospaceFontFamily}"
+                             FontSize="{DynamicResource FontSizeSubtitle}"
+                             FontWeight="Bold"
+                             Foreground="{DynamicResource BrushTextPrimary}"
+                             Margin="0,4,0,0" />
+                </StackPanel>
+              </Border>
+
+              <!-- Live Signal Diagnostic Test Panel -->
+              <TextBlock Text="LIVE SIGNAL TEST (BEFORE SAVE)"
+                         FontWeight="Bold"
+                         FontSize="{DynamicResource FontSizeSubtitle}"
+                         Foreground="{DynamicResource BrushTextPrimary}" />
+              <TextBlock Text="Verify probe connection, raw volts, and engineering scaling."
+                         FontSize="{DynamicResource FontSizeCaption}"
+                         Foreground="{DynamicResource BrushTextSecondary}"
+                         Margin="0,2,0,12" />
+
+              <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                      CornerRadius="4"
+                      Padding="12">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+
+                  <TextBlock Grid.Row="0" Grid.Column="0" Text="Raw Volts / Counts:" Foreground="{DynamicResource BrushTextSecondary}" />
+                  <TextBlock Grid.Row="0" Grid.Column="1" Text="+2.4985 V" FontFamily="{DynamicResource MonospaceFontFamily}" FontWeight="Bold" />
+
+                  <TextBlock Grid.Row="1" Grid.Column="0" Text="Calibrated Engineering:" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,6,0,0" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="+12.4985 mm" FontFamily="{DynamicResource MonospaceFontFamily}" FontWeight="Bold" Foreground="{DynamicResource BrushStatusOk}" Margin="0,6,0,0" />
+
+                  <TextBlock Grid.Row="2" Grid.Column="0" Text="Signal Quality:" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,6,0,0" />
+                  <TextBlock Grid.Row="2" Grid.Column="1" Text="GOOD (50 Hz)" FontWeight="Bold" Foreground="{DynamicResource BrushStatusOk}" Margin="0,6,0,0" />
+                </Grid>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
         </Border>
-      </StackPanel>
-    </Border>
+
+        <!-- Right: Protocol Analyser Stream (Hex & ASCII) -->
+        <Border Grid.Column="1"
+                Background="{DynamicResource BrushSurface}"
+                BorderBrush="{DynamicResource BrushBorder}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="16">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="0,0,0,12">
+              <TextBlock Text="PROTOCOL ANALYSER TRAFFIC STREAM"
+                         FontWeight="Bold"
+                         FontSize="{DynamicResource FontSizeSubtitle}"
+                         Foreground="{DynamicResource BrushTextPrimary}" />
+              <TextBlock DockPanel.Dock="Right"
+                         Text="Real-time Sent (TX) &amp; Received (RX)"
+                         FontSize="{DynamicResource FontSizeCaption}"
+                         Foreground="{DynamicResource BrushTextSecondary}" />
+            </DockPanel>
+
+            <!-- Traffic Log Table -->
+            <DataGrid Grid.Row="1"
+                      ItemsSource="{Binding TrafficLogs}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal"
+                      HorizontalGridLinesBrush="{DynamicResource BrushBorder}"
+                      Background="{DynamicResource BrushSurface}"
+                      RowBackground="{DynamicResource BrushSurface}"
+                      AlternatingRowBackground="{DynamicResource BrushSurfaceSecondary}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="TIME (UTC)"
+                                    Binding="{Binding TimestampUtc, StringFormat='HH:mm:ss.fff'}"
+                                    FontFamily="Consolas"
+                                    Width="100" />
+                <DataGridTextColumn Header="DIR"
+                                    Binding="{Binding Direction}"
+                                    FontWeight="Bold"
+                                    Width="60" />
+                <DataGridTextColumn Header="LEN"
+                                    Binding="{Binding Length}"
+                                    Width="50" />
+                <DataGridTextColumn Header="ASCII DATA"
+                                    Binding="{Binding AsciiData}"
+                                    FontFamily="Consolas"
+                                    Width="220" />
+                <DataGridTextColumn Header="HEX DUMP"
+                                    Binding="{Binding HexData}"
+                                    FontFamily="Consolas"
+                                    Width="*" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
   </DataTemplate>
 
   <!-- Reports View -->
