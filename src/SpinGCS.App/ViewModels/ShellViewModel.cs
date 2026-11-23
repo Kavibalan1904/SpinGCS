@@ -1,0 +1,125 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SpinGCS.App.ViewModels.Pages;
+using SpinGCS.Application.Services;
+
+namespace SpinGCS.App.ViewModels;
+
+public partial class ShellViewModel : ViewModelBase
+{
+    private readonly IAppSessionService _sessionService;
+    private readonly DispatcherTimer _clockTimer;
+
+    [ObservableProperty]
+    private ViewModelBase _currentPage;
+
+    [ObservableProperty]
+    private string _connectedChannelsText = "0 / 16 Channels Online";
+
+    [ObservableProperty]
+    private string _currentUserText = "Administrator (Admin)";
+
+    [ObservableProperty]
+    private string _calibrationStateText = "Calibration: Active";
+
+    [ObservableProperty]
+    private string _utcClockText = string.Empty;
+
+    [ObservableProperty]
+    private bool _isDarkTheme = false;
+
+    public ObservableCollection<NavigationItem> NavigationItems { get; } = [];
+
+    public override string Title => "Spin GCS Shell";
+
+    public ShellViewModel(
+        IAppSessionService sessionService,
+        MeasureViewModel measureVm,
+        ChartsViewModel chartsVm,
+        PartsViewModel partsVm,
+        CalibrationViewModel calibrationVm,
+        DevicesViewModel devicesVm,
+        ReportsViewModel reportsVm,
+        AuditViewModel auditVm,
+        SettingsViewModel settingsVm)
+    {
+        _sessionService = sessionService;
+
+        NavigationItems.Add(new NavigationItem("Measure", "IconMeasure", "Alt+1", measureVm, new RelayCommand(() => NavigateTo(measureVm))));
+        NavigationItems.Add(new NavigationItem("Charts", "IconCharts", "Alt+2", chartsVm, new RelayCommand(() => NavigateTo(chartsVm))));
+        NavigationItems.Add(new NavigationItem("Parts", "IconParts", "Alt+3", partsVm, new RelayCommand(() => NavigateTo(partsVm))));
+        NavigationItems.Add(new NavigationItem("Calibration", "IconCalibration", "Alt+4", calibrationVm, new RelayCommand(() => NavigateTo(calibrationVm))));
+        NavigationItems.Add(new NavigationItem("Devices", "IconDevices", "Alt+5", devicesVm, new RelayCommand(() => NavigateTo(devicesVm))));
+        NavigationItems.Add(new NavigationItem("Reports", "IconReports", "Alt+6", reportsVm, new RelayCommand(() => NavigateTo(reportsVm))));
+        NavigationItems.Add(new NavigationItem("Audit", "IconAudit", "Alt+7", auditVm, new RelayCommand(() => NavigateTo(auditVm))));
+        NavigationItems.Add(new NavigationItem("Settings", "IconSettings", "Alt+8", settingsVm, new RelayCommand(() => NavigateTo(settingsVm))));
+
+        _currentPage = measureVm;
+        NavigationItems[0].IsSelected = true;
+
+        UpdateUserDisplay();
+        UpdateClock();
+
+        _clockTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _clockTimer.Tick += (_, _) => UpdateClock();
+        _clockTimer.Start();
+    }
+
+    [RelayCommand]
+    public void NavigateToIndex(int index)
+    {
+        if (index >= 0 && index < NavigationItems.Count)
+        {
+            NavigateTo(NavigationItems[index].ViewModel);
+        }
+    }
+
+    [RelayCommand]
+    public void ToggleTheme()
+    {
+        IsDarkTheme = !IsDarkTheme;
+        var app = System.Windows.Application.Current;
+        if (app != null)
+        {
+            string themeUri = IsDarkTheme ? "Themes/DarkTheme.xaml" : "Themes/LightTheme.xaml";
+            var dict = new System.Windows.ResourceDictionary
+            {
+                Source = new Uri(themeUri, UriKind.Relative)
+            };
+            app.Resources.MergedDictionaries.Clear();
+            app.Resources.MergedDictionaries.Add(dict);
+        }
+    }
+
+    private void NavigateTo(ViewModelBase targetViewModel)
+    {
+        CurrentPage = targetViewModel;
+        foreach (var item in NavigationItems)
+        {
+            item.IsSelected = (item.ViewModel == targetViewModel);
+        }
+    }
+
+    private void UpdateUserDisplay()
+    {
+        if (_sessionService.CurrentUser != null)
+        {
+            CurrentUserText = $"{_sessionService.CurrentUser.Name} ({_sessionService.CurrentUser.Role})";
+        }
+        else
+        {
+            CurrentUserText = "Not Logged In";
+        }
+    }
+
+    private void UpdateClock()
+    {
+        UtcClockText = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture);
+    }
+}

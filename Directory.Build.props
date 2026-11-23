@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net8.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Company>Spin GCS</Company>
+    <Product>Spin GCS</Product>
+    <Copyright>Copyright © 2026</Copyright>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,300 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:SpinGCS.App.ViewModels.Pages">
+
+  <!-- Measure View -->
+  <DataTemplate DataType="{x:Type vm:MeasureViewModel}">
+    <Border Background="{DynamicResource BrushSurface}"
+            BorderBrush="{DynamicResource BrushBorder}"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="24"
+            Margin="16">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+          <TextBlock Text="LIVE DIMENSIONAL MEASUREMENT"
+                     FontWeight="Bold"
+                     FontSize="{DynamicResource FontSizeCaption}"
+                     Foreground="{DynamicResource BrushTextSecondary}" />
+          <TextBlock Text="Multi-Channel Probe Readouts &amp; Tolerancing"
+                     FontWeight="SemiBold"
+                     FontSize="{DynamicResource FontSizeHeader}"
+                     Foreground="{DynamicResource BrushTextPrimary}"
+                     Margin="0,4,0,0" />
+        </StackPanel>
+
+        <Border Grid.Row="1"
+                Background="{DynamicResource BrushSurfaceSecondary}"
+                CornerRadius="4"
+                Padding="16"
+                Margin="0,16,0,16">
+          <TextBlock Text="Phase 1 Acquisition Engine will stream 16 live probe tiles here with high-speed bar graphs and status indicators."
+                     FontSize="{DynamicResource FontSizeBody}"
+                     Foreground="{DynamicResource BrushTextSecondary}" />
+        </Border>
+
+        <!-- Simulated Probe Tile Preview -->
+        <Border Grid.Row="2"
+                Width="320"
+                Height="180"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                Background="{DynamicResource BrushSurface}"
+                BorderBrush="{DynamicResource BrushBorder}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="16">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <DockPanel Grid.Row="0">
+              <TextBlock Text="CH01 - Outer Diameter"
+                         FontWeight="Bold"
+                         FontSize="{DynamicResource FontSizeBody}"
+                         Foreground="{DynamicResource BrushTextPrimary}" />
+              <Border HorizontalAlignment="Right"
+                      Background="{DynamicResource BrushStatusOkBackground}"
+                      CornerRadius="3"
+                      Padding="6,2">
+                <TextBlock Text="OK"
+                           FontWeight="Bold"
+                           FontSize="{DynamicResource FontSizeCaption}"
+                           Foreground="{DynamicResource BrushStatusOk}" />
+              </Border>
+            </DockPanel>
+
+            <TextBlock Grid.Row="1"
+                       Text="+12.4985 mm"
+                       Style="{DynamicResource TabularReadoutStyle}"
+                       FontSize="{DynamicResource FontSizeReadoutLarge}"
+                       Foreground="{DynamicResource BrushTextPrimary}"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Center" />
+
+            <Grid Grid.Row="2">
+              <ProgressBar Height="8"
+                           Minimum="12.45"
+                           Maximum="12.55"
+                           Value="12.4985"
+                           Foreground="{DynamicResource BrushStatusOk}"
+                           Background="{DynamicResource BrushSurfaceSecondary}" />
+            </Grid>
+          </Grid>
+        </Border>
+      </Grid>
+    </Border>
+  </DataTemplate>
+
+  <!-- Charts View -->
+  <DataTemplate DataType="{x:Type vm:ChartsViewModel}">
+    <Border Background="{DynamicResource BrushSurface}"
+            BorderBrush="{DynamicResource BrushBorder}"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="24"
+            Margin="16">
+      <StackPanel>
+        <TextBlock Text="STATISTICAL PROCESS CONTROL"
+                   FontWeight="Bold"
+                   FontSize="{DynamicResource FontSizeCaption}"
+                   Foreground="{DynamicResource BrushTextSecondary}" />
+        <TextBlock Text="SPC Control Charts &amp; Process Capability"
+                   FontWeight="SemiBold"
+                   FontSize="{DynamicResource FontSizeHeader}"
+                   Foreground="{DynamicResource BrushTextPrimary}"
+                   Margin="0,4,0,16" />
+        <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                CornerRadius="4"
+                Padding="16">
+          <TextBlock Text="Phase 4 will render live X̄-R, I-MR, and Capability Histograms with ScottPlot 5 here."
+                     FontSize="{DynamicResource FontSizeBody}"
+                     Foreground="{DynamicResource BrushTextSecondary}" />
+        </Border>
+      </StackPanel>
+    </Border>
+  </DataTemplate>
+
+  <!-- Parts View -->
+  <DataTemplate DataType="{x:Type vm:PartsViewModel}">
+    <Border Background="{DynamicResource BrushSurface}"
+            BorderBrush="{DynamicResource BrushBorder}"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="24"
+            Margin="16">
+      <StackPanel>
+        <TextBlock Text="PART PROGRAMS"
+                   FontWeight="Bold"
+                   FontSize="{DynamicResource FontSizeCaption}"
+                   Foreground="{DynamicResource BrushTextSecondary}" />
+        <TextBlock Text="Part Configurations &amp; Characteristics"
+                   FontWeight="SemiBold"
+                   FontSize="{DynamicResource FontSizeHeader}"
+                   Foreground="{DynamicResource BrushTextPrimary}"
+                   Margin="0,4,0,16" />
+        <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                CornerRadius="4"
+                Padding="16">
+          <TextBlock Text="Phase 3 will provide complete Part and Characteristic CRUD with USL / LSL tolerance limits and channel mapping."
+                     FontSize="{DynamicResource FontSizeBody}"
+                     Foreground="{DynamicResource BrushTextSecondary}" />
+        </Border>
+      </StackPanel>
+    </Border>
+  </DataTemplate>
+
+  <!-- Calibration View -->
+  <DataTemplate DataType="{x:Type vm:CalibrationViewModel}">
+    <Border Background="{DynamicResource BrushSurface}"
+            BorderBrush="{DynamicResource BrushBorder}"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="24"
+            Margin="16">
+      <StackPanel>
+        <TextBlock Text="CALIBRATION MANAGEMENT"
+                   FontWeight="Bold"
+                   FontSize="{DynamicResource FontSizeCaption}"
+                   Foreground="{DynamicResource BrushTextSecondary}" />
+        <TextBlock Text="Probe Calibration Wizard &amp; Master Blocks"
+                   FontWeight="SemiBold"
+                   FontSize="{DynamicResource FontSizeHeader}"
+                   Foreground="{DynamicResource BrushTextPrimary}"
+                   Margin="0,4,0,16" />
+        <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                CornerRadius="4"
+                Padding="16">
+          <TextBlock Text="Phase 2 will provide the Two-Point Calibration Wizard (Low/High Masters), linearity table, and calibration expiration rules."
+                     FontSize="{DynamicResource FontSizeBody}"
+                     Foreground="{DynamicResource BrushTextSecondary}" />
+        </Border>
+      </StackPanel>
+    </Border>
+  </DataTemplate>
+
+  <!-- Devices View -->
+  <DataTemplate DataType="{x:Type vm:DevicesViewModel}">
+    <Border Background="{DynamicResource BrushSurface}"
+            BorderBrush="{DynamicResource BrushBorder}"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="24"
+            Margin="16">
+      <StackPanel>
+        <TextBlock Text="HARDWARE DEVICES"
+                   FontWeight="Bold"
+                   FontSize="{DynamicResource FontSizeCaption}"
+                   Foreground="{DynamicResource BrushTextSecondary}" />
+        <TextBlock Text="IProbeDriver Connections &amp; Diagnostics"
+                   FontWeight="SemiBold"
+                   FontSize="{DynamicResource FontSizeHeader}"
+                   Foreground="{DynamicResource BrushTextPrimary}"
+                   Margin="0,4,0,16" />
+        <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                CornerRadius="4"
+                Padding="16">
+          <TextBlock Text="Phase 1 &amp; 2 will manage physical drivers (Simulator, Modbus RTU/TCP, Serial ASCII, Interface Box) with live diagnostic signal tests."
+                     FontSize="{DynamicResource FontSizeBody}"
+                     Foreground="{DynamicResource BrushTextSecondary}" />
+        </Border>
+      </StackPanel>
+    </Border>
+  </DataTemplate>
+
+  <!-- Reports View -->
+  <DataTemplate DataType="{x:Type vm:ReportsViewModel}">
+    <Border Background="{DynamicResource BrushSurface}"
+            BorderBrush="{DynamicResource BrushBorder}"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="24"
+            Margin="16">
+      <StackPanel>
+        <TextBlock Text="REPORTS &amp; EXPORT"
+                   FontWeight="Bold"
+                   FontSize="{DynamicResource FontSizeCaption}"
+                   Foreground="{DynamicResource BrushTextSecondary}" />
+        <TextBlock Text="Batch Inspection Certificates &amp; CSV Export"
+                   FontWeight="SemiBold"
+                   FontSize="{DynamicResource FontSizeHeader}"
+                   Foreground="{DynamicResource BrushTextPrimary}"
+                   Margin="0,4,0,16" />
+        <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                CornerRadius="4"
+                Padding="16">
+          <TextBlock Text="Phase 5 will generate QuestPDF inspection reports and ISO 8601 UTC CSV data exports."
+                     FontSize="{DynamicResource FontSizeBody}"
+                     Foreground="{DynamicResource BrushTextSecondary}" />
+        </Border>
+      </StackPanel>
+    </Border>
+  </DataTemplate>
+
+  <!-- Audit View -->
+  <DataTemplate DataType="{x:Type vm:AuditViewModel}">
+    <Border Background="{DynamicResource BrushSurface}"
+            BorderBrush="{DynamicResource BrushBorder}"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="24"
+            Margin="16">
+      <StackPanel>
+        <TextBlock Text="AUDIT TRAIL"
+                   FontWeight="Bold"
+                   FontSize="{DynamicResource FontSizeCaption}"
+                   Foreground="{DynamicResource BrushTextSecondary}" />
+        <TextBlock Text="Append-Only Security &amp; Calibration Audit Log"
+                   FontWeight="SemiBold"
+                   FontSize="{DynamicResource FontSizeHeader}"
+                   Foreground="{DynamicResource BrushTextPrimary}"
+                   Margin="0,4,0,16" />
+        <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                CornerRadius="4"
+                Padding="16">
+          <TextBlock Text="Phase 5 will display the tamper-evident audit viewer for logins, limit updates, and calibration overrides."
+                     FontSize="{DynamicResource FontSizeBody}"
+                     Foreground="{DynamicResource BrushTextSecondary}" />
+        </Border>
+      </StackPanel>
+    </Border>
+  </DataTemplate>
+
+  <!-- Settings View -->
+  <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+    <Border Background="{DynamicResource BrushSurface}"
+            BorderBrush="{DynamicResource BrushBorder}"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="24"
+            Margin="16">
+      <StackPanel>
+        <TextBlock Text="SETTINGS &amp; ADMINISTRATION"
+                   FontWeight="Bold"
+                   FontSize="{DynamicResource FontSizeCaption}"
+                   Foreground="{DynamicResource BrushTextSecondary}" />
+        <TextBlock Text="Application Settings &amp; Security"
+                   FontWeight="SemiBold"
+                   FontSize="{DynamicResource FontSizeHeader}"
+                   Foreground="{DynamicResource BrushTextPrimary}"
+                   Margin="0,4,0,16" />
+        <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                CornerRadius="4"
+                Padding="16">
+          <TextBlock Text="User roles, Argon2id passwords, backup &amp; restore, and system configurations are configured here."
+                     FontSize="{DynamicResource FontSizeBody}"
+                     Foreground="{DynamicResource BrushTextSecondary}" />
+        </Border>
+      </StackPanel>
+    </Border>
+  </DataTemplate>
+
+</ResourceDictionary>

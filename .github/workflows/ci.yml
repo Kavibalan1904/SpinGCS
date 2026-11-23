@@ -1,0 +1,36 @@
+name: Spin GCS CI
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET 8 SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Restore dependencies
+      run: dotnet restore SpinGCS.sln
+
+    - name: Build solution (Warnings as Errors)
+      run: dotnet build SpinGCS.sln --configuration Release --no-restore /p:TreatWarningsAsErrors=true
+
+    - name: Run Unit & Integration Tests
+      run: dotnet test SpinGCS.sln --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage"
+
+    - name: Upload Test Results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results
+        path: '**/TestResults/**'
