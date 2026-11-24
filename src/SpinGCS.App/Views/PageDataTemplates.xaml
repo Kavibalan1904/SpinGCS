@@ -2315,326 +2315,269 @@
     </Grid>
   </DataTemplate>
 
-  <!-- Parts View -->
+  <!-- Parts View (Solartron Orbit GCS Inspired Part Configuration & Screen Layout) -->
   <DataTemplate DataType="{x:Type vm:PartsViewModel}">
-    <Grid Margin="16">
+    <Grid Margin="12">
       <Grid.RowDefinitions>
+        <!-- Row 0: Part Program Selection & Name Strip -->
         <RowDefinition Height="Auto" />
+        <!-- Row 1: Orbit GCS Part Configuration Main View (Sidebar + Content Card) -->
         <RowDefinition Height="*" />
+        <!-- Row 2: Bottom Orbit GCS Navigation & Action Bar -->
+        <RowDefinition Height="46" />
       </Grid.RowDefinitions>
 
-      <!-- Parts Header -->
+      <!-- Row 0: Top Header - Part Name & Program Selector -->
       <Border Grid.Row="0"
-              Background="{DynamicResource BrushSurface}"
-              BorderBrush="{DynamicResource BrushBorder}"
+              Background="#FAFAFA"
+              BorderBrush="#BDBDBD"
               BorderThickness="1"
-              CornerRadius="6"
-              Padding="16"
-              Margin="0,0,0,16">
-        <DockPanel LastChildFill="False">
-          <StackPanel DockPanel.Dock="Left">
-            <TextBlock Text="PART PROGRAMS &amp; CHARACTERISTICS"
-                       FontWeight="Bold"
-                       FontSize="{DynamicResource FontSizeCaption}"
-                       Foreground="{DynamicResource BrushTextSecondary}" />
-            <TextBlock Text="Dimensional Drawings, Specification Limits &amp; Probe Assignments"
-                       FontWeight="SemiBold"
-                       FontSize="{DynamicResource FontSizeHeader}"
-                       Foreground="{DynamicResource BrushTextPrimary}"
-                       Margin="0,4,0,0" />
+              Padding="14,10"
+              Margin="0,0,0,10">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="340" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+
+          <!-- Part Label -->
+          <TextBlock Grid.Column="0"
+                     Text="Part"
+                     FontWeight="Bold"
+                     FontSize="18"
+                     Foreground="#212121"
+                     VerticalAlignment="Center"
+                     Margin="0,0,24,0" />
+
+          <!-- Part Name Field -->
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+            <TextBlock Text="Part Name:" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox Text="{Binding EditingPartName, UpdateSourceTrigger=PropertyChanged}" Width="240" Height="26" FontSize="11" Padding="4,2" />
           </StackPanel>
 
+          <!-- Drawing Ref -->
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+            <TextBlock Text="Drawing Ref:" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox Text="{Binding EditingPartDrawingRef, UpdateSourceTrigger=PropertyChanged}" Width="140" Height="26" FontSize="11" Padding="4,2" FontFamily="Consolas" />
+          </StackPanel>
+
+          <!-- Parts Selector Dropdown -->
+          <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="Select Program:" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <ComboBox ItemsSource="{Binding PartsList}"
+                      SelectedItem="{Binding SelectedPart}"
+                      DisplayMemberPath="Name"
+                      Width="200"
+                      Height="26"
+                      FontSize="11" />
+          </StackPanel>
+
+          <!-- Action Buttons -->
+          <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Command="{Binding NewPartCommand}" Content="New Part" Height="28" Width="80" FontSize="11" Background="#FFFFFF" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,8,0" />
+            <Button Command="{Binding SavePartCommand}" Content="Save Part" Height="28" Width="80" FontSize="11" Background="#1976D2" Foreground="#FFFFFF" FontWeight="SemiBold" BorderThickness="0" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Row 1: Orbit GCS Part Configuration Main Frame -->
+      <Border Grid.Row="1" Background="#ECEFF1" BorderBrush="#BDBDBD" BorderThickness="1" Padding="16">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <!-- Left Sidebar Navigation Tabs -->
+            <ColumnDefinition Width="150" />
+            <!-- Center Configuration Workspace -->
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <!-- LEFT SIDEBAR: Part Configuration Categories -->
+          <StackPanel Grid.Column="0" Margin="0,0,16,0">
+            <Button Command="{Binding SetPartSettingsTabCommand}" CommandParameter="Controls"
+                    Content="Controls" Height="36" Margin="0,0,0,8" FontSize="11" FontWeight="SemiBold"
+                    Background="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Controls'}"
+                    BorderBrush="#BDBDBD" BorderThickness="1" />
+
+            <Button Command="{Binding SetPartSettingsTabCommand}" CommandParameter="Logging"
+                    Content="Logging" Height="36" Margin="0,0,0,8" FontSize="11" FontWeight="SemiBold"
+                    Background="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Logging'}"
+                    BorderBrush="#BDBDBD" BorderThickness="1" />
+
+            <Button Command="{Binding SetPartSettingsTabCommand}" CommandParameter="Screen"
+                    Content="Screen" Height="36" Margin="0,0,0,8" FontSize="11" FontWeight="Bold"
+                    Background="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Screen'}"
+                    BorderBrush="#1976D2" BorderThickness="1.5" />
+
+            <Button Command="{Binding SetPartSettingsTabCommand}" CommandParameter="View Logs"
+                    Content="View Logs" Height="36" Margin="0,0,0,8" FontSize="11" FontWeight="SemiBold"
+                    Background="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='View Logs'}"
+                    BorderBrush="#BDBDBD" BorderThickness="1" />
+
+            <Button Command="{Binding SetPartSettingsTabCommand}" CommandParameter="Mastering"
+                    Content="Mastering" Height="36" Margin="0,0,0,8" FontSize="11" FontWeight="SemiBold"
+                    Background="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Mastering'}"
+                    BorderBrush="#BDBDBD" BorderThickness="1" />
+
+            <Button Command="{Binding SetPartSettingsTabCommand}" CommandParameter="Clear Mastering"
+                    Content="Clear Mastering" Height="36" Margin="0,0,0,8" FontSize="11" FontWeight="SemiBold"
+                    Background="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Clear Mastering'}"
+                    BorderBrush="#BDBDBD" BorderThickness="1" />
+
+            <Button Command="{Binding SetPartSettingsTabCommand}" CommandParameter="SPC"
+                    Content="SPC" Height="36" Margin="0,0,0,8" FontSize="11" FontWeight="SemiBold"
+                    Background="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='SPC'}"
+                    BorderBrush="#BDBDBD" BorderThickness="1" />
+          </StackPanel>
+
+          <!-- CENTER CONTENT: Group Box based on Selected Tab -->
+          <Border Grid.Column="1" Background="#FAFAFA" BorderBrush="#CFD8DC" BorderThickness="1" Padding="20">
+            <Grid>
+              <!-- TAB 1: SCREEN LAYOUT (Exact Inspiration from User's Uploaded Screenshot) -->
+              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Screen'}">
+                <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
+                  <StackPanel>
+                    <TextBlock Text="Screen Layout" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,8" />
+                    <TextBlock Text="Enter the number of readouts to display in each display mode in Gauge Mode."
+                               FontSize="11" Foreground="#424242" Margin="0,0,0,8" />
+                    <TextBlock Text="Vertical Bars - Vertical Charts (The default display)." FontSize="10" Foreground="#616161" Margin="0,0,0,2" />
+                    <TextBlock Text="Horizontal Bars - Horizontal Charts." FontSize="10" Foreground="#616161" Margin="0,0,0,2" />
+                    <TextBlock Text="Readout - Number Readouts only." FontSize="10" Foreground="#616161" Margin="0,0,0,20" />
+
+                    <!-- 1. Vertical Bars Option -->
+                    <Grid Margin="0,0,0,14" Width="440" HorizontalAlignment="Left">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="40" />
+                        <ColumnDefinition Width="40" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+
+                      <Border Grid.Column="0" Background="#0000FF" Height="38" Padding="12,0" CornerRadius="2">
+                        <TextBlock Text="Vertical Bars" Foreground="#FFFFFF" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+
+                      <TextBox Grid.Column="1" Text="{Binding VerticalBarsReadoutCount, UpdateSourceTrigger=PropertyChanged}"
+                               FontFamily="Consolas" FontWeight="Bold" FontSize="16" Height="38"
+                               HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                               BorderBrush="#9E9E9E" BorderThickness="1" Margin="4,0" />
+
+                      <Button Grid.Column="2" Command="{Binding IncrementVerticalBarsCommand}" Content="▲" Height="38" FontSize="11" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,2,0" />
+                      <Button Grid.Column="3" Command="{Binding DecrementVerticalBarsCommand}" Content="▼" Height="38" FontSize="11" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" />
+
+                      <TextBlock Grid.Column="4" Text="channels" FontSize="11" Foreground="#757575" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </Grid>
+
+                    <!-- 2. Horizontal Bars Option -->
+                    <Grid Margin="0,0,0,14" Width="440" HorizontalAlignment="Left">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="40" />
+                        <ColumnDefinition Width="40" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+
+                      <Border Grid.Column="0" Background="#0000FF" Height="38" Padding="12,0" CornerRadius="2">
+                        <TextBlock Text="Horizontal Bars" Foreground="#FFFFFF" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+
+                      <TextBox Grid.Column="1" Text="{Binding HorizontalBarsReadoutCount, UpdateSourceTrigger=PropertyChanged}"
+                               FontFamily="Consolas" FontWeight="Bold" FontSize="16" Height="38"
+                               HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                               BorderBrush="#9E9E9E" BorderThickness="1" Margin="4,0" />
+
+                      <Button Grid.Column="2" Command="{Binding IncrementHorizontalBarsCommand}" Content="▲" Height="38" FontSize="11" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,2,0" />
+                      <Button Grid.Column="3" Command="{Binding DecrementHorizontalBarsCommand}" Content="▼" Height="38" FontSize="11" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" />
+
+                      <TextBlock Grid.Column="4" Text="channels" FontSize="11" Foreground="#757575" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </Grid>
+
+                    <!-- 3. Readout (DRO) Option -->
+                    <Grid Margin="0,0,0,20" Width="440" HorizontalAlignment="Left">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="40" />
+                        <ColumnDefinition Width="40" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+
+                      <Border Grid.Column="0" Background="#0000FF" Height="38" Padding="12,0" CornerRadius="2">
+                        <TextBlock Text="Readout" Foreground="#FFFFFF" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+
+                      <TextBox Grid.Column="1" Text="{Binding NumericReadoutCount, UpdateSourceTrigger=PropertyChanged}"
+                               FontFamily="Consolas" FontWeight="Bold" FontSize="16" Height="38"
+                               HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                               BorderBrush="#9E9E9E" BorderThickness="1" Margin="4,0" />
+
+                      <Button Grid.Column="2" Command="{Binding IncrementNumericReadoutCommand}" Content="▲" Height="38" FontSize="11" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,2,0" />
+                      <Button Grid.Column="3" Command="{Binding DecrementNumericReadoutCommand}" Content="▼" Height="38" FontSize="11" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" />
+
+                      <TextBlock Grid.Column="4" Text="channels" FontSize="11" Foreground="#757575" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </Grid>
+
+                    <!-- Quick Information Banner -->
+                    <Border Background="#E8F5E9" BorderBrush="#81C784" BorderThickness="1" Padding="10,8" Margin="0,10,0,0">
+                      <TextBlock Text="💡 Tip: Changes to screen readout limits take effect immediately in the Measure Gauge display screen." FontSize="11" Foreground="#2E7D32" FontWeight="SemiBold" />
+                    </Border>
+                  </StackPanel>
+                </Border>
+              </Grid>
+
+              <!-- TAB 2: CONTROLS & LOGGING OVERVIEW -->
+              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Controls'}">
+                <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
+                  <StackPanel>
+                    <TextBlock Text="Part Controls Configuration" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,12" />
+                    <CheckBox Content="Enable Hardware Foot-switch / Push Button Triggering" IsChecked="True" FontSize="11" Margin="0,0,0,10" />
+                    <CheckBox Content="Auto-Zero All Transducers on Part Insertion" IsChecked="False" FontSize="11" Margin="0,0,0,10" />
+                    <CheckBox Content="Trigger Audio Beep on Rejection or Out of Tolerance" IsChecked="True" FontSize="11" Margin="0,0,0,10" />
+                    <CheckBox Content="Require Operator Sign-Off Before Starting New Lot" IsChecked="True" FontSize="11" Margin="0,0,0,10" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+
+              <!-- TAB 3: SPC CONFIGURATION -->
+              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='SPC'}">
+                <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
+                  <StackPanel>
+                    <TextBlock Text="Statistical Process Control (SPC) Settings" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,12" />
+                    <TextBlock Text="Default Subgroup Size (n=1..10): 5" FontSize="11" Margin="0,0,0,6" />
+                    <TextBlock Text="Control Chart Type: X-bar and R (Range) Chart" FontSize="11" Margin="0,0,0,6" />
+                    <TextBlock Text="Target Capability: Cp &gt;= 1.33, Cpk &gt;= 1.33" FontSize="11" Margin="0,0,0,6" />
+                    <CheckBox Content="Auto-flag Western Electric Rule Violations (Runs &amp; Trends)" IsChecked="True" FontSize="11" Margin="0,10,0,0" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- Row 2: Bottom Orbit GCS Navigation Strip (System, Hardware, Dimensions, Formulas, Part, Save, Gauge) -->
+      <Border Grid.Row="2" Background="#D6D6D6" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,6,0,0" Padding="8,4">
+        <DockPanel LastChildFill="False">
+          <!-- Left Orbit GCS System Tabs -->
+          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Content="System" Width="80" Height="30" FontSize="11" Background="#ECEFF1" BorderBrush="#B0BEC5" BorderThickness="1" Margin="0,0,4,0" />
+            <Button Content="Hardware" Width="80" Height="30" FontSize="11" Background="#ECEFF1" BorderBrush="#B0BEC5" BorderThickness="1" Margin="0,0,4,0" />
+            <Button Command="{Binding OpenDimensionsEditorCommand}" Content="Dimensions" Width="90" Height="30" FontSize="11" Background="#ECEFF1" BorderBrush="#1976D2" BorderThickness="1.5" Foreground="#1976D2" FontWeight="SemiBold" Margin="0,0,4,0" />
+            <Button Command="{Binding OpenDimensionsEditorCommand}" Content="Formulas" Width="80" Height="30" FontSize="11" Background="#ECEFF1" BorderBrush="#B0BEC5" BorderThickness="1" Margin="0,0,4,0" />
+            <Button Content="Part" Width="80" Height="30" FontSize="11" Background="#FFFFFF" BorderBrush="#1565C0" BorderThickness="1.5" Foreground="#1565C0" FontWeight="Bold" Margin="0,0,4,0" />
+          </StackPanel>
+
+          <!-- Right: Save & Gauge Mode Navigation -->
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Command="{Binding NewPartCommand}"
-                    Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                    MinHeight="38"
-                    Padding="14,6"
-                    Content="New Part"
-                    Margin="0,0,8,0" />
-            <Button Command="{Binding SavePartCommand}"
-                    Style="{DynamicResource IndustrialPrimaryButtonStyle}"
-                    MinHeight="38"
-                    Padding="16,6"
-                    Content="Save Part Program" />
+            <TextBlock Text="{Binding StatusMessage}" FontSize="11" Foreground="#1565C0" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" />
+            <Button Command="{Binding SavePartCommand}" Content="Save" Width="80" Height="30" FontSize="11" Background="#FFFFFF" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,8,0" />
+            <Button Content="Gauge" Width="80" Height="30" FontSize="11" Background="#1976D2" Foreground="#FFFFFF" FontWeight="Bold" BorderThickness="0" />
           </StackPanel>
         </DockPanel>
       </Border>
-
-      <!-- Main Columns: Parts List (Left) vs Characteristics & Tolerance Limits (Right) -->
-      <Grid Grid.Row="1">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="380" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-
-        <!-- Left: Part Programs List & Basic Metadata -->
-        <Border Grid.Column="0"
-                Background="{DynamicResource BrushSurface}"
-                BorderBrush="{DynamicResource BrushBorder}"
-                BorderThickness="1"
-                CornerRadius="6"
-                Padding="16"
-                Margin="0,0,16,0">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="*" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
-            <TextBlock Grid.Row="0"
-                       Text="PARTS CATALOG"
-                       FontWeight="Bold"
-                       FontSize="{DynamicResource FontSizeSubtitle}"
-                       Foreground="{DynamicResource BrushTextPrimary}"
-                       Margin="0,0,0,12" />
-
-            <DataGrid Grid.Row="1"
-                      ItemsSource="{Binding PartsList}"
-                      SelectedItem="{Binding SelectedPart}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      SelectionMode="Single"
-                      HeadersVisibility="Column"
-                      GridLinesVisibility="Horizontal"
-                      HorizontalGridLinesBrush="{DynamicResource BrushBorder}"
-                      Background="{DynamicResource BrushSurface}"
-                      RowBackground="{DynamicResource BrushSurface}"
-                      AlternatingRowBackground="{DynamicResource BrushSurfaceSecondary}">
-              <DataGrid.Columns>
-                <DataGridTextColumn Header="NAME"
-                                    Binding="{Binding Name}"
-                                    FontWeight="Bold"
-                                    Width="*" />
-                <DataGridTextColumn Header="REV"
-                                    Binding="{Binding Revision}"
-                                    Width="60" />
-                <DataGridTextColumn Header="DRAWING REF"
-                                    Binding="{Binding DrawingRef}"
-                                    FontFamily="Consolas"
-                                    Width="110" />
-              </DataGrid.Columns>
-            </DataGrid>
-
-            <!-- Part Editor Panel -->
-            <Border Grid.Row="2"
-                    Background="{DynamicResource BrushSurfaceSecondary}"
-                    CornerRadius="4"
-                    Padding="12"
-                    Margin="0,12,0,0">
-              <StackPanel>
-                <TextBlock Text="PART DETAILS"
-                           FontWeight="Bold"
-                           FontSize="{DynamicResource FontSizeCaption}"
-                           Foreground="{DynamicResource BrushTextSecondary}" />
-
-                <TextBlock Text="Part Name:" FontSize="{DynamicResource FontSizeCaption}" Margin="0,6,0,2" />
-                <TextBox Text="{Binding EditingPartName, UpdateSourceTrigger=PropertyChanged}" Height="32" Padding="6,4" />
-
-                <Grid Margin="0,6,0,0">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <StackPanel Grid.Column="0" Margin="0,0,4,0">
-                    <TextBlock Text="Revision:" FontSize="{DynamicResource FontSizeCaption}" Margin="0,0,0,2" />
-                    <TextBox Text="{Binding EditingPartRevision, UpdateSourceTrigger=PropertyChanged}" Height="32" Padding="6,4" />
-                  </StackPanel>
-                  <StackPanel Grid.Column="1" Margin="4,0,0,0">
-                    <TextBlock Text="Drawing Ref:" FontSize="{DynamicResource FontSizeCaption}" Margin="0,0,0,2" />
-                    <TextBox Text="{Binding EditingPartDrawingRef, UpdateSourceTrigger=PropertyChanged}" Height="32" Padding="6,4" />
-                  </StackPanel>
-                </Grid>
-
-                <CheckBox Content="Part Program Active"
-                          IsChecked="{Binding EditingPartActive}"
-                          Margin="0,8,0,0" />
-              </StackPanel>
-            </Border>
-          </Grid>
-        </Border>
-
-        <!-- Right: Characteristics Table & Tolerance Definition Form -->
-        <Border Grid.Column="1"
-                Background="{DynamicResource BrushSurface}"
-                BorderBrush="{DynamicResource BrushBorder}"
-                BorderThickness="1"
-                CornerRadius="6"
-                Padding="16">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="*" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
-            <!-- Table Header -->
-            <DockPanel Grid.Row="0" Margin="0,0,0,12">
-              <TextBlock Text="DIMENSIONAL CHARACTERISTICS &amp; LIMITS"
-                         FontWeight="Bold"
-                         FontSize="{DynamicResource FontSizeSubtitle}"
-                         Foreground="{DynamicResource BrushTextPrimary}" />
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button Command="{Binding NewCharacteristicCommand}"
-                        Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                        MinHeight="32"
-                        Padding="12,4"
-                        Content="Add Characteristic"
-                        Margin="0,0,8,0" />
-                <Button Command="{Binding DeleteCharacteristicCommand}"
-                        Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                        MinHeight="32"
-                        Padding="12,4"
-                        Content="Delete" />
-              </StackPanel>
-            </DockPanel>
-
-            <!-- Characteristics Table -->
-            <DataGrid Grid.Row="1"
-                      ItemsSource="{Binding CharacteristicsList}"
-                      SelectedItem="{Binding SelectedCharacteristic}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      SelectionMode="Single"
-                      HeadersVisibility="Column"
-                      GridLinesVisibility="Horizontal"
-                      HorizontalGridLinesBrush="{DynamicResource BrushBorder}"
-                      Background="{DynamicResource BrushSurface}"
-                      RowBackground="{DynamicResource BrushSurface}"
-                      AlternatingRowBackground="{DynamicResource BrushSurfaceSecondary}">
-              <DataGrid.Columns>
-                <DataGridTextColumn Header="CHARACTERISTIC"
-                                    Binding="{Binding Name}"
-                                    FontWeight="Bold"
-                                    Width="180" />
-                <DataGridTextColumn Header="CH"
-                                    Binding="{Binding ChannelId, StringFormat='CH{0}'}"
-                                    FontFamily="Consolas"
-                                    Width="65" />
-                <DataGridTextColumn Header="NOMINAL"
-                                    Binding="{Binding Nominal, StringFormat='F4'}"
-                                    FontFamily="Consolas"
-                                    Width="90" />
-                <DataGridTextColumn Header="USL"
-                                    Binding="{Binding Usl, StringFormat='F4'}"
-                                    FontFamily="Consolas"
-                                    Foreground="{DynamicResource BrushStatusReject}"
-                                    Width="90" />
-                <DataGridTextColumn Header="LSL"
-                                    Binding="{Binding Lsl, StringFormat='F4'}"
-                                    FontFamily="Consolas"
-                                    Foreground="{DynamicResource BrushStatusReject}"
-                                    Width="90" />
-                <DataGridTextColumn Header="SUBGROUP"
-                                    Binding="{Binding SubgroupSize}"
-                                    Width="80" />
-              </DataGrid.Columns>
-            </DataGrid>
-
-            <!-- Characteristic Editor Form -->
-            <Border Grid.Row="2"
-                    Background="{DynamicResource BrushSurfaceSecondary}"
-                    CornerRadius="4"
-                    Padding="16"
-                    Margin="0,12,0,0">
-              <StackPanel>
-                <TextBlock Text="CHARACTERISTIC CONFIGURATION &amp; TOLERANCE ENTRY"
-                           FontWeight="Bold"
-                           FontSize="{DynamicResource FontSizeCaption}"
-                           Foreground="{DynamicResource BrushTextSecondary}"
-                           Margin="0,0,0,8" />
-
-                <!-- Row 1: Name, Channel, Subgroup Size -->
-                <Grid Margin="0,0,0,8">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-
-                  <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                    <TextBlock Text="Characteristic Name:" FontSize="{DynamicResource FontSizeCaption}" />
-                    <TextBox Text="{Binding EditingCharName, UpdateSourceTrigger=PropertyChanged}" Height="32" Padding="6,4" Margin="0,2,0,0" />
-                  </StackPanel>
-
-                  <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                    <TextBlock Text="Probe Channel:" FontSize="{DynamicResource FontSizeCaption}" />
-                    <ComboBox ItemsSource="{Binding AvailableChannels}"
-                              SelectedValue="{Binding EditingChannelId}"
-                              SelectedValuePath="Id"
-                              DisplayMemberPath="Name"
-                              Height="32"
-                              Margin="0,2,0,0" />
-                  </StackPanel>
-
-                  <StackPanel Grid.Column="2">
-                    <TextBlock Text="Subgroup Size (n=1..10):" FontSize="{DynamicResource FontSizeCaption}" />
-                    <TextBox Text="{Binding EditingSubgroupSize, UpdateSourceTrigger=PropertyChanged}" Height="32" Padding="6,4" FontFamily="Consolas" Margin="0,2,0,0" />
-                  </StackPanel>
-                </Grid>
-
-                <!-- Row 2: Tolerancing Entry (Nominal, Upper/Lower Tol or Direct USL/LSL) -->
-                <Grid Margin="0,0,0,8">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-
-                  <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                    <TextBlock Text="Nominal:" FontSize="{DynamicResource FontSizeCaption}" />
-                    <TextBox Text="{Binding EditingNominal, UpdateSourceTrigger=PropertyChanged}" Height="32" Padding="6,4" FontFamily="Consolas" Margin="0,2,0,0" />
-                  </StackPanel>
-
-                  <StackPanel Grid.Column="1" Margin="0,0,6,0">
-                    <TextBlock Text="+ Upper Tol:" FontSize="{DynamicResource FontSizeCaption}" />
-                    <TextBox Text="{Binding EditingUpperTol, UpdateSourceTrigger=PropertyChanged}" Height="32" Padding="6,4" FontFamily="Consolas" Margin="0,2,0,0" />
-                  </StackPanel>
-
-                  <StackPanel Grid.Column="2" Margin="0,0,6,0">
-                    <TextBlock Text="- Lower Tol:" FontSize="{DynamicResource FontSizeCaption}" />
-                    <TextBox Text="{Binding EditingLowerTol, UpdateSourceTrigger=PropertyChanged}" Height="32" Padding="6,4" FontFamily="Consolas" Margin="0,2,0,0" />
-                  </StackPanel>
-
-                  <StackPanel Grid.Column="3" Margin="0,0,6,0">
-                    <TextBlock Text="Calculated USL:" FontSize="{DynamicResource FontSizeCaption}" />
-                    <TextBox Text="{Binding EditingUsl, UpdateSourceTrigger=PropertyChanged}" Height="32" Padding="6,4" FontFamily="Consolas" Margin="0,2,0,0" />
-                  </StackPanel>
-
-                  <StackPanel Grid.Column="4">
-                    <TextBlock Text="Calculated LSL:" FontSize="{DynamicResource FontSizeCaption}" />
-                    <TextBox Text="{Binding EditingLsl, UpdateSourceTrigger=PropertyChanged}" Height="32" Padding="6,4" FontFamily="Consolas" Margin="0,2,0,0" />
-                  </StackPanel>
-                </Grid>
-
-                <DockPanel LastChildFill="False">
-                  <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Command="{Binding RecalculateLimitsFromTolCommand}"
-                            Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                            MinHeight="32"
-                            Padding="12,4"
-                            Content="Calculate USL/LSL from Tol"
-                            Margin="0,0,12,0" />
-                    <TextBlock Text="{Binding StatusMessage}"
-                               FontSize="{DynamicResource FontSizeCaption}"
-                               Foreground="{DynamicResource BrushStatusWarning}"
-                               VerticalAlignment="Center" />
-                  </StackPanel>
-
-                  <Button DockPanel.Dock="Right"
-                          Command="{Binding SaveCharacteristicCommand}"
-                          Style="{DynamicResource IndustrialPrimaryButtonStyle}"
-                          MinHeight="34"
-                          Padding="20,4"
-                          Content="Save Characteristic" />
-                </DockPanel>
-              </StackPanel>
-            </Border>
-          </Grid>
-        </Border>
-      </Grid>
     </Grid>
   </DataTemplate>
 

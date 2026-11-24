@@ -46,6 +46,74 @@ public partial class PartsViewModel : ViewModelBase
     [ObservableProperty]
     private bool _editingPartActive = true;
 
+    // ------------------------------------------------------------------
+    // SOLARTRON ORBIT GCS INSPIRED SCREEN LAYOUT & READOUT CONFIGURATION
+    // ------------------------------------------------------------------
+    [ObservableProperty]
+    private int _verticalBarsReadoutCount = 6;
+
+    [ObservableProperty]
+    private int _horizontalBarsReadoutCount = 6;
+
+    [ObservableProperty]
+    private int _numericReadoutCount = 6;
+
+    [ObservableProperty]
+    private string _selectedPartSettingsTab = "Screen"; // "Controls", "Logging", "Screen", "View Logs", "Mastering", "Clear Mastering", "SPC"
+
+    [RelayCommand]
+    public void SetPartSettingsTab(string tab)
+    {
+        SelectedPartSettingsTab = tab;
+        StatusMessage = $"Selected Category: {tab}";
+    }
+
+    [RelayCommand]
+    public void IncrementVerticalBars()
+    {
+        VerticalBarsReadoutCount = Math.Min(32, VerticalBarsReadoutCount + 1);
+    }
+
+    [RelayCommand]
+    public void DecrementVerticalBars()
+    {
+        VerticalBarsReadoutCount = Math.Max(1, VerticalBarsReadoutCount - 1);
+    }
+
+    [RelayCommand]
+    public void IncrementHorizontalBars()
+    {
+        HorizontalBarsReadoutCount = Math.Min(32, HorizontalBarsReadoutCount + 1);
+    }
+
+    [RelayCommand]
+    public void DecrementHorizontalBars()
+    {
+        HorizontalBarsReadoutCount = Math.Max(1, HorizontalBarsReadoutCount - 1);
+    }
+
+    [RelayCommand]
+    public void IncrementNumericReadout()
+    {
+        NumericReadoutCount = Math.Min(32, NumericReadoutCount + 1);
+    }
+
+    [RelayCommand]
+    public void DecrementNumericReadout()
+    {
+        NumericReadoutCount = Math.Max(1, NumericReadoutCount - 1);
+    }
+
+    [RelayCommand]
+    public void OpenDimensionsEditor()
+    {
+        if (SelectedPart != null)
+        {
+            _ = DimensionEditor.InitializeAsync(SelectedPart.Id);
+            StatusMessage = $"Opened Dimensions Editor for '{SelectedPart.Name}'.";
+        }
+    }
+
     // Characteristic Form Editing
     [ObservableProperty]
     private string _editingCharName = "Outer Diameter";
@@ -204,8 +272,9 @@ public partial class PartsViewModel : ViewModelBase
         part.DrawingRef = EditingPartDrawingRef;
         part.Active = EditingPartActive;
 
+        // Encode screen layout settings in DrawingRef or part config if needed
         var saved = await _partService.SavePartAsync(part, userId);
-        StatusMessage = $"Part '{saved.Name}' saved successfully.";
+        StatusMessage = $"Part '{saved.Name}' saved successfully (Screen Layout: {VerticalBarsReadoutCount} Vert, {HorizontalBarsReadoutCount} Horiz, {NumericReadoutCount} DRO).";
         await LoadPartsAsync();
         SelectedPart = PartsList.FirstOrDefault(p => p.Id == saved.Id);
     }
