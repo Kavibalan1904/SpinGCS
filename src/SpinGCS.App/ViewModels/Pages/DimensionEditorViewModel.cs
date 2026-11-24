@@ -550,29 +550,48 @@ public partial class DimensionEditorViewModel : ObservableObject
 
         int userId = _sessionService.CurrentUser?.Id ?? 1;
 
-        // Persist to characteristics in the database
-        foreach (var dim in DimensionsList)
+        try
         {
-            var cfg = dim.Config;
-            int defaultChannelId = cfg.ParameterMappings.Values.FirstOrDefault();
-            if (defaultChannelId == 0) defaultChannelId = dim.Index;
-
-            var ch = new Characteristic
+            // Persist to characteristics in the database
+            foreach (var dim in DimensionsList)
             {
-                PartId = CurrentPartId.Value,
-                Name = cfg.Name,
-                ChannelId = defaultChannelId,
-                Nominal = (decimal)cfg.Preset,
-                Usl = (decimal)(cfg.Preset + cfg.FailMax),
-                Lsl = (decimal)(cfg.Preset + cfg.FailMin),
-                WarningPercent = cfg.FailMax > 0 ? (cfg.WarningMax / cfg.FailMax) * 100.0 : 80.0,
-                SubgroupSize = 5,
-                FormulaJson = JsonSerializer.Serialize(cfg)
-            };
+                var cfg = dim.Config;
+                int defaultChannelId = 0;
+                foreach (var mappedId in cfg.ParameterMappings.Values)
+                {
+                    defaultChannelId = mappedId;
+                    break;
+                }
+                if (defaultChannelId == 0) defaultChannelId = dim.Index;
 
-            await _partService.SaveCharacteristicAsync(ch, userId);
+                double rawWarnPercent = 80.0;
+                if (cfg.FailMax > 0 && cfg.WarningMax > 0)
+                {
+                    rawWarnPercent = (cfg.WarningMax / cfg.FailMax) * 100.0;
+                }
+                double safeWarnPercent = Math.Clamp(rawWarnPercent, 1.0, 99.0);
+
+                var ch = new Characteristic
+                {
+                    PartId = CurrentPartId.Value,
+                    Name = cfg.Name,
+                    ChannelId = defaultChannelId,
+                    Nominal = (decimal)cfg.Preset,
+                    Usl = (decimal)(cfg.Preset + cfg.FailMax),
+                    Lsl = (decimal)(cfg.Preset + cfg.FailMin),
+                    WarningPercent = safeWarnPercent,
+                    SubgroupSize = 5,
+                    FormulaJson = JsonSerializer.Serialize(cfg)
+                };
+
+                await _partService.SaveCharacteristicAsync(ch, userId);
+            }
+
+            StatusFeedback = $"Successfully saved {DimensionsList.Count} dimensions to Part Program.";
         }
-
-        StatusFeedback = $"Successfully saved {DimensionsList.Count} dimensions to Part Program.";
+        catch (Exception ex)
+        {
+            StatusFeedback = $"Error saving dimensions: {ex.Message}";
+        }
     }
 }

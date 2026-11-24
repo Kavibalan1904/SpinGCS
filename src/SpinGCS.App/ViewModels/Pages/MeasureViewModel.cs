@@ -64,7 +64,10 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
 
     // Display Modes (Orbit GCS visual options)
     [ObservableProperty]
-    private bool _isVerticalBarsMode = true;
+    private bool _isColumnBarsMode = true;
+
+    [ObservableProperty]
+    private bool _isVerticalBarsMode = false;
 
     [ObservableProperty]
     private bool _isHorizontalBarsMode = false;
@@ -78,17 +81,22 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     public void SetDisplayMode(string mode)
     {
-        IsVerticalBarsMode = (mode == "Vertical");
+        IsColumnBarsMode = (mode == "Column");
+        IsVerticalBarsMode = (mode == "Vertical" || mode == "Needle" || mode == "Ruler");
         IsHorizontalBarsMode = (mode == "Horizontal");
         IsDroMatrixMode = (mode == "Dro");
         IsCardsMode = (mode == "Cards");
-        StatusBannerMessage = $"Viewing mode: {(IsVerticalBarsMode ? "Vertical Analogue Scales" : IsDroMatrixMode ? "Big DRO Screen" : IsHorizontalBarsMode ? "Horizontal Analogue Scales" : "Card Tiles")}";
+        StatusBannerMessage = $"Viewing mode: {(IsColumnBarsMode ? "Column Gauges" : IsVerticalBarsMode ? "Vertical Scales" : IsDroMatrixMode ? "Big DRO Screen" : IsHorizontalBarsMode ? "Horizontal Analogue Scales" : "Card Tiles")}";
     }
 
     [RelayCommand]
     public void CycleDisplayMode()
     {
-        if (IsVerticalBarsMode)
+        if (IsColumnBarsMode)
+        {
+            SetDisplayMode("Vertical");
+        }
+        else if (IsVerticalBarsMode)
         {
             SetDisplayMode("Dro");
         }
@@ -98,7 +106,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         }
         else
         {
-            SetDisplayMode("Vertical");
+            SetDisplayMode("Column");
         }
     }
 
@@ -513,6 +521,37 @@ public partial class CharacteristicTileViewModel : ObservableObject
     [ObservableProperty]
     private string _peakTrackingString = "Min: -- | Max: -- | TIR: --";
 
+    // Column Gauge (Filled Bar Representation from Orbit GCS)
+    [ObservableProperty]
+    private string _columnBarBrush = "#43A047"; // Green by default
+
+    [ObservableProperty]
+    private double _columnBarTopY = 264.0;
+
+    [ObservableProperty]
+    private double _columnBarHeight;
+
+    [ObservableProperty]
+    private double _columnLiveLineY = 264.0;
+
+    [ObservableProperty]
+    private double _columnUslY = 72.0;
+
+    [ObservableProperty]
+    private double _columnWarnHighY = 96.0;
+
+    [ObservableProperty]
+    private double _columnWarnLowY = 192.0;
+
+    [ObservableProperty]
+    private double _columnLslY = 216.0;
+
+    [ObservableProperty]
+    private string _columnScaleMaxText = "1.0000";
+
+    [ObservableProperty]
+    private string _columnScaleMinText = "0.0000";
+
     public CharacteristicTileViewModel(
         Characteristic characteristic,
         int dimensionIndex = 1,
@@ -679,6 +718,9 @@ public partial class CharacteristicTileViewModel : ObservableObject
             devFromTarget = effectiveVal - Nominal;
         }
 
+        decimal warnUpper = effectiveNominal + (upperTol * (decimal)(WarningPercent / 100.0));
+        decimal warnLower = effectiveNominal - (lowerTol * (decimal)(WarningPercent / 100.0));
+
         if (effectiveVal > effectiveUsl || effectiveVal < effectiveLsl)
         {
             Status = MeasurementStatus.Reject;
@@ -687,8 +729,6 @@ public partial class CharacteristicTileViewModel : ObservableObject
         }
         else
         {
-            decimal warnUpper = effectiveNominal + (upperTol * (decimal)(WarningPercent / 100.0));
-            decimal warnLower = effectiveNominal - (lowerTol * (decimal)(WarningPercent / 100.0));
             if (effectiveVal > warnUpper || effectiveVal < warnLower)
             {
                 Status = MeasurementStatus.Warning;
@@ -725,5 +765,58 @@ public partial class CharacteristicTileViewModel : ObservableObject
         // Positive moves RIGHT (X increases), Negative moves LEFT (X decreases)
         double needleX = 220.0 + (ratio * 40.0);
         PointerOffsetX = Math.Clamp(needleX, 20.0, 420.0);
+
+        // Column Gauge (Filled Bar Representation from Orbit GCS)
+        // Canvas Height=300: Column Top=24, Bottom=264, Span=240px
+        double colTop = 24.0;
+        double colBottom = 264.0;
+        double colHeight = 240.0;
+
+        double sMax;
+        double sMin;
+        if (Config != null && Config.ScaleMax > Config.ScaleMin)
+        {
+            sMax = Config.ScaleMax;
+            sMin = Config.ScaleMin;
+        }
+        else if (IsZeroMode)
+        {
+            sMax = (double)upperTol * 2.5;
+            sMin = -(double)lowerTol * 2.5;
+        }
+        else
+        {
+            sMax = (double)Math.Max(effectiveUsl * 1.25m, 1.0m);
+            sMin = (double)Math.Min(effectiveLsl * 0.75m, 0.0m);
+        }
+
+        double span = sMax - sMin;
+        if (Math.Abs(span) < 1e-6) span = 1.0;
+
+        double readingRatio = Math.Clamp(((double)effectiveVal - sMin) / span, 0.0, 1.0);
+        ColumnBarHeight = readingRatio * colHeight;
+        ColumnBarTopY = colBottom - ColumnBarHeight;
+        ColumnLiveLineY = ColumnBarTopY;
+
+        ColumnUslY = Math.Clamp(colBottom - ((((double)effectiveUsl - sMin) / span) * colHeight), colTop, colBottom);
+        ColumnWarnHighY = Math.Clamp(colBottom - ((((double)warnUpper - sMin) / span) * colHeight), colTop, colBottom);
+        ColumnWarnLowY = Math.Clamp(colBottom - ((((double)warnLower - sMin) / span) * colHeight), colTop, colBottom);
+        ColumnLslY = Math.Clamp(colBottom - ((((double)effectiveLsl - sMin) / span) * colHeight), colTop, colBottom);
+
+        ColumnScaleMaxText = Math.Abs(sMax) >= 1000 ? $"{sMax:+0.00E0;-0.00E0;0.00E0}" : $"{sMax:F4}";
+        ColumnScaleMinText = Math.Abs(sMin) >= 1000 ? $"{sMin:+0.00E0;-0.00E0;0.00E0}" : $"{sMin:F4}";
+
+        if (Status == MeasurementStatus.Reject)
+        {
+            ColumnBarBrush = "#E53935"; // Vibrant Red (Fail)
+        }
+        else if (Status == MeasurementStatus.Warning)
+        {
+            ColumnBarBrush = "#FFA000"; // Vibrant Amber (Warning)
+        }
+        else
+        {
+            ColumnBarBrush = "#43A047"; // Vibrant Green (OK)
+        }
     }
 }
