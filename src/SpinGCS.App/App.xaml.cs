@@ -35,64 +35,79 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        // Crucial for async OnStartup in WPF: Prevent premature shutdown before MainWindow is displayed
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
         Log.Logger = SerilogConfiguration.CreateLogger(AppDomain.CurrentDomain.BaseDirectory);
         Log.Information("Starting Spin GCS Application...");
 
-        string dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "spingcs.db");
-
-        _host = Host.CreateDefaultBuilder()
-            .UseSerilog()
-            .ConfigureServices((_, services) =>
-            {
-                // Persistence
-                services.AddDbContext<SpinGcsDbContext>(options =>
-                    options.UseSqlite($"Data Source={dbPath}"));
-                services.AddScoped<IUnitOfWork, UnitOfWork>();
-
-                // Driver Factory & Acquisition
-                services.AddSingleton<IProbeDriverFactory, ProbeDriverFactory>();
-                services.AddSingleton<IAcquisitionEngine, AcquisitionEngine>();
-
-                // Core Application Services
-                services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
-                services.AddSingleton<IAppSessionService, AppSessionService>();
-                services.AddScoped<IAuthService, AuthService>();
-                services.AddScoped<IAuditService, AuditService>();
-                services.AddScoped<ICalibrationService, CalibrationService>();
-                services.AddScoped<IDeviceManagementService, DeviceManagementService>();
-                services.AddScoped<IPartService, PartService>();
-                services.AddScoped<IMeasurementService, MeasurementService>();
-                services.AddScoped<ISpcAnalysisService, SpcAnalysisService>();
-                services.AddScoped<IReportService, ReportService>();
-                services.AddScoped<IDatabaseBackupService, SqliteBackupService>();
-
-                // ViewModels
-                services.AddSingleton<ShellViewModel>();
-                services.AddTransient<MeasureViewModel>();
-                services.AddTransient<ChartsViewModel>();
-                services.AddTransient<PartsViewModel>();
-                services.AddTransient<CalibrationViewModel>();
-                services.AddTransient<DevicesViewModel>();
-                services.AddSingleton<ReportsViewModel>();
-                services.AddSingleton<AuditViewModel>();
-                services.AddSingleton<SettingsViewModel>();
-
-                // Views
-                services.AddSingleton<MainWindow>();
-            })
-            .Build();
-
-        await _host.StartAsync();
-
-        // Ensure database is initialized with default admin and simulator device
-        using (var scope = _host.Services.CreateScope())
+        try
         {
-            var db = scope.ServiceProvider.GetRequiredService<SpinGcsDbContext>();
-            await DatabaseInitializer.InitializeAsync(db);
-        }
+            string dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "spingcs.db");
 
-        var mainWindow = _host.Services.GetRequiredService<MainWindow>();
-        mainWindow.Show();
+            _host = Host.CreateDefaultBuilder()
+                .UseSerilog()
+                .ConfigureServices((_, services) =>
+                {
+                    // Persistence
+                    services.AddDbContext<SpinGcsDbContext>(options =>
+                        options.UseSqlite($"Data Source={dbPath}"));
+                    services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+                    // Driver Factory & Acquisition
+                    services.AddSingleton<IProbeDriverFactory, ProbeDriverFactory>();
+                    services.AddSingleton<IAcquisitionEngine, AcquisitionEngine>();
+
+                    // Core Application Services
+                    services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
+                    services.AddSingleton<IAppSessionService, AppSessionService>();
+                    services.AddScoped<IAuthService, AuthService>();
+                    services.AddScoped<IAuditService, AuditService>();
+                    services.AddScoped<ICalibrationService, CalibrationService>();
+                    services.AddScoped<IDeviceManagementService, DeviceManagementService>();
+                    services.AddScoped<IPartService, PartService>();
+                    services.AddScoped<IMeasurementService, MeasurementService>();
+                    services.AddScoped<ISpcAnalysisService, SpcAnalysisService>();
+                    services.AddScoped<IReportService, ReportService>();
+                    services.AddScoped<IDatabaseBackupService, SqliteBackupService>();
+
+                    // ViewModels
+                    services.AddSingleton<ShellViewModel>();
+                    services.AddTransient<MeasureViewModel>();
+                    services.AddTransient<ChartsViewModel>();
+                    services.AddTransient<PartsViewModel>();
+                    services.AddTransient<CalibrationViewModel>();
+                    services.AddTransient<DevicesViewModel>();
+                    services.AddSingleton<ReportsViewModel>();
+                    services.AddSingleton<AuditViewModel>();
+                    services.AddSingleton<SettingsViewModel>();
+
+                    // Views
+                    services.AddSingleton<MainWindow>();
+                })
+                .Build();
+
+            await _host.StartAsync();
+
+            // Ensure database is initialized with default admin and simulator device
+            using (var scope = _host.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<SpinGcsDbContext>();
+                await DatabaseInitializer.InitializeAsync(db);
+            }
+
+            var mainWindow = _host.Services.GetRequiredService<MainWindow>();
+            MainWindow = mainWindow;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            mainWindow.Show();
+            Log.Information("Spin GCS MainWindow displayed successfully.");
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "Unhandled fatal exception during application startup");
+            MessageBox.Show($"Failed to start Spin GCS:\n\n{ex.Message}\n\nCheck log at: {Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs")}", "Spin GCS Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
     }
 
     protected override async void OnExit(ExitEventArgs e)

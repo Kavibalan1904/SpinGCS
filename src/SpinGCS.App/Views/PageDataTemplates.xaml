@@ -1,6 +1,10 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:vm="clr-namespace:SpinGCS.App.ViewModels.Pages">
+                    xmlns:vm="clr-namespace:SpinGCS.App.ViewModels.Pages"
+                    xmlns:conv="clr-namespace:SpinGCS.App.Converters">
+
+  <conv:InverseBooleanConverter x:Key="InverseBooleanConverter" />
+  <conv:IconKeyToGeometryConverter x:Key="IconKeyToGeometryConverter" />
 
   <!-- Measure View -->
   <DataTemplate DataType="{x:Type vm:MeasureViewModel}">
