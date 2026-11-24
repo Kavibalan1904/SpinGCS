@@ -248,6 +248,37 @@ public partial class DimensionEditorViewModel : ObservableObject
     [ObservableProperty]
     private string _peakMinusColour = "#000000";
 
+    // -------------------------------------------------------------
+    // MODAL DIALOG 3: COLOR PICKER (Custom Color Selection)
+    // -------------------------------------------------------------
+    [ObservableProperty]
+    private bool _isColorPickerOpen;
+
+    [ObservableProperty]
+    private string _colorPickerTarget = "Colour"; // "Colour", "WarningColour", "FailColour", "PeakPlusColour", "PeakMinusColour"
+
+    [ObservableProperty]
+    private string _colorPickerTitle = "Select Dimension Colour";
+
+    [ObservableProperty]
+    private string _selectedColorHex = "#2E7D32";
+
+    public ObservableCollection<string> PaletteColors { get; } =
+    [
+        // Row 1: Metrology Standards
+        "#2E7D32", "#4CAF50", "#81C784", "#1B5E20", "#388E3C", "#00C853", "#64DD17", "#76FF03",
+        // Row 2: Warnings & Alarms
+        "#F57C00", "#FF9800", "#FFB74D", "#E65100", "#FF6D00", "#FFD600", "#FBC02D", "#FFF176",
+        // Row 3: Rejects & Failures
+        "#D32F2F", "#F44336", "#E57373", "#B71C1C", "#FF1744", "#C2185B", "#E91E63", "#880E4F",
+        // Row 4: Blues & Cyans
+        "#1976D2", "#2196F3", "#64B5F6", "#0D47A1", "#0288D1", "#00BCD4", "#00E5FF", "#00838F",
+        // Row 5: Purples & Magentas
+        "#7B1FA2", "#9C27B0", "#BA68C8", "#4A148C", "#651FFF", "#3F51B5", "#303F9F", "#1A237E",
+        // Row 6: Monochrome & Grayscale
+        "#000000", "#212121", "#424242", "#616161", "#9E9E9E", "#BDBDBD", "#E0E0E0", "#FFFFFF"
+    ];
+
     [ObservableProperty]
     private string _dimensionUnits = "mm";
 
@@ -770,6 +801,103 @@ public partial class DimensionEditorViewModel : ObservableObject
 
         IsParameterMappingOpen = false;
         StatusFeedback = "Parameter mappings successfully applied to dimension.";
+    }
+
+    // -------------------------------------------------------------
+    // COLOR PICKER COMMANDS (Custom Color Customization)
+    // -------------------------------------------------------------
+    [RelayCommand]
+    public void OpenColorPicker(string target)
+    {
+        ColorPickerTarget = target;
+        switch (target)
+        {
+            case "Colour":
+                ColorPickerTitle = "Customise Dimension Colour";
+                SelectedColorHex = Colour;
+                break;
+            case "WarningColour":
+                ColorPickerTitle = "Customise Warning Limit Colour";
+                SelectedColorHex = WarningColour;
+                break;
+            case "FailColour":
+                ColorPickerTitle = "Customise Fail Limit Colour";
+                SelectedColorHex = FailColour;
+                break;
+            case "PeakPlusColour":
+                ColorPickerTitle = "Customise Peak+ Colour";
+                SelectedColorHex = PeakPlusColour;
+                break;
+            case "PeakMinusColour":
+                ColorPickerTitle = "Customise Peak- Colour";
+                SelectedColorHex = PeakMinusColour;
+                break;
+            default:
+                ColorPickerTitle = "Select Colour";
+                SelectedColorHex = "#2E7D32";
+                break;
+        }
+
+        IsColorPickerOpen = true;
+    }
+
+    [RelayCommand]
+    public void SelectPaletteColor(string hex)
+    {
+        if (!string.IsNullOrWhiteSpace(hex))
+        {
+            SelectedColorHex = hex;
+        }
+    }
+
+    [RelayCommand]
+    public void ApplyColorPicker()
+    {
+        if (string.IsNullOrWhiteSpace(SelectedColorHex))
+        {
+            SelectedColorHex = "#2E7D32";
+        }
+
+        // Normalize hex string
+        string hex = SelectedColorHex.Trim();
+        if (!hex.StartsWith('#')) hex = "#" + hex;
+
+        switch (ColorPickerTarget)
+        {
+            case "Colour":
+                Colour = hex;
+                if (SelectedDimension != null) SelectedDimension.Config.Colour = hex;
+                StatusFeedback = $"Dimension Colour updated to {hex}.";
+                break;
+            case "WarningColour":
+                WarningColour = hex;
+                if (SelectedDimension != null) SelectedDimension.Config.WarningColour = hex;
+                StatusFeedback = $"Warning Limit Colour updated to {hex}.";
+                break;
+            case "FailColour":
+                FailColour = hex;
+                if (SelectedDimension != null) SelectedDimension.Config.FailColour = hex;
+                StatusFeedback = $"Fail Limit Colour updated to {hex}.";
+                break;
+            case "PeakPlusColour":
+                PeakPlusColour = hex;
+                if (SelectedDimension != null) SelectedDimension.Config.PeakPlusColour = hex;
+                StatusFeedback = $"Peak+ Colour updated to {hex}.";
+                break;
+            case "PeakMinusColour":
+                PeakMinusColour = hex;
+                if (SelectedDimension != null) SelectedDimension.Config.PeakMinusColour = hex;
+                StatusFeedback = $"Peak- Colour updated to {hex}.";
+                break;
+        }
+
+        IsColorPickerOpen = false;
+    }
+
+    [RelayCommand]
+    public void CloseColorPicker()
+    {
+        IsColorPickerOpen = false;
     }
 
     [RelayCommand]

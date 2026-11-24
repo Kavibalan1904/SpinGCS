@@ -6,6 +6,7 @@
   <conv:InverseBooleanConverter x:Key="InverseBooleanConverter" />
   <conv:IconKeyToGeometryConverter x:Key="IconKeyToGeometryConverter" />
   <conv:EqualStringToBrushConverter x:Key="EqualStringToBrushConverter" />
+  <conv:BooleanToBrushConverter x:Key="BooleanToBrushConverter" />
   <conv:UtcToIstConverter x:Key="UtcToIstConverter" />
   <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
@@ -1105,7 +1106,17 @@
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,6">
                       <TextBlock Text="Colour" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
-                      <Border Width="24" Height="18" Background="#2E7D32" BorderBrush="#000000" BorderThickness="1" />
+                      <Button Command="{Binding OpenColorPickerCommand}"
+                              CommandParameter="Colour"
+                              ToolTip="Click to change Dimension Colour"
+                              Width="38"
+                              Height="22"
+                              Padding="0"
+                              BorderThickness="1"
+                              BorderBrush="#424242"
+                              Cursor="Hand">
+                        <Border Width="36" Height="20" Background="{Binding Colour}" BorderBrush="#BDBDBD" BorderThickness="0.5" />
+                      </Button>
                     </StackPanel>
                   </WrapPanel>
                 </Grid>
@@ -1237,7 +1248,18 @@
                     </Grid>
                     <DockPanel Margin="0,4,0,0">
                       <TextBlock Text="Colour" FontSize="10" VerticalAlignment="Center" />
-                      <Border DockPanel.Dock="Right" Width="36" Height="14" Background="#F57C00" BorderBrush="#000000" BorderThickness="1" />
+                      <Button DockPanel.Dock="Right"
+                              Command="{Binding OpenColorPickerCommand}"
+                              CommandParameter="WarningColour"
+                              ToolTip="Click to change Warning Colour"
+                              Width="38"
+                              Height="18"
+                              Padding="0"
+                              BorderThickness="1"
+                              BorderBrush="#424242"
+                              Cursor="Hand">
+                        <Border Width="36" Height="16" Background="{Binding WarningColour}" BorderBrush="#BDBDBD" BorderThickness="0.5" />
+                      </Button>
                     </DockPanel>
                   </StackPanel>
                 </Border>
@@ -1259,7 +1281,18 @@
                     </Grid>
                     <DockPanel Margin="0,4,0,0">
                       <TextBlock Text="Colour" FontSize="10" VerticalAlignment="Center" />
-                      <Border DockPanel.Dock="Right" Width="36" Height="14" Background="#D32F2F" BorderBrush="#000000" BorderThickness="1" />
+                      <Button DockPanel.Dock="Right"
+                              Command="{Binding OpenColorPickerCommand}"
+                              CommandParameter="FailColour"
+                              ToolTip="Click to change Fail Limit Colour"
+                              Width="38"
+                              Height="18"
+                              Padding="0"
+                              BorderThickness="1"
+                              BorderBrush="#424242"
+                              Cursor="Hand">
+                        <Border Width="36" Height="16" Background="{Binding FailColour}" BorderBrush="#BDBDBD" BorderThickness="0.5" />
+                      </Button>
                     </DockPanel>
                   </StackPanel>
                 </Border>
@@ -1271,11 +1304,33 @@
                     <CheckBox Content="Enabled" IsChecked="{Binding PeakTrackingEnabled}" FontSize="10" Margin="0,0,0,8" />
                     <DockPanel Margin="0,3">
                       <TextBlock Text="Peak+" FontSize="10" VerticalAlignment="Center" />
-                      <Border DockPanel.Dock="Right" Width="36" Height="14" Background="#000000" BorderBrush="#BDBDBD" BorderThickness="1" />
+                      <Button DockPanel.Dock="Right"
+                              Command="{Binding OpenColorPickerCommand}"
+                              CommandParameter="PeakPlusColour"
+                              ToolTip="Click to change Peak+ Colour"
+                              Width="38"
+                              Height="18"
+                              Padding="0"
+                              BorderThickness="1"
+                              BorderBrush="#424242"
+                              Cursor="Hand">
+                        <Border Width="36" Height="16" Background="{Binding PeakPlusColour}" BorderBrush="#BDBDBD" BorderThickness="0.5" />
+                      </Button>
                     </DockPanel>
                     <DockPanel Margin="0,3">
                       <TextBlock Text="Peak-" FontSize="10" VerticalAlignment="Center" />
-                      <Border DockPanel.Dock="Right" Width="36" Height="14" Background="#000000" BorderBrush="#BDBDBD" BorderThickness="1" />
+                      <Button DockPanel.Dock="Right"
+                              Command="{Binding OpenColorPickerCommand}"
+                              CommandParameter="PeakMinusColour"
+                              ToolTip="Click to change Peak- Colour"
+                              Width="38"
+                              Height="18"
+                              Padding="0"
+                              BorderThickness="1"
+                              BorderBrush="#424242"
+                              Cursor="Hand">
+                        <Border Width="36" Height="16" Background="{Binding PeakMinusColour}" BorderBrush="#BDBDBD" BorderThickness="0.5" />
+                      </Button>
                     </DockPanel>
                   </StackPanel>
                 </Border>
@@ -1828,6 +1883,94 @@
                          VerticalAlignment="Center"
                          TextTrimming="CharacterEllipsis"
                          Margin="0,0,10,0" />
+            </DockPanel>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL OVERLAY 3: COLOR PICKER DIALOG (Custom Colour Selection) -->
+    <!-- ========================================================================= -->
+    <Grid Background="#7F000000" Visibility="{Binding IsColorPickerOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+      <Border Background="#ECEFF1" BorderBrush="#90A4AE" BorderThickness="1.5" CornerRadius="4" Width="440" Height="360" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Border.Effect>
+          <DropShadowEffect BlurRadius="16" Opacity="0.4" ShadowDepth="4" />
+        </Border.Effect>
+        <Grid>
+          <Grid.RowDefinitions>
+            <!-- Title Bar -->
+            <RowDefinition Height="36" />
+            <!-- Palette Area -->
+            <RowDefinition Height="*" />
+            <!-- Bottom Action Bar -->
+            <RowDefinition Height="46" />
+          </Grid.RowDefinitions>
+
+          <!-- Title Bar -->
+          <Border Grid.Row="0" Background="#263238" Padding="12,0">
+            <DockPanel LastChildFill="True">
+              <Button DockPanel.Dock="Right" Command="{Binding CloseColorPickerCommand}" Content="✕" Width="26" Height="24" Background="Transparent" Foreground="#FFFFFF" BorderThickness="0" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding ColorPickerTitle}" Foreground="#FFFFFF" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+
+          <!-- Palette Body -->
+          <Border Grid.Row="1" Background="#FFFFFF" Padding="16,12">
+            <StackPanel>
+              <!-- Selected Color Preview & Hex Input -->
+              <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="64" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Color Swatch Preview Box -->
+                <Border Grid.Column="0" Width="52" Height="32" Background="{Binding SelectedColorHex}" BorderBrush="#000000" BorderThickness="1.5" CornerRadius="2" HorizontalAlignment="Left" />
+
+                <!-- Hex String Input -->
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="HEX Colour Code:" FontSize="10" FontWeight="SemiBold" Foreground="#546E7A" Margin="0,0,0,2" />
+                  <TextBox Text="{Binding SelectedColorHex, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" FontWeight="Bold" FontSize="13" Height="26" Padding="6,2" BorderBrush="#90A4AE" />
+                </StackPanel>
+              </Grid>
+
+              <TextBlock Text="Standard Metrology &amp; Industrial Swatches:" FontSize="10" FontWeight="Bold" Foreground="#37474F" Margin="0,0,0,6" />
+
+              <!-- Color Palette Grid -->
+              <Border Background="#ECEFF1" BorderBrush="#CFD8DC" BorderThickness="1" Padding="6">
+                <ItemsControl ItemsSource="{Binding PaletteColors}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="8" Rows="6" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Button Command="{Binding DataContext.SelectPaletteColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                              CommandParameter="{Binding}"
+                              ToolTip="{Binding}"
+                              Width="42"
+                              Height="24"
+                              Margin="2"
+                              Padding="0"
+                              BorderThickness="1"
+                              BorderBrush="#78909C"
+                              Cursor="Hand">
+                        <Border Background="{Binding}" />
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Border>
+            </StackPanel>
+          </Border>
+
+          <!-- Action Buttons -->
+          <Border Grid.Row="2" Background="#CFD8DC" Padding="12,6">
+            <DockPanel LastChildFill="False">
+              <Button DockPanel.Dock="Left" Command="{Binding CloseColorPickerCommand}" Content="Cancel" Width="80" Height="30" Background="#FFFFFF" BorderBrush="#90A4AE" BorderThickness="1" FontSize="11" />
+              <Button DockPanel.Dock="Right" Command="{Binding ApplyColorPickerCommand}" Content="Select Colour" Width="110" Height="30" Background="#1976D2" Foreground="#FFFFFF" FontWeight="Bold" BorderThickness="0" FontSize="11" />
             </DockPanel>
           </Border>
         </Grid>

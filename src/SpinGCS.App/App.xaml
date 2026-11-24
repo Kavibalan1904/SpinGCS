@@ -6,6 +6,8 @@
     <ResourceDictionary>
       <conv:IconKeyToGeometryConverter x:Key="IconKeyToGeometryConverter" />
       <conv:InverseBooleanConverter x:Key="InverseBooleanConverter" />
+      <conv:EqualStringToBrushConverter x:Key="EqualStringToBrushConverter" />
+      <conv:BooleanToBrushConverter x:Key="BooleanToBrushConverter" />
       <conv:UtcToIstConverter x:Key="UtcToIstConverter" />
       <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
       <ResourceDictionary.MergedDictionaries>
