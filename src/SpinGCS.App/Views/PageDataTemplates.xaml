@@ -5,6 +5,7 @@
 
   <conv:InverseBooleanConverter x:Key="InverseBooleanConverter" />
   <conv:IconKeyToGeometryConverter x:Key="IconKeyToGeometryConverter" />
+  <conv:EqualStringToBrushConverter x:Key="EqualStringToBrushConverter" />
   <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
   <!-- Measure View (Exact AMETEK Solartron Orbit GCS Gauging System Interface) -->
@@ -712,7 +713,7 @@
                     BorderThickness="1"
                     Foreground="#000000"
                     Margin="3,0" />
-            <Button Command="{Binding CycleDisplayModeCommand}"
+            <Button Command="{Binding OpenDimensionEditorCommand}"
                     Content="Menu"
                     MinWidth="56"
                     Height="26"
@@ -721,11 +722,400 @@
                     BorderBrush="#BDBDBD"
                     BorderThickness="1"
                     Foreground="#000000"
+                    ToolTip="Edit Readout Dimension &amp; Mathematical Formulas"
                     Margin="3,0" />
           </StackPanel>
         </DockPanel>
       </Border>
+
+      <!-- Modal Overlay: Orbit GCS Edit Readout Dimension & Formula Settings -->
+      <Grid Visibility="{Binding IsDimensionEditorOpen, Converter={StaticResource BooleanToVisibilityConverter}}"
+            Grid.Row="0" Grid.RowSpan="3"
+            Background="#70000000">
+        <Border Width="1040" Height="680"
+                Background="#EDEDED"
+                BorderBrush="#1565C0"
+                BorderThickness="2"
+                CornerRadius="4"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
+          <Grid>
+            <Grid.RowDefinitions>
+              <!-- Modal Title Bar -->
+              <RowDefinition Height="34" />
+              <!-- Dimension Editor Content -->
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Window Header Strip -->
+            <Border Grid.Row="0" Background="#1565C0" Padding="12,0">
+              <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right"
+                        Command="{Binding CloseDimensionEditorCommand}"
+                        Content="✕"
+                        Width="28"
+                        Height="24"
+                        FontSize="12"
+                        FontWeight="Bold"
+                        Foreground="#FFFFFF"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        VerticalAlignment="Center" />
+                <TextBlock Text="Orbit GCS - Edit Readout Dimension &amp; Formula Settings"
+                           Foreground="#FFFFFF"
+                           FontWeight="Bold"
+                           FontSize="12"
+                           VerticalAlignment="Center" />
+              </DockPanel>
+            </Border>
+
+            <!-- Dimension Editor View -->
+            <ContentControl Grid.Row="1" Content="{Binding DimensionEditor}" />
+          </Grid>
+        </Border>
+      </Grid>
     </Grid>
+  </DataTemplate>
+
+  <!-- Orbit GCS Dimension & Formula Editor -->
+  <DataTemplate DataType="{x:Type vm:DimensionEditorViewModel}">
+    <Border Background="#EDEDED" BorderBrush="#BDBDBD" BorderThickness="1" Padding="12">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <!-- Left: Dimension List + Action Buttons + Reorder -->
+          <ColumnDefinition Width="290" />
+          <!-- Right: Edit Readout Dimension Details, Settings, Formulas & Limits -->
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT PANE: Dimensions Table & Action Buttons -->
+        <Grid Grid.Column="0" Margin="0,0,12,0">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+
+          <!-- Table + Action Buttons (Side by Side) -->
+          <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+              <!-- Dimensions DataGrid -->
+              <ColumnDefinition Width="*" />
+              <!-- Action Buttons Column -->
+              <ColumnDefinition Width="116" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Dimensions DataGrid -->
+            <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#BDBDBD" BorderThickness="1">
+              <DataGrid ItemsSource="{Binding DimensionsList}"
+                        SelectedItem="{Binding SelectedDimension}"
+                        AutoGenerateColumns="False"
+                        IsReadOnly="True"
+                        SelectionMode="Single"
+                        HeadersVisibility="Column"
+                        GridLinesVisibility="All"
+                        VerticalGridLinesBrush="#E0E0E0"
+                        HorizontalGridLinesBrush="#E0E0E0"
+                        RowHeight="26"
+                        FontSize="11"
+                        Background="#FFFFFF">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Dimension" Binding="{Binding DimensionName}" Width="*" />
+                  <DataGridTextColumn Header="Type" Binding="{Binding DimensionType}" Width="65" />
+                </DataGrid.Columns>
+              </DataGrid>
+            </Border>
+
+            <!-- Action Buttons Column -->
+            <StackPanel Grid.Column="1" Margin="8,0,0,0">
+              <Button Command="{Binding AddDimensionCommand}" Content="Add Dimension" Height="28" FontSize="11" Background="#FAFAFA" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,0,6" />
+              <Button Command="{Binding AddLogicCommand}" Content="Add Logic" Height="28" FontSize="11" Background="#FAFAFA" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,0,6" />
+              <Button Command="{Binding CopyDimensionCommand}" Content="Copy" Height="28" FontSize="11" Background="#FAFAFA" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,0,6" />
+              <Button Command="{Binding DeleteDimensionCommand}" Content="Delete" Height="28" FontSize="11" Background="#FAFAFA" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,0,6" />
+              <Button Command="{Binding DeleteAllDimensionsCommand}" Content="Delete All&#x0a;Dimensions" Height="36" FontSize="10" Background="#FAFAFA" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,0,6" />
+            </StackPanel>
+          </Grid>
+
+          <!-- Reorder Section -->
+          <Border Grid.Row="1" Background="#FAFAFA" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,8,0,0" Padding="6,4">
+            <DockPanel LastChildFill="False">
+              <TextBlock DockPanel.Dock="Left" Text="Reorder" FontSize="11" VerticalAlignment="Center" Margin="6,0,12,0" />
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Command="{Binding MoveUpCommand}" Content="▲" Width="36" Height="24" FontSize="10" Background="#FFFFFF" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,4,0" />
+                <Button Command="{Binding MoveDownCommand}" Content="▼" Width="36" Height="24" FontSize="10" Background="#FFFFFF" BorderBrush="#BDBDBD" BorderThickness="1" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </Grid>
+
+        <!-- RIGHT PANE: Edit Readout Dimension -->
+        <Border Grid.Column="1" Background="#FFFFFF" BorderBrush="#BDBDBD" BorderThickness="1" Padding="14,10">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+              <!-- 1. Header & Display Mode -->
+              <DockPanel Margin="0,0,0,10">
+                <TextBlock Text="Edit Readout Dimension" FontWeight="Bold" FontSize="13" Foreground="#000000" VerticalAlignment="Center" />
+              </DockPanel>
+
+              <!-- Name & Display Mode Strip -->
+              <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Name Field -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
+                  <TextBlock Text="Name" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <TextBox Text="{Binding DimensionName, UpdateSourceTrigger=PropertyChanged}" Width="160" Height="26" FontSize="11" Padding="4,2" />
+                </StackPanel>
+
+                <!-- Display Mode: Track, Peak+, Peak-, Diff -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Text="Display Mode" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <Border BorderBrush="#BDBDBD" BorderThickness="1" CornerRadius="2">
+                    <StackPanel Orientation="Horizontal">
+                      <Button Command="{Binding SetDisplayModeCommand}" CommandParameter="Track" Content="Track" Width="60" Height="26" FontSize="11" BorderThickness="0" Background="{Binding DisplayMode, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Track'}" Foreground="#000000" />
+                      <Button Command="{Binding SetDisplayModeCommand}" CommandParameter="Peak+" Content="Peak+" Width="60" Height="26" FontSize="11" BorderThickness="1,0,0,0" BorderBrush="#BDBDBD" Background="{Binding DisplayMode, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Peak+'}" Foreground="#000000" />
+                      <Button Command="{Binding SetDisplayModeCommand}" CommandParameter="Peak-" Content="Peak-" Width="60" Height="26" FontSize="11" BorderThickness="1,0,0,0" BorderBrush="#BDBDBD" Background="{Binding DisplayMode, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Peak-'}" Foreground="#000000" />
+                      <Button Command="{Binding SetDisplayModeCommand}" CommandParameter="Diff" Content="Diff" Width="60" Height="26" FontSize="11" BorderThickness="1,0,0,0" BorderBrush="#BDBDBD" Background="{Binding DisplayMode, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Diff'}" Foreground="#000000" />
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Grid>
+
+              <!-- 2. Settings Group -->
+              <Border Background="#FAFAFA" BorderBrush="#E0E0E0" BorderThickness="1" Padding="10,8" Margin="0,0,0,12">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Grid.Row="0" Text="Settings" FontWeight="Bold" FontSize="11" Foreground="#424242" Margin="0,0,0,8" />
+
+                  <WrapPanel Grid.Row="1" Orientation="Horizontal">
+                    <CheckBox Content="Enabled" IsChecked="{Binding IsEnabled}" FontSize="11" VerticalAlignment="Center" Margin="0,0,16,6" />
+                    <CheckBox Content="Visible" IsChecked="{Binding IsVisible}" FontSize="11" VerticalAlignment="Center" Margin="0,0,20,6" />
+
+                    <RadioButton Content="Standard" IsChecked="{Binding IsStandardScale}" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,6" />
+                    <RadioButton Content="Sliding Scale" IsChecked="{Binding IsStandardScale, Converter={StaticResource InverseBooleanConverter}}" FontSize="11" VerticalAlignment="Center" Margin="0,0,24,6" />
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,6">
+                      <TextBlock Text="Standard Scale Max" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
+                      <TextBox Text="{Binding ScaleMax, UpdateSourceTrigger=PropertyChanged}" Width="45" Height="24" FontSize="11" Padding="2,1" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,6">
+                      <TextBlock Text="Standard Scale Min" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
+                      <TextBox Text="{Binding ScaleMin, UpdateSourceTrigger=PropertyChanged}" Width="45" Height="24" FontSize="11" Padding="2,1" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,6">
+                      <TextBlock Text="Resolution" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
+                      <TextBox Text="{Binding Resolution, UpdateSourceTrigger=PropertyChanged}" Width="36" Height="24" FontSize="11" Padding="2,1" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,6">
+                      <TextBlock Text="Preset" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
+                      <TextBox Text="{Binding Preset, UpdateSourceTrigger=PropertyChanged}" Width="50" Height="24" FontSize="11" Padding="2,1" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,6">
+                      <TextBlock Text="Colour" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
+                      <Border Width="24" Height="18" Background="#2E7D32" BorderBrush="#000000" BorderThickness="1" />
+                    </StackPanel>
+                  </WrapPanel>
+                </Grid>
+              </Border>
+
+              <!-- 3. Formula & Parameters Section -->
+              <Border Background="#FAFAFA" BorderBrush="#E0E0E0" BorderThickness="1" Padding="10,8" Margin="0,0,0,12">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Grid.Row="0" Text="Formula &amp; Mathematical Functions" FontWeight="Bold" FontSize="11" Foreground="#424242" Margin="0,0,0,8" />
+
+                  <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                      <!-- Formula Selection -->
+                      <ColumnDefinition Width="230" />
+                      <!-- Parameters Grid -->
+                      <ColumnDefinition Width="*" />
+                      <!-- Action Buttons -->
+                      <ColumnDefinition Width="100" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Formula Inputs -->
+                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                      <TextBlock Text="Preset Name" FontSize="11" Margin="0,0,0,2" />
+                      <ComboBox ItemsSource="{Binding FormulaPresets}"
+                                SelectedItem="{Binding SelectedFormulaPreset}"
+                                DisplayMemberPath="Name"
+                                Height="26"
+                                FontSize="11"
+                                Margin="0,0,0,8" />
+
+                      <TextBlock Text="Formula Expression" FontSize="11" Margin="0,0,0,2" />
+                      <TextBox Text="{Binding FormulaExpression, UpdateSourceTrigger=PropertyChanged}"
+                               Height="26"
+                               FontFamily="Consolas"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Padding="4,2"
+                               Margin="0,0,0,8" />
+
+                      <Button Command="{Binding SetFormulaCommand}"
+                              Content="Set Formula"
+                              Height="28"
+                              FontSize="11"
+                              Background="#FFFFFF"
+                              BorderBrush="#BDBDBD"
+                              BorderThickness="1" />
+                    </StackPanel>
+
+                    <!-- Parameters Mapping Table -->
+                    <Grid Grid.Column="1" Margin="0,0,8,0">
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="120" />
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.Row="0" Text="Parameters (P ➔ Channel Mapping)" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4" />
+
+                      <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#BDBDBD" BorderThickness="1">
+                        <DataGrid ItemsSource="{Binding ParametersList}"
+                                  AutoGenerateColumns="False"
+                                  CanUserAddRows="False"
+                                  HeadersVisibility="Column"
+                                  GridLinesVisibility="All"
+                                  RowHeight="26"
+                                  FontSize="11"
+                                  Background="#FFFFFF">
+                          <DataGrid.Columns>
+                            <DataGridTextColumn Header="P" Binding="{Binding ParameterName}" FontWeight="Bold" Width="36" IsReadOnly="True" />
+                            <DataGridTemplateColumn Header="Mapping (Assigned Probe / Channel)" Width="*">
+                              <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                  <ComboBox ItemsSource="{Binding AvailableChannels}"
+                                            SelectedItem="{Binding SelectedChannel, UpdateSourceTrigger=PropertyChanged}"
+                                            DisplayMemberPath="DisplayName"
+                                            Height="24"
+                                            FontSize="11" />
+                                </DataTemplate>
+                              </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                          </DataGrid.Columns>
+                        </DataGrid>
+                      </Border>
+                    </Grid>
+
+                    <!-- Set Parameters Button -->
+                    <Button Grid.Column="2"
+                            Command="{Binding SetParametersCommand}"
+                            Content="Set&#x0a;Parameters"
+                            Height="66"
+                            VerticalAlignment="Center"
+                            Background="#FFFFFF"
+                            BorderBrush="#1976D2"
+                            BorderThickness="1.5"
+                            Foreground="#1976D2"
+                            FontWeight="SemiBold"
+                            FontSize="11" />
+                  </Grid>
+                </Grid>
+              </Border>
+
+              <!-- 4. Bottom 4 Limit Sections (Exact Orbit GCS layout) -->
+              <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="90" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 1. Warning Limit -->
+                <Border Grid.Column="0" Background="#FAFAFA" BorderBrush="#E0E0E0" BorderThickness="1" Padding="8" Margin="0,0,6,0">
+                  <StackPanel>
+                    <TextBlock Text="Warning Limit" FontWeight="Bold" FontSize="11" Margin="0,0,0,6" />
+                    <CheckBox Content="Enabled" IsChecked="{Binding WarningLimitEnabled}" FontSize="10" Margin="0,0,0,4" />
+                    <Grid Margin="0,2">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                      <TextBlock Text="Max" FontSize="10" VerticalAlignment="Center" />
+                      <TextBox Grid.Column="1" Text="{Binding WarningMax, UpdateSourceTrigger=PropertyChanged}" Height="22" FontSize="10" Padding="2,1" />
+                    </Grid>
+                    <Grid Margin="0,2">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                      <TextBlock Text="Min" FontSize="10" VerticalAlignment="Center" />
+                      <TextBox Grid.Column="1" Text="{Binding WarningMin, UpdateSourceTrigger=PropertyChanged}" Height="22" FontSize="10" Padding="2,1" />
+                    </Grid>
+                    <DockPanel Margin="0,4,0,0">
+                      <TextBlock Text="Colour" FontSize="10" VerticalAlignment="Center" />
+                      <Border DockPanel.Dock="Right" Width="36" Height="14" Background="#F57C00" BorderBrush="#000000" BorderThickness="1" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- 2. Fail Limit -->
+                <Border Grid.Column="1" Background="#FAFAFA" BorderBrush="#E0E0E0" BorderThickness="1" Padding="8" Margin="0,0,6,0">
+                  <StackPanel>
+                    <TextBlock Text="Fail Limit" FontWeight="Bold" FontSize="11" Margin="0,0,0,6" />
+                    <CheckBox Content="Enabled" IsChecked="{Binding FailLimitEnabled}" FontSize="10" Margin="0,0,0,4" />
+                    <Grid Margin="0,2">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="52" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                      <TextBlock Text="Max (USL)" FontSize="10" VerticalAlignment="Center" />
+                      <TextBox Grid.Column="1" Text="{Binding FailMax, UpdateSourceTrigger=PropertyChanged}" Height="22" FontSize="10" Padding="2,1" />
+                    </Grid>
+                    <Grid Margin="0,2">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="52" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                      <TextBlock Text="Min (LSL)" FontSize="10" VerticalAlignment="Center" />
+                      <TextBox Grid.Column="1" Text="{Binding FailMin, UpdateSourceTrigger=PropertyChanged}" Height="22" FontSize="10" Padding="2,1" />
+                    </Grid>
+                    <DockPanel Margin="0,4,0,0">
+                      <TextBlock Text="Colour" FontSize="10" VerticalAlignment="Center" />
+                      <Border DockPanel.Dock="Right" Width="36" Height="14" Background="#D32F2F" BorderBrush="#000000" BorderThickness="1" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- 3. Peak Tracking -->
+                <Border Grid.Column="2" Background="#FAFAFA" BorderBrush="#E0E0E0" BorderThickness="1" Padding="8" Margin="0,0,6,0">
+                  <StackPanel>
+                    <TextBlock Text="Peak Tracking" FontWeight="Bold" FontSize="11" Margin="0,0,0,6" />
+                    <CheckBox Content="Enabled" IsChecked="{Binding PeakTrackingEnabled}" FontSize="10" Margin="0,0,0,8" />
+                    <DockPanel Margin="0,3">
+                      <TextBlock Text="Peak+" FontSize="10" VerticalAlignment="Center" />
+                      <Border DockPanel.Dock="Right" Width="36" Height="14" Background="#000000" BorderBrush="#BDBDBD" BorderThickness="1" />
+                    </DockPanel>
+                    <DockPanel Margin="0,3">
+                      <TextBlock Text="Peak-" FontSize="10" VerticalAlignment="Center" />
+                      <Border DockPanel.Dock="Right" Width="36" Height="14" Background="#000000" BorderBrush="#BDBDBD" BorderThickness="1" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- 4. Dimension Units -->
+                <Border Grid.Column="3" Background="#FAFAFA" BorderBrush="#E0E0E0" BorderThickness="1" Padding="8">
+                  <StackPanel>
+                    <TextBlock Text="Dimension Units" FontWeight="Bold" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <TextBox Text="{Binding DimensionUnits, UpdateSourceTrigger=PropertyChanged}" Height="24" FontSize="11" HorizontalContentAlignment="Center" Margin="0,4" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+
+              <!-- 5. Bottom Action Bar -->
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Text="{Binding StatusFeedback}" Foreground="#1565C0" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                  <Button Command="{Binding SaveAllCommand}" Content="Save &amp; Apply Dimensions" Height="30" Padding="14,0" Background="#1976D2" Foreground="#FFFFFF" BorderThickness="0" FontWeight="SemiBold" FontSize="11" Margin="0,0,8,0" />
+                </StackPanel>
+              </DockPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+    </Border>
   </DataTemplate>
 
   <!-- Charts View -->

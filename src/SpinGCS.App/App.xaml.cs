@@ -92,6 +92,7 @@ public partial class App : System.Windows.Application
 
                     // ViewModels
                     services.AddSingleton<ShellViewModel>();
+                    services.AddTransient<DimensionEditorViewModel>();
                     services.AddTransient<MeasureViewModel>();
                     services.AddTransient<ChartsViewModel>();
                     services.AddTransient<PartsViewModel>();

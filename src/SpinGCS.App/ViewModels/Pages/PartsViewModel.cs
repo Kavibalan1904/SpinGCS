@@ -16,6 +16,8 @@ public partial class PartsViewModel : ViewModelBase
 
     public override string Title => "Part Programs & Characteristics Editor";
 
+    public DimensionEditorViewModel DimensionEditor { get; }
+
     // Parts List
     public ObservableCollection<Part> PartsList { get; } = [];
 
@@ -78,11 +80,13 @@ public partial class PartsViewModel : ViewModelBase
     public PartsViewModel(
         IPartService partService,
         IDeviceManagementService deviceService,
-        IAppSessionService sessionService)
+        IAppSessionService sessionService,
+        DimensionEditorViewModel dimensionEditor)
     {
         _partService = partService;
         _deviceService = deviceService;
         _sessionService = sessionService;
+        DimensionEditor = dimensionEditor;
 
         _ = LoadInitialDataAsync();
     }
@@ -139,6 +143,7 @@ public partial class PartsViewModel : ViewModelBase
             EditingPartDrawingRef = value.DrawingRef;
             EditingPartActive = value.Active;
             _ = LoadCharacteristicsForPartAsync(value.Id);
+            _ = DimensionEditor.InitializeAsync(value.Id);
         }
         else
         {

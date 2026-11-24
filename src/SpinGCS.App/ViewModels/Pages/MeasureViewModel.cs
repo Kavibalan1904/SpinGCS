@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SpinGCS.Application.Acquisition;
 using SpinGCS.Application.Calibrations;
+using SpinGCS.Application.Formulas;
 using SpinGCS.Application.Measurements;
 using SpinGCS.Application.Parts;
 using SpinGCS.Application.Services;
@@ -140,19 +142,51 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         IPartService partService,
         IAcquisitionEngine acquisitionEngine,
         IAppSessionService sessionService,
-        ICalibrationService calibrationService)
+        ICalibrationService calibrationService,
+        DimensionEditorViewModel dimensionEditor)
     {
         _measurementService = measurementService;
         _partService = partService;
         _acquisitionEngine = acquisitionEngine;
         _sessionService = sessionService;
         _calibrationService = calibrationService;
+        _dimensionEditor = dimensionEditor;
 
         _refreshTimer = new System.Timers.Timer(50); // 20 Hz UI refresh rate
         _refreshTimer.Elapsed += (_, _) => UpdateLiveTileReadings();
         _refreshTimer.Start();
 
         _ = InitializeAsync();
+    }
+
+    [ObservableProperty]
+    private DimensionEditorViewModel _dimensionEditor;
+
+    [ObservableProperty]
+    private bool _isDimensionEditorOpen;
+
+    [RelayCommand]
+    public async Task OpenDimensionEditorAsync()
+    {
+        if (SelectedPart != null)
+        {
+            await DimensionEditor.InitializeAsync(SelectedPart.Id);
+            IsDimensionEditorOpen = true;
+        }
+        else
+        {
+            StatusBannerMessage = "Please select an Active Part Program to configure dimensions.";
+        }
+    }
+
+    [RelayCommand]
+    public async Task CloseDimensionEditorAsync()
+    {
+        IsDimensionEditorOpen = false;
+        if (SelectedPart != null)
+        {
+            await LoadCharacteristicsForPartAsync(SelectedPart);
+        }
     }
 
     [RelayCommand]
@@ -198,14 +232,24 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         var fullPart = await _partService.GetPartWithCharacteristicsAsync(part.Id);
         var existingChars = fullPart?.Characteristics?.OrderBy(c => c.ChannelId).ToList() ?? [];
 
-        // In Orbit GCS, all 8 dimensions (1 through 8) are always displayed on screen
-        for (int i = 1; i <= 8; i++)
+        int totalCount = Math.Max(8, existingChars.Count);
+        for (int i = 1; i <= totalCount; i++)
         {
             if (i <= existingChars.Count)
             {
                 var ch = existingChars[i - 1];
                 string chName = $"Probe {ch.ChannelId:D2}";
-                CharacteristicTiles.Add(new CharacteristicTileViewModel(ch, i, $"Dimension {i}", chName));
+                var tile = new CharacteristicTileViewModel(ch, i, ch.Name, chName);
+                if (!string.IsNullOrWhiteSpace(ch.FormulaJson))
+                {
+                    try
+                    {
+                        var cfg = JsonSerializer.Deserialize<DimensionConfig>(ch.FormulaJson);
+                        if (cfg != null) tile.ApplyConfig(cfg);
+                    }
+                    catch { }
+                }
+                CharacteristicTiles.Add(tile);
             }
             else
             {
@@ -233,8 +277,28 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
 
         foreach (var tile in CharacteristicTiles)
         {
-            var reading = _acquisitionEngine.GetLatestReading(tile.ChannelId);
-            tile.UpdateReading(reading.DisplayValue, reading.Quality, reading.IsFaulted);
+            if (tile.HasFormula && tile.Config?.ParameterMappings.Count > 0)
+            {
+                var dict = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+                bool hasFault = false;
+                SampleQuality quality = SampleQuality.Good;
+
+                foreach (var (paramKey, chId) in tile.Config.ParameterMappings)
+                {
+                    var chReading = _acquisitionEngine.GetLatestReading(chId);
+                    dict[paramKey] = (double)chReading.DisplayValue;
+                    if (chReading.IsFaulted) hasFault = true;
+                    if (chReading.Quality != SampleQuality.Good) quality = chReading.Quality;
+                }
+
+                double val = FormulaEngine.Evaluate(tile.Config.FormulaExpression, dict);
+                tile.UpdateReading((decimal)val, quality, hasFault);
+            }
+            else
+            {
+                var reading = _acquisitionEngine.GetLatestReading(tile.ChannelId);
+                tile.UpdateReading(reading.DisplayValue, reading.Quality, reading.IsFaulted);
+            }
         }
     }
 
@@ -321,12 +385,12 @@ public partial class CharacteristicTileViewModel : ObservableObject
     public int ChannelId { get; }
     public string ChannelName { get; }
     public int DimensionIndex { get; }
-    public string DimensionLabel { get; }
-    public string ChannelSubtitle { get; }
-    public decimal Nominal { get; }
-    public decimal Usl { get; }
-    public decimal Lsl { get; }
-    public double WarningPercent { get; }
+    public string DimensionLabel { get; set; }
+    public string ChannelSubtitle { get; set; }
+    public decimal Nominal { get; set; }
+    public decimal Usl { get; set; }
+    public decimal Lsl { get; set; }
+    public double WarningPercent { get; set; }
 
     [ObservableProperty]
     private decimal _currentValue;
@@ -422,6 +486,18 @@ public partial class CharacteristicTileViewModel : ObservableObject
     [ObservableProperty]
     private string _lslTextColor = "#000000";
 
+    public DimensionConfig? Config { get; set; }
+    public bool HasFormula => Config != null && !string.IsNullOrWhiteSpace(Config.FormulaExpression);
+
+    [ObservableProperty]
+    private string _displayMode = "Track"; // Track, Peak+, Peak-, Diff
+
+    [ObservableProperty]
+    private int _resolution = 4;
+
+    [ObservableProperty]
+    private string _units = "mm";
+
     [ObservableProperty]
     private bool _isFaulted;
 
@@ -490,6 +566,34 @@ public partial class CharacteristicTileViewModel : ObservableObject
         {
             UslTextColor = "#D32F2F";
             LslTextColor = "#D32F2F";
+        }
+    }
+
+    public void ApplyConfig(DimensionConfig cfg)
+    {
+        Config = cfg;
+        DimensionLabel = cfg.Name;
+        DisplayMode = cfg.DisplayMode;
+        Resolution = cfg.Resolution;
+        Units = cfg.Units;
+
+        Nominal = (decimal)cfg.Preset;
+        Usl = (decimal)(cfg.Preset + cfg.FailMax);
+        Lsl = (decimal)(cfg.Preset + cfg.FailMin);
+
+        if (cfg.FailMax > 0)
+        {
+            WarningPercent = (cfg.WarningMax / cfg.FailMax) * 100.0;
+        }
+
+        UslString = $"{cfg.FailMax:+0.00E0;-0.00E0;0.00E0}";
+        WarnHighString = $"{cfg.WarningMax:+0.00E0;-0.00E0;0.00E0}";
+        WarnLowString = $"{cfg.WarningMin:+0.00E0;-0.00E0;0.00E0}";
+        LslString = $"{cfg.FailMin:+0.00E0;-0.00E0;0.00E0}";
+
+        if (!string.IsNullOrWhiteSpace(cfg.FormulaName) && cfg.FormulaName != "None")
+        {
+            ChannelSubtitle = cfg.FormulaName;
         }
     }
 
@@ -599,9 +703,15 @@ public partial class CharacteristicTileViewModel : ObservableObject
             }
         }
 
-        DisplayValueFormatted = effectiveVal.ToString("0.0000", CultureInfo.InvariantCulture);
-        DisplayValueString = effectiveVal.ToString("+0.0000;-0.0000;0.0000", CultureInfo.InvariantCulture) + " mm";
-        DeviationString = $"Δ: {devFromTarget:+0.0000;-0.0000;0.0000} mm";
+        decimal valueToDisplay = effectiveVal;
+        if (DisplayMode == "Peak+") valueToDisplay = MaxValue;
+        else if (DisplayMode == "Peak-") valueToDisplay = MinValue;
+        else if (DisplayMode == "Diff") valueToDisplay = TirValue;
+
+        string fmt = $"0.{new string('0', Math.Clamp(Resolution, 1, 6))}";
+        DisplayValueFormatted = valueToDisplay.ToString(fmt, CultureInfo.InvariantCulture);
+        DisplayValueString = $"{valueToDisplay.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
+        DeviationString = $"Δ: {devFromTarget.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
 
         // Needle coordinates: deviation ratio r = devFromTarget / tolerance
         double ratio = (double)(devFromTarget / upperTol);
