@@ -40,8 +40,20 @@ public partial class App : System.Windows.Application
 
         DispatcherUnhandledException += (s, args) =>
         {
-            Log.Fatal(args.Exception, "WPF DispatcherUnhandledException");
-            Log.CloseAndFlush();
+            Log.Error(args.Exception, "WPF DispatcherUnhandledException");
+            args.Handled = true;
+            try
+            {
+                MessageBox.Show(
+                    $"An unexpected error occurred:\n\n{args.Exception.Message}",
+                    "Spin GCS - Application Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+            catch
+            {
+                // Fallback if dialog cannot be shown
+            }
         };
 
         AppDomain.CurrentDomain.UnhandledException += (s, args) =>

@@ -6,6 +6,7 @@
   <conv:InverseBooleanConverter x:Key="InverseBooleanConverter" />
   <conv:IconKeyToGeometryConverter x:Key="IconKeyToGeometryConverter" />
   <conv:EqualStringToBrushConverter x:Key="EqualStringToBrushConverter" />
+  <conv:UtcToIstConverter x:Key="UtcToIstConverter" />
   <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
   <!-- Measure View (Exact AMETEK Solartron Orbit GCS Gauging System Interface) -->
