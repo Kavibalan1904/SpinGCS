@@ -64,6 +64,26 @@ public class FormulaEngineTests
         result.Should().BeApproximately(25.0, 1e-4);
     }
 
+    [Fact]
+    public void Evaluate_Flatness_ReturnsPeakToValley()
+    {
+        // Max(A, B, C) - Min(A, B, C) where A=10.2, B=14.5, C=11.1 -> 14.5 - 10.2 = 4.3
+        var parameters = new Dictionary<string, double> { ["A"] = 10.2, ["B"] = 14.5, ["C"] = 11.1 };
+        double result = FormulaEngine.Evaluate("Max(A, B, C) - Min(A, B, C)", parameters);
+        result.Should().BeApproximately(4.3, 1e-4);
+    }
+
+    [Fact]
+    public void Evaluate_MedianAndSqr_CalculatesCorrectly()
+    {
+        var parameters = new Dictionary<string, double> { ["A"] = 3.0, ["B"] = 7.0, ["C"] = 5.0 };
+        double med = FormulaEngine.Evaluate("Med(A, B, C)", parameters);
+        med.Should().BeApproximately(5.0, 1e-4);
+
+        double sqr = FormulaEngine.Evaluate("Sqr(A)", parameters);
+        sqr.Should().BeApproximately(9.0, 1e-4);
+    }
+
     private static readonly string[] ExpectedParameters = ["A", "B", "C", "D"];
 
     [Fact]

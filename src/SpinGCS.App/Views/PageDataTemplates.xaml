@@ -961,7 +961,8 @@
 
   <!-- Orbit GCS Dimension & Formula Editor -->
   <DataTemplate DataType="{x:Type vm:DimensionEditorViewModel}">
-    <Border Background="#EDEDED" BorderBrush="#BDBDBD" BorderThickness="1" Padding="12">
+    <Grid>
+      <Border Background="#EDEDED" BorderBrush="#BDBDBD" BorderThickness="1" Padding="12">
       <Grid>
         <Grid.ColumnDefinitions>
           <!-- Left: Dimension List + Action Buttons + Reorder -->
@@ -1148,12 +1149,14 @@
                                Padding="4,2"
                                Margin="0,0,0,8" />
 
-                      <Button Command="{Binding SetFormulaCommand}"
-                              Content="Set Formula"
+                      <Button Command="{Binding OpenFormulaBuilderCommand}"
+                              Content="Formula Builder..."
                               Height="28"
                               FontSize="11"
-                              Background="#FFFFFF"
-                              BorderBrush="#BDBDBD"
+                              FontWeight="SemiBold"
+                              Background="#F0F7FF"
+                              BorderBrush="#1976D2"
+                              Foreground="#1976D2"
                               BorderThickness="1" />
                     </StackPanel>
 
@@ -1192,13 +1195,13 @@
                       </Border>
                     </Grid>
 
-                    <!-- Set Parameters Button -->
+                    <!-- Set / Map Parameters Button -->
                     <Button Grid.Column="2"
-                            Command="{Binding SetParametersCommand}"
-                            Content="Set&#x0a;Parameters"
+                            Command="{Binding OpenParameterMappingCommand}"
+                            Content="Map&#x0a;Parameters..."
                             Height="66"
                             VerticalAlignment="Center"
-                            Background="#FFFFFF"
+                            Background="#F0F7FF"
                             BorderBrush="#1976D2"
                             BorderThickness="1.5"
                             Foreground="#1976D2"
@@ -1298,6 +1301,539 @@
         </Border>
       </Grid>
     </Border>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL OVERLAY 1: FORMULA BUILDER & METROLOGY PALETTE (Ametek Metrology Inspiration) -->
+    <!-- ========================================================================= -->
+    <Grid Background="#7F000000" Visibility="{Binding IsFormulaBuilderOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+      <Border Background="#ECEFF1" BorderBrush="#90A4AE" BorderThickness="1.5" CornerRadius="4" Width="980" Height="640" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Border.Effect>
+          <DropShadowEffect BlurRadius="20" Opacity="0.4" ShadowDepth="4" />
+        </Border.Effect>
+        <Grid>
+          <Grid.RowDefinitions>
+            <!-- Modal Title Bar -->
+            <RowDefinition Height="40" />
+            <!-- Content Grid -->
+            <RowDefinition Height="*" />
+            <!-- Bottom Modal Buttons -->
+            <RowDefinition Height="50" />
+          </Grid.RowDefinitions>
+
+          <!-- Title Bar -->
+          <Border Grid.Row="0" Background="#263238" Padding="14,0">
+            <DockPanel LastChildFill="True">
+              <Button DockPanel.Dock="Right" Command="{Binding CloseFormulaBuilderCommand}" Content="✕" Width="30" Height="26" Background="Transparent" Foreground="#FFFFFF" BorderThickness="0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="📐 FORMULA BUILDER &amp; METROLOGY PALETTE" Foreground="#FFFFFF" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
+                <TextBlock Text=" (Ultra Precision Custom Formulas)" Foreground="#B0BEC5" FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <!-- Content Area: Left Preset List | Right Formula Keypad & Function Matrix -->
+          <Grid Grid.Row="1" Margin="14,10,14,0">
+            <Grid.ColumnDefinitions>
+              <!-- Left: Presets List -->
+              <ColumnDefinition Width="220" />
+              <!-- Right: Formula Name, Expression, Keypad & Functions -->
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Presets Table -->
+            <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#CFD8DC" BorderThickness="1" Margin="0,0,12,0">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="30" />
+                  <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Background="#ECEFF1" BorderBrush="#CFD8DC" BorderThickness="0,0,0,1" Padding="8,0">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="65" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Formula Preset" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Type" FontWeight="SemiBold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+                <ListBox Grid.Row="1"
+                         ItemsSource="{Binding FormulaPresets}"
+                         SelectedItem="{Binding SelectedBuilderPreset}"
+                         BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="2,3">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="55" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Name}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding Description}" />
+                        <TextBlock Grid.Column="1" Text="Numeric" FontSize="10" Foreground="#78909C" HorizontalAlignment="Right" />
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Grid>
+            </Border>
+
+            <!-- Right Formula Editor & Keypad Matrix -->
+            <Grid Grid.Column="1">
+              <Grid.RowDefinitions>
+                <!-- Formula Name & Degrees Toggle -->
+                <RowDefinition Height="34" />
+                <!-- Formula Expression Box + Syntax Validation -->
+                <RowDefinition Height="58" />
+                <!-- Interactive Keypad & Function Palette -->
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+
+              <!-- Row 0: Name and Work in Degrees -->
+              <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,6">
+                <CheckBox DockPanel.Dock="Right" Content="Work In Degrees" IsChecked="{Binding WorkInDegrees}" FontSize="11" VerticalAlignment="Center" Margin="12,0,0,0" />
+                <Border DockPanel.Dock="Right" Background="#81C784" Padding="12,3" CornerRadius="2" Margin="10,0,0,0">
+                  <TextBlock Text="Numeric" FontWeight="Bold" FontSize="10" Foreground="#1B5E20" />
+                </Border>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="50" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Name:" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBox Grid.Column="1" Text="{Binding BuilderFormulaName, UpdateSourceTrigger=PropertyChanged}" Height="26" FontSize="11" Padding="6,3" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                </Grid>
+              </DockPanel>
+
+              <!-- Row 1: Expression Display & Real-time Validation Bar -->
+              <Grid Grid.Row="1" Margin="0,0,0,8">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="30" />
+                  <RowDefinition Height="20" />
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" LastChildFill="True">
+                  <TextBlock Text="Formula:" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <TextBox Text="{Binding BuilderFormulaExpression, UpdateSourceTrigger=PropertyChanged}"
+                           FontFamily="Consolas"
+                           FontSize="13"
+                           FontWeight="Bold"
+                           Foreground="#1A237E"
+                           Background="#FFFFFF"
+                           BorderBrush="#90A4AE"
+                           Padding="6,3" />
+                </DockPanel>
+
+                <!-- Realtime validation message -->
+                <TextBlock Grid.Row="1"
+                           Text="{Binding BuilderFormulaStatus}"
+                           FontSize="10"
+                           FontWeight="SemiBold"
+                           Margin="58,2,0,0"
+                           Foreground="{Binding IsBuilderFormulaValid, Converter={StaticResource BooleanToBrushConverter}, ConverterParameter='#2E7D32|#C62828'}" />
+              </Grid>
+
+              <!-- Row 2: Interactive Keypad, Operators, and Functions Matrix -->
+              <Border Grid.Row="2" Background="#ECEFF1" BorderBrush="#CFD8DC" BorderThickness="1" Padding="8">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <!-- Top Matrix: Parameters (A-J, K-T), Numpad (0-9), Basic Ops -->
+                    <RowDefinition Height="180" />
+                    <!-- Divider -->
+                    <RowDefinition Height="4" />
+                    <!-- Bottom Matrix: Advanced Metrology & Trigonometry Functions -->
+                    <RowDefinition Height="*" />
+                  </Grid.RowDefinitions>
+
+                  <!-- TOP SECTION: Parameters, Digits, Editing Controls -->
+                  <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                      <!-- Column 0: Numeric Parameters A-J -->
+                      <ColumnDefinition Width="190" />
+                      <!-- Column 1: Logical Parameters K-T -->
+                      <ColumnDefinition Width="190" />
+                      <!-- Column 2: Numeric Digits 0-9 & Math Ops -->
+                      <ColumnDefinition Width="190" />
+                      <!-- Column 3: Logic, Relational & Editing -->
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Column 0: Numeric Parameters A-J -->
+                    <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                      <TextBlock Text="Numeric Parameters" FontSize="10" FontWeight="Bold" Foreground="#455A64" Margin="0,0,0,4" />
+                      <UniformGrid Columns="5" Rows="2" Height="68">
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="A" Content="A" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="B" Content="B" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="C" Content="C" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="D" Content="D" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="E" Content="E" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="F" Content="F" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="G" Content="G" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="H" Content="H" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="I" Content="I" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="J" Content="J" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                      </UniformGrid>
+
+                      <TextBlock Text="Logical Parameters" FontSize="10" FontWeight="Bold" Foreground="#455A64" Margin="0,6,0,4" />
+                      <UniformGrid Columns="5" Rows="2" Height="68">
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="K" Content="K" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="L" Content="L" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="M" Content="M" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="N" Content="N" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="O" Content="O" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="P" Content="P" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Q" Content="Q" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="R" Content="R" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="S" Content="S" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="T" Content="T" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                      </UniformGrid>
+                    </StackPanel>
+
+                    <!-- Column 1: Digits Keypad 7 8 9, 4 5 6, 1 2 3, 0 . +/- -->
+                    <StackPanel Grid.Column="1" Margin="4,0,6,0">
+                      <TextBlock Text="Numbers" FontSize="10" FontWeight="Bold" Foreground="#455A64" Margin="0,0,0,4" />
+                      <UniformGrid Columns="3" Rows="4" Height="148">
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="7" Content="7" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="8" Content="8" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="9" Content="9" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="4" Content="4" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="5" Content="5" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="6" Content="6" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="1" Content="1" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="2" Content="2" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="3" Content="3" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="-" Content="+/-" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="0" Content="0" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="." Content="." Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                      </UniformGrid>
+                    </StackPanel>
+
+                    <!-- Column 2: Basic Arithmetic Operators & Brackets -->
+                    <StackPanel Grid.Column="2" Margin="4,0,6,0">
+                      <TextBlock Text="Operators &amp; Parentheses" FontSize="10" FontWeight="Bold" Foreground="#455A64" Margin="0,0,0,4" />
+                      <UniformGrid Columns="2" Rows="4" Height="148">
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="(" Content="(" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter=")" Content=")" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="," Content="," Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="^" Content="Pow (^)" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="+" Content="+" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="-" Content="-" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="*" Content="*" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="/" Content="/" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="Bold" />
+                      </UniformGrid>
+                    </StackPanel>
+
+                    <!-- Column 3: Comparison, Logic & Edit Controls (Delete, Clear) -->
+                    <StackPanel Grid.Column="3" Margin="4,0,0,0">
+                      <TextBlock Text="Edit &amp; Relational" FontSize="10" FontWeight="Bold" Foreground="#455A64" Margin="0,0,0,4" />
+                      <Grid Height="148">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <!-- Relational / Comparison -->
+                        <UniformGrid Grid.Column="0" Columns="1" Rows="4" Margin="0,0,3,0">
+                          <Button Command="{Binding InsertTokenCommand}" CommandParameter="=" Content="=" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                          <Button Command="{Binding InsertTokenCommand}" CommandParameter="!=" Content="≠" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                          <Button Command="{Binding InsertTokenCommand}" CommandParameter="&lt;" Content="&lt;" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                          <Button Command="{Binding InsertTokenCommand}" CommandParameter="&gt;" Content="&gt;" Margin="1" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        </UniformGrid>
+                        <!-- Actions: Delete, Clear -->
+                        <StackPanel Grid.Column="1" Margin="3,0,0,0">
+                          <Button Command="{Binding DeleteLastTokenCommand}" Content="Delete ⌫" Height="34" Margin="0,1,0,3" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                          <Button Command="{Binding ClearBuilderFormulaCommand}" Content="Clear" Height="34" Margin="0,1,0,3" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                          <Button Command="{Binding InsertTokenCommand}" CommandParameter="&lt;=" Content="≤" Height="34" Margin="0,1,0,3" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                          <Button Command="{Binding InsertTokenCommand}" CommandParameter="&gt;=" Content="≥" Height="34" Margin="0,1,0,0" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        </StackPanel>
+                      </Grid>
+                    </StackPanel>
+                  </Grid>
+
+                  <!-- BOTTOM SECTION: Scientific, Trigonometric & Metrology Functions -->
+                  <Border Grid.Row="2" Background="#F5F5F5" BorderBrush="#CFD8DC" BorderThickness="1" Margin="0,8,0,0" Padding="6">
+                    <Grid>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.Row="0" Text="Metrology, Statistics &amp; Trigonometric Functions (Click to Insert)" FontSize="10" FontWeight="Bold" Foreground="#37474F" Margin="0,0,0,4" />
+
+                      <!-- Functions Grid -->
+                      <UniformGrid Grid.Row="1" Columns="8" Rows="3">
+                        <!-- Row 1 -->
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Max(" Content="Max" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Min(" Content="Min" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Avg(" Content="Avg" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Med(" Content="Med" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Abs(" Content="Abs" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Sqrt(" Content="Sqrt" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Sqr(" Content="Sqr (x²)" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" FontWeight="SemiBold" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="PMax(" Content="PMax" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+
+                        <!-- Row 2 -->
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Sin(" Content="Sin" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Cos(" Content="Cos" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Tan(" Content="Tan" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Asin(" Content="Asin" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Acos(" Content="Acos" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Atan(" Content="Atan" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Pi" Content="Pi (π)" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="PMin(" Content="PMin" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+
+                        <!-- Row 3 -->
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Floor(" Content="Floor" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Ceiling(" Content="Ceiling" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Mod(" Content="Mod" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Exp(" Content="Exp" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="Log10(" Content="Log10" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter="IF(" Content="IF" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter=" &amp; " Content="AND" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                        <Button Command="{Binding InsertTokenCommand}" CommandParameter=" | " Content="OR" Margin="2" Background="#FFFFFF" BorderBrush="#B0BEC5" />
+                      </UniformGrid>
+                    </Grid>
+                  </Border>
+                </Grid>
+              </Border>
+            </Grid>
+          </Grid>
+
+          <!-- Bottom Actions Bar -->
+          <Border Grid.Row="2" Background="#CFD8DC" Padding="14,8">
+            <DockPanel LastChildFill="False">
+              <Button DockPanel.Dock="Left" Command="{Binding CloseFormulaBuilderCommand}" Content="Cancel" Width="90" Height="32" Background="#FFFFFF" BorderBrush="#90A4AE" BorderThickness="1" FontSize="11" />
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Command="{Binding ApplyFormulaBuilderCommand}"
+                        Content="Apply Formula"
+                        IsEnabled="{Binding IsBuilderFormulaValid}"
+                        Height="32"
+                        Padding="16,0"
+                        Background="#FFFFFF"
+                        BorderBrush="#1976D2"
+                        BorderThickness="1.5"
+                        Foreground="#1976D2"
+                        FontWeight="SemiBold"
+                        FontSize="11"
+                        Margin="0,0,8,0" />
+
+                <Button Command="{Binding ApplyFormulaAndOpenMappingCommand}"
+                        Content="Apply &amp; Map Parameters ➔"
+                        IsEnabled="{Binding IsBuilderFormulaValid}"
+                        Height="32"
+                        Padding="18,0"
+                        Background="#1976D2"
+                        BorderThickness="0"
+                        Foreground="#FFFFFF"
+                        FontWeight="Bold"
+                        FontSize="11" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL OVERLAY 2: PARAMETER MAPPING (Orbit GCS Inspiration) -->
+    <!-- ========================================================================= -->
+    <Grid Background="#7F000000" Visibility="{Binding IsParameterMappingOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+      <Border Background="#ECEFF1" BorderBrush="#90A4AE" BorderThickness="1.5" CornerRadius="4" Width="920" Height="580" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Border.Effect>
+          <DropShadowEffect BlurRadius="20" Opacity="0.4" ShadowDepth="4" />
+        </Border.Effect>
+        <Grid>
+          <Grid.RowDefinitions>
+            <!-- Title Bar -->
+            <RowDefinition Height="40" />
+            <!-- Subtitle Bar (Active Formula) -->
+            <RowDefinition Height="34" />
+            <!-- Dual-List Transfer Area -->
+            <RowDefinition Height="*" />
+            <!-- Bottom Action Bar -->
+            <RowDefinition Height="50" />
+          </Grid.RowDefinitions>
+
+          <!-- Title Bar -->
+          <Border Grid.Row="0" Background="#263238" Padding="14,0">
+            <DockPanel LastChildFill="True">
+              <Button DockPanel.Dock="Right" Command="{Binding CloseParameterMappingCommand}" Content="✕" Width="30" Height="26" Background="Transparent" Foreground="#FFFFFF" BorderThickness="0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+              <TextBlock Text="🔗 PARAMETER MAPPING (Hardware Probe &amp; Channel Association)" Foreground="#FFFFFF" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+
+          <!-- Subtitle Bar: Formula Name / Expression -->
+          <Border Grid.Row="1" Background="#ECEFF1" BorderBrush="#CFD8DC" BorderThickness="0,0,0,1" Padding="14,0">
+            <DockPanel VerticalAlignment="Center">
+              <TextBlock Text="{Binding MappingHeaderTitle}" FontWeight="Bold" FontSize="13" Foreground="#1565C0" VerticalAlignment="Center" />
+              <TextBlock Text="Map each formula variable (A, B, C...) to a physical probe module" FontSize="11" Foreground="#546E7A" Margin="14,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+
+          <!-- Dual-List Transfer Content Area -->
+          <Grid Grid.Row="2" Margin="14,10,14,0">
+            <Grid.ColumnDefinitions>
+              <!-- Left: Formula Parameters Table -->
+              <ColumnDefinition Width="340" />
+              <!-- Center: Transfer Push Buttons (Add << / Remove >>) -->
+              <ColumnDefinition Width="90" />
+              <!-- Right: Modules / Probes Hardware List with Live Values -->
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT PANE: Formula Parameters Table -->
+            <Grid Grid.Column="0">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="26" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+              <TextBlock Grid.Row="0" Text="Formula Parameters" FontWeight="Bold" FontSize="11" Foreground="#37474F" VerticalAlignment="Center" />
+              <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#B0BEC5" BorderThickness="1">
+                <DataGrid ItemsSource="{Binding MappingParameters}"
+                          SelectedItem="{Binding SelectedMappingParameter}"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          SelectionMode="Single"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="All"
+                          RowHeight="32"
+                          FontSize="11"
+                          Background="#FFFFFF">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="Parameter" Binding="{Binding Parameter}" FontWeight="Bold" Width="70" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Mapped Probe" Binding="{Binding MappedName}" FontWeight="SemiBold" Width="100" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Hardware Description" Binding="{Binding MappedDescription}" Width="*" IsReadOnly="True" />
+                  </DataGrid.Columns>
+                </DataGrid>
+              </Border>
+            </Grid>
+
+            <!-- CENTER PANE: Transfer Buttons << Add / Remove >> -->
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="6,0">
+              <Button Command="{Binding AssignSelectedProbeCommand}"
+                      Width="76"
+                      Height="38"
+                      Background="#FFFFFF"
+                      BorderBrush="#1976D2"
+                      BorderThickness="1.5"
+                      Foreground="#1976D2"
+                      FontWeight="Bold"
+                      FontSize="11"
+                      Margin="0,0,0,10">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock Text="Add" HorizontalAlignment="Center" />
+                  <TextBlock Text="&lt;&lt;" HorizontalAlignment="Center" FontWeight="Bold" />
+                </StackPanel>
+              </Button>
+
+              <Button Command="{Binding RemoveSelectedMappingCommand}"
+                      Width="76"
+                      Height="38"
+                      Background="#FFFFFF"
+                      BorderBrush="#B0BEC5"
+                      BorderThickness="1"
+                      Foreground="#546E7A"
+                      FontWeight="SemiBold"
+                      FontSize="11">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock Text="Remove" HorizontalAlignment="Center" />
+                  <TextBlock Text="&gt;&gt;" HorizontalAlignment="Center" FontWeight="Bold" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+
+            <!-- RIGHT PANE: Hardware Modules Tabs & Probes Table with Live Value -->
+            <Grid Grid.Column="2">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="26" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+
+              <!-- Simulated Tabs: Modules, Dimension Values, Dimension Logic -->
+              <StackPanel Grid.Row="0" Orientation="Horizontal">
+                <Border Background="#FFFFFF" BorderBrush="#B0BEC5" BorderThickness="1,1,1,0" Padding="12,4" Margin="0,0,2,0">
+                  <TextBlock Text="Modules (Probes)" FontWeight="Bold" FontSize="11" Foreground="#1565C0" />
+                </Border>
+                <Border Background="#ECEFF1" BorderBrush="#CFD8DC" BorderThickness="1,1,1,0" Padding="12,4" Margin="0,0,2,0">
+                  <TextBlock Text="Dimension Values" FontSize="11" Foreground="#78909C" />
+                </Border>
+                <Border Background="#ECEFF1" BorderBrush="#CFD8DC" BorderThickness="1,1,1,0" Padding="12,4">
+                  <TextBlock Text="Dimension Logic" FontSize="11" Foreground="#78909C" />
+                </Border>
+              </StackPanel>
+
+              <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#B0BEC5" BorderThickness="1">
+                <DataGrid ItemsSource="{Binding AvailableProbes}"
+                          SelectedItem="{Binding SelectedProbe}"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          SelectionMode="Single"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="All"
+                          RowHeight="32"
+                          FontSize="11"
+                          Background="#FFFFFF">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="Name" Binding="{Binding Name}" FontWeight="Bold" Width="90" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Hardware ID" Binding="{Binding HardwareId}" Width="120" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Type" Binding="{Binding DeviceType}" Width="50" IsReadOnly="True" />
+                    <DataGridTextColumn Header="UOM" Binding="{Binding Units}" Width="50" IsReadOnly="True" />
+                    <DataGridTemplateColumn Header="Live Reading" Width="*">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding LiveValueDisplay}"
+                                     FontFamily="Consolas"
+                                     FontWeight="Bold"
+                                     Foreground="#2E7D32"
+                                     VerticalAlignment="Center"
+                                     Margin="6,0" />
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                  </DataGrid.Columns>
+                </DataGrid>
+              </Border>
+            </Grid>
+          </Grid>
+
+          <!-- Bottom Action & Auto-Map Bar -->
+          <Border Grid.Row="3" Background="#CFD8DC" Padding="14,8">
+            <DockPanel LastChildFill="True">
+              <Button DockPanel.Dock="Right"
+                      Command="{Binding CloseParameterMappingCommand}"
+                      Content="Done &amp; Apply"
+                      Width="120"
+                      Height="32"
+                      Background="#1976D2"
+                      Foreground="#FFFFFF"
+                      FontWeight="Bold"
+                      FontSize="11"
+                      BorderThickness="0"
+                      Margin="8,0,0,0" />
+
+              <Button DockPanel.Dock="Right"
+                      Command="{Binding AutoMapProbesCommand}"
+                      Content="⚡ Auto Map 1:1"
+                      Height="32"
+                      Padding="12,0"
+                      Background="#FFFFFF"
+                      BorderBrush="#1976D2"
+                      BorderThickness="1"
+                      Foreground="#1976D2"
+                      FontWeight="SemiBold"
+                      FontSize="11"
+                      ToolTip="Automatically map A to Probe 1, B to Probe 2, etc." />
+
+              <TextBlock Text="{Binding MappingStatusMessage}"
+                         FontSize="11"
+                         FontWeight="SemiBold"
+                         Foreground="#37474F"
+                         VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis"
+                         Margin="0,0,10,0" />
+            </DockPanel>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
   </DataTemplate>
 
   <!-- Charts View -->

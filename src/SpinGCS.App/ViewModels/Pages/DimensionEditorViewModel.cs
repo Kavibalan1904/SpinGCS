@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SpinGCS.Application.Acquisition;
 using SpinGCS.Application.Devices;
 using SpinGCS.Application.Formulas;
 using SpinGCS.Application.Parts;
@@ -52,11 +53,65 @@ public partial class ParameterRowViewModel : ObservableObject
 
 public record ChannelOption(int? Id, string DisplayName);
 
+public partial class ParameterMappingItemViewModel : ObservableObject
+{
+    [ObservableProperty]
+    private string _parameter = "A";
+
+    [ObservableProperty]
+    private int? _mappedChannelId;
+
+    [ObservableProperty]
+    private string _mappedName = "None";
+
+    [ObservableProperty]
+    private string _mappedDescription = "Unassigned";
+
+    public ParameterMappingItemViewModel(string parameter, int? mappedChannelId, string mappedName, string mappedDescription)
+    {
+        _parameter = parameter;
+        _mappedChannelId = mappedChannelId;
+        _mappedName = mappedName;
+        _mappedDescription = mappedDescription;
+    }
+}
+
+public partial class ProbeModuleItemViewModel : ObservableObject
+{
+    public int ChannelId { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public string HardwareId { get; init; } = string.Empty;
+    public string DeviceType { get; init; } = "DP";
+    public string Units { get; init; } = "mm";
+
+    [ObservableProperty]
+    private double _liveValue;
+
+    [ObservableProperty]
+    private string _liveValueDisplay = "+0.0000 mm";
+
+    public ProbeModuleItemViewModel(int channelId, string name, string hardwareId, string deviceType, string units)
+    {
+        ChannelId = channelId;
+        Name = name;
+        HardwareId = hardwareId;
+        DeviceType = deviceType;
+        Units = units;
+    }
+
+    public void UpdateLiveValue(double val)
+    {
+        LiveValue = val;
+        LiveValueDisplay = $"{(val >= 0 ? "+" : "")}{val:F4} {Units}";
+    }
+}
+
 public partial class DimensionEditorViewModel : ObservableObject
 {
     private readonly IPartService _partService;
     private readonly IDeviceManagementService _deviceService;
     private readonly IAppSessionService _sessionService;
+    private readonly IAcquisitionEngine? _acquisitionEngine;
 
     // Available Probe / Channel options (e.g. None, Probe 01, Probe 02, etc.)
     public ObservableCollection<ChannelOption> ChannelOptions { get; } = [];
@@ -110,8 +165,54 @@ public partial class DimensionEditorViewModel : ObservableObject
     [ObservableProperty]
     private string _formulaExpression = "A";
 
-    // Parameters Table
+    // Parameters Table (Quick View)
     public ObservableCollection<ParameterRowViewModel> ParametersList { get; } = [];
+
+    // -------------------------------------------------------------
+    // MODAL DIALOG 1: FORMULA BUILDER (Ametek Metrology Inspiration)
+    // -------------------------------------------------------------
+    [ObservableProperty]
+    private bool _isFormulaBuilderOpen;
+
+    [ObservableProperty]
+    private string _builderFormulaName = "Custom Formula";
+
+    [ObservableProperty]
+    private string _builderFormulaExpression = "A + B";
+
+    [ObservableProperty]
+    private string _builderFormulaStatus = "Valid syntax";
+
+    [ObservableProperty]
+    private bool _isBuilderFormulaValid = true;
+
+    [ObservableProperty]
+    private bool _workInDegrees;
+
+    [ObservableProperty]
+    private FormulaPreset? _selectedBuilderPreset;
+
+    // -------------------------------------------------------------
+    // MODAL DIALOG 2: PARAMETER MAPPING (Orbit GCS Inspiration)
+    // -------------------------------------------------------------
+    [ObservableProperty]
+    private bool _isParameterMappingOpen;
+
+    [ObservableProperty]
+    private string _mappingHeaderTitle = "Formula: A + B";
+
+    public ObservableCollection<ParameterMappingItemViewModel> MappingParameters { get; } = [];
+
+    [ObservableProperty]
+    private ParameterMappingItemViewModel? _selectedMappingParameter;
+
+    public ObservableCollection<ProbeModuleItemViewModel> AvailableProbes { get; } = [];
+
+    [ObservableProperty]
+    private ProbeModuleItemViewModel? _selectedProbe;
+
+    [ObservableProperty]
+    private string _mappingStatusMessage = string.Empty;
 
     // Bottom Limit Sections
     [ObservableProperty]
@@ -158,11 +259,13 @@ public partial class DimensionEditorViewModel : ObservableObject
     public DimensionEditorViewModel(
         IPartService partService,
         IDeviceManagementService deviceService,
-        IAppSessionService sessionService)
+        IAppSessionService sessionService,
+        IAcquisitionEngine? acquisitionEngine = null)
     {
         _partService = partService;
         _deviceService = deviceService;
         _sessionService = sessionService;
+        _acquisitionEngine = acquisitionEngine;
 
         _selectedFormulaPreset = FormulaPresets.Count > 0 ? FormulaPresets[0] : null;
     }
@@ -365,6 +468,308 @@ public partial class DimensionEditorViewModel : ObservableObject
         // Auto-extract parameters from expression
         PopulateParametersList(SelectedDimension.Config);
         StatusFeedback = $"Formula '{FormulaExpression}' set successfully. Parameters updated.";
+    }
+
+    // -------------------------------------------------------------
+    // FORMULA BUILDER COMMANDS (Ametek Metrology Inspiration)
+    // -------------------------------------------------------------
+    [RelayCommand]
+    public void OpenFormulaBuilder()
+    {
+        BuilderFormulaName = string.IsNullOrWhiteSpace(FormulaName) || FormulaName == "None" ? "Custom Formula" : FormulaName;
+        BuilderFormulaExpression = string.IsNullOrWhiteSpace(FormulaExpression) ? "A + B" : FormulaExpression;
+        SelectedBuilderPreset = FormulaPresets.FirstOrDefault(p =>
+            string.Equals(p.Expression, BuilderFormulaExpression, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(p.Name, BuilderFormulaName, StringComparison.OrdinalIgnoreCase));
+
+        ValidateBuilderFormula();
+        IsFormulaBuilderOpen = true;
+    }
+
+    [RelayCommand]
+    public void CloseFormulaBuilder()
+    {
+        IsFormulaBuilderOpen = false;
+    }
+
+    partial void OnBuilderFormulaExpressionChanged(string value)
+    {
+        ValidateBuilderFormula();
+    }
+
+    partial void OnSelectedBuilderPresetChanged(FormulaPreset? value)
+    {
+        if (value != null)
+        {
+            BuilderFormulaName = value.Name;
+            BuilderFormulaExpression = value.Expression;
+            ValidateBuilderFormula();
+        }
+    }
+
+    private void ValidateBuilderFormula()
+    {
+        if (string.IsNullOrWhiteSpace(BuilderFormulaExpression))
+        {
+            IsBuilderFormulaValid = false;
+            BuilderFormulaStatus = "Expression cannot be empty.";
+            return;
+        }
+
+        var (isValid, errorMessage) = FormulaEngine.Validate(BuilderFormulaExpression);
+        IsBuilderFormulaValid = isValid;
+        if (isValid)
+        {
+            var detected = FormulaEngine.ExtractParameters(BuilderFormulaExpression);
+            BuilderFormulaStatus = detected.Count > 0
+                ? $"Valid: Detected {detected.Count} parameter(s): [{string.Join(", ", detected)}]"
+                : "Valid constant expression";
+        }
+        else
+        {
+            BuilderFormulaStatus = $"Syntax Error: {errorMessage}";
+        }
+    }
+
+    [RelayCommand]
+    public void InsertToken(string token)
+    {
+        if (string.IsNullOrEmpty(token)) return;
+
+        // Smart whitespace spacing
+        if (string.IsNullOrWhiteSpace(BuilderFormulaExpression))
+        {
+            BuilderFormulaExpression = token;
+        }
+        else
+        {
+            bool isOp = token is "+" or "-" or "*" or "/" or "=" or "!=" or "<" or ">" or "<=" or ">=" or "&" or "|";
+            if (isOp)
+            {
+                BuilderFormulaExpression = $"{BuilderFormulaExpression.TrimEnd()} {token} ";
+            }
+            else
+            {
+                BuilderFormulaExpression += token;
+            }
+        }
+        ValidateBuilderFormula();
+    }
+
+    [RelayCommand]
+    public void DeleteLastToken()
+    {
+        if (string.IsNullOrEmpty(BuilderFormulaExpression)) return;
+
+        string trimmed = BuilderFormulaExpression.TrimEnd();
+        if (trimmed.Length <= 1)
+        {
+            BuilderFormulaExpression = string.Empty;
+        }
+        else
+        {
+            BuilderFormulaExpression = trimmed.Substring(0, trimmed.Length - 1).TrimEnd();
+        }
+        ValidateBuilderFormula();
+    }
+
+    [RelayCommand]
+    public void ClearBuilderFormula()
+    {
+        BuilderFormulaExpression = string.Empty;
+        ValidateBuilderFormula();
+    }
+
+    [RelayCommand]
+    public void ApplyFormulaBuilder()
+    {
+        if (!IsBuilderFormulaValid) return;
+
+        FormulaName = BuilderFormulaName;
+        FormulaExpression = BuilderFormulaExpression;
+
+        if (SelectedDimension != null)
+        {
+            SelectedDimension.Config.FormulaName = FormulaName;
+            SelectedDimension.Config.FormulaExpression = FormulaExpression;
+            PopulateParametersList(SelectedDimension.Config);
+        }
+
+        IsFormulaBuilderOpen = false;
+        StatusFeedback = $"Formula updated to '{FormulaExpression}'.";
+    }
+
+    [RelayCommand]
+    public async Task ApplyFormulaAndOpenMapping()
+    {
+        ApplyFormulaBuilder();
+        await OpenParameterMapping();
+    }
+
+    // -------------------------------------------------------------
+    // PARAMETER MAPPING COMMANDS (Orbit GCS Inspiration)
+    // -------------------------------------------------------------
+    [RelayCommand]
+    public async Task OpenParameterMapping()
+    {
+        if (SelectedDimension == null) return;
+
+        var cfg = SelectedDimension.Config;
+        MappingHeaderTitle = $"Formula: {cfg.FormulaExpression}";
+
+        // Extract parameters (A, B, C, etc.)
+        var paramNames = FormulaEngine.ExtractParameters(cfg.FormulaExpression);
+        if (paramNames.Count == 0)
+        {
+            paramNames.Add("A");
+        }
+
+        MappingParameters.Clear();
+        foreach (var p in paramNames)
+        {
+            cfg.ParameterMappings.TryGetValue(p, out int chId);
+            string mappedName = "None";
+            string mappedDesc = "Unassigned";
+
+            var channelOpt = ChannelOptions.FirstOrDefault(c => c.Id == chId);
+            if (channelOpt != null && channelOpt.Id.HasValue)
+            {
+                mappedName = $"Probe {channelOpt.Id.Value:D2}";
+                mappedDesc = channelOpt.DisplayName;
+            }
+
+            MappingParameters.Add(new ParameterMappingItemViewModel(p, chId > 0 ? chId : null, mappedName, mappedDesc));
+        }
+
+        if (MappingParameters.Count > 0)
+        {
+            SelectedMappingParameter = MappingParameters[0];
+        }
+
+        // Populate available physical probes / modules
+        await RefreshAvailableProbesAsync();
+
+        MappingStatusMessage = $"Select parameter and probe module, then click 'Add <<' to map.";
+        IsParameterMappingOpen = true;
+    }
+
+    private async Task RefreshAvailableProbesAsync()
+    {
+        AvailableProbes.Clear();
+        var devices = await _deviceService.GetDevicesAsync();
+        foreach (var dev in devices)
+        {
+            var channels = await _deviceService.GetChannelsByDeviceIdAsync(dev.Id);
+            foreach (var ch in channels.OrderBy(c => c.InputIndex))
+            {
+                string hwId = $"{dev.DriverId.ToUpperInvariant()}-{ch.Id:D4}";
+                var probeItem = new ProbeModuleItemViewModel(ch.Id, ch.Name, hwId, "DP", "mm");
+
+                // If acquisition engine is active, pull latest cached reading
+                if (_acquisitionEngine != null)
+                {
+                    try
+                    {
+                        var reading = _acquisitionEngine.GetLatestReading(ch.Id);
+                        probeItem.UpdateLiveValue(reading.ConvertedValue);
+                    }
+                    catch
+                    {
+                        // Default zero if not currently streaming
+                    }
+                }
+                AvailableProbes.Add(probeItem);
+            }
+        }
+
+        if (AvailableProbes.Count > 0)
+        {
+            SelectedProbe = AvailableProbes[0];
+        }
+    }
+
+    [RelayCommand]
+    public void AssignSelectedProbe()
+    {
+        if (SelectedMappingParameter == null)
+        {
+            MappingStatusMessage = "Please select a parameter on the left (e.g. A or B).";
+            return;
+        }
+
+        if (SelectedProbe == null)
+        {
+            MappingStatusMessage = "Please select a probe module on the right.";
+            return;
+        }
+
+        SelectedMappingParameter.MappedChannelId = SelectedProbe.ChannelId;
+        SelectedMappingParameter.MappedName = $"Probe {SelectedProbe.ChannelId:D2}";
+        SelectedMappingParameter.MappedDescription = $"{SelectedProbe.Name} [{SelectedProbe.HardwareId}]";
+
+        MappingStatusMessage = $"Mapped Parameter '{SelectedMappingParameter.Parameter}' ➔ {SelectedMappingParameter.MappedName} ({SelectedProbe.Name}).";
+
+        // Auto-advance to next unmapped parameter
+        var nextUnmapped = MappingParameters.FirstOrDefault(p => p.MappedChannelId == null);
+        if (nextUnmapped != null)
+        {
+            SelectedMappingParameter = nextUnmapped;
+        }
+    }
+
+    [RelayCommand]
+    public void RemoveSelectedMapping()
+    {
+        if (SelectedMappingParameter == null) return;
+
+        string param = SelectedMappingParameter.Parameter;
+        SelectedMappingParameter.MappedChannelId = null;
+        SelectedMappingParameter.MappedName = "None";
+        SelectedMappingParameter.MappedDescription = "Unassigned";
+
+        MappingStatusMessage = $"Cleared mapping for Parameter '{param}'.";
+    }
+
+    [RelayCommand]
+    public void AutoMapProbes()
+    {
+        if (AvailableProbes.Count == 0 || MappingParameters.Count == 0) return;
+
+        for (int i = 0; i < MappingParameters.Count; i++)
+        {
+            if (i < AvailableProbes.Count)
+            {
+                var probe = AvailableProbes[i];
+                var param = MappingParameters[i];
+                param.MappedChannelId = probe.ChannelId;
+                param.MappedName = $"Probe {probe.ChannelId:D2}";
+                param.MappedDescription = $"{probe.Name} [{probe.HardwareId}]";
+            }
+        }
+
+        MappingStatusMessage = $"Auto-mapped {Math.Min(MappingParameters.Count, AvailableProbes.Count)} parameters sequentially (A➔Probe 1, B➔Probe 2...).";
+    }
+
+    [RelayCommand]
+    public void CloseParameterMapping()
+    {
+        if (SelectedDimension != null)
+        {
+            SelectedDimension.Config.ParameterMappings.Clear();
+            foreach (var item in MappingParameters)
+            {
+                if (item.MappedChannelId.HasValue)
+                {
+                    SelectedDimension.Config.ParameterMappings[item.Parameter] = item.MappedChannelId.Value;
+                }
+            }
+
+            // Sync quick-view parameters list
+            PopulateParametersList(SelectedDimension.Config);
+        }
+
+        IsParameterMappingOpen = false;
+        StatusFeedback = "Parameter mappings successfully applied to dimension.";
     }
 
     [RelayCommand]

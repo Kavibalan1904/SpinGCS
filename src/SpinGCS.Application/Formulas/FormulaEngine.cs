@@ -48,12 +48,17 @@ public static class FormulaEngine
     public static readonly IReadOnlyList<FormulaPreset> StandardPresets =
     [
         new("None (Single Probe)", "A", "Single probe direct readout", ["A"]),
+        new("Flatness (Max - Min)", "Max(A, B, C) - Min(A, B, C)", "Peak-to-valley flatness deviation across probes", ["A", "B", "C"]),
         new("Diameter (Opposed Probes)", "A + B", "Sum of two opposing probes measuring diameter or thickness", ["A", "B"]),
         new("Thickness (A + B)", "A + B", "Total thickness across two probes", ["A", "B"]),
         new("Step Height / Difference (A - B)", "A - B", "Height step or differential between probe A and B", ["A", "B"]),
+        new("Differential Sum (-A + B)", "-A + B", "Negative probe A plus probe B", ["A", "B"]),
         new("Radius / Midpoint ((A + B) / 2)", "(A + B) / 2", "Half sum or center location between two probes", ["A", "B"]),
         new("Center Shift ((A - B) / 2)", "(A - B) / 2", "Axis center offset between two opposing probes", ["A", "B"]),
+        new("Shift with Offset ((A - B) / 2 + C)", "(A - B) / 2 + C", "Center shift plus reference datum probe C", ["A", "B", "C"]),
         new("Crown / Convexity (B - (A + C) / 2)", "B - (A + C) / 2", "Surface convexity or peak curvature across 3 probes", ["A", "B", "C"]),
+        new("Dual Step Average ((-A + B + C - D) / 2)", "(-A + B + C - D) / 2", "Opposed dual differential average across 4 probes", ["A", "B", "C", "D"]),
+        new("Dual Step Inverted ((A - B - C + D) / 2)", "(A - B - C + D) / 2", "Symmetric dual step height across 4 probes", ["A", "B", "C", "D"]),
         new("Taper / Incline ((A - B) / 100)", "(A - B) / 100", "Cone angle or taper per 100mm gauge length", ["A", "B"]),
         new("4-Point Average ((A + B + C + D) / 4)", "(A + B + C + D) / 4", "Mean dimension across 4 radial or linear probes", ["A", "B", "C", "D"]),
         new("Concentricity (2 * sqrt(A^2 + B^2))", "2 * sqrt(A^2 + B^2)", "Total concentricity deviation from orthogonal X/Y probes", ["A", "B"]),
@@ -65,7 +70,8 @@ public static class FormulaEngine
 
     private static readonly HashSet<string> KnownFunctions = new(StringComparer.OrdinalIgnoreCase)
     {
-        "abs", "sqrt", "max", "min", "avg", "sin", "cos", "tan", "atan", "round"
+        "abs", "sqrt", "sqr", "max", "min", "avg", "med", "sin", "cos", "tan", "asin", "acos", "atan",
+        "round", "floor", "ceil", "ceiling", "mod", "exp", "log", "log10", "pi", "if", "pmin", "pmax"
     };
 
     public static List<string> ExtractParameters(string expression)
@@ -85,6 +91,27 @@ public static class FormulaEngine
         }
 
         return result.Count > 0 ? result.OrderBy(x => x).ToList() : ["A"];
+    }
+
+    public static (bool IsValid, string? ErrorMessage) Validate(string expression)
+    {
+        if (string.IsNullOrWhiteSpace(expression))
+        {
+            return (false, "Expression cannot be empty.");
+        }
+
+        try
+        {
+            var detected = ExtractParameters(expression);
+            var dummyParams = detected.ToDictionary(k => k, _ => 1.0, StringComparer.OrdinalIgnoreCase);
+            var parser = new ExpressionParser(expression, dummyParams);
+            parser.Parse();
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
     }
 
     public static double Evaluate(string expression, IReadOnlyDictionary<string, double> parameters)
@@ -295,22 +322,44 @@ public static class FormulaEngine
         private static double EvaluateFunction(string name, List<double> args)
         {
             string func = name.ToLowerInvariant();
-            if (args.Count == 0) return 0.0;
+            if (args.Count == 0)
+            {
+                return func == "pi" ? Math.PI : 0.0;
+            }
 
             return func switch
             {
                 "abs" => Math.Abs(args[0]),
                 "sqrt" => args[0] >= 0.0 ? Math.Sqrt(args[0]) : 0.0,
-                "max" => args.Max(),
-                "min" => args.Min(),
+                "sqr" => args[0] * args[0],
+                "max" or "pmax" => args.Max(),
+                "min" or "pmin" => args.Min(),
                 "avg" => args.Average(),
+                "med" => CalculateMedian(args),
                 "sin" => Math.Sin(args[0]),
                 "cos" => Math.Cos(args[0]),
                 "tan" => Math.Tan(args[0]),
+                "asin" => Math.Asin(Math.Clamp(args[0], -1.0, 1.0)),
+                "acos" => Math.Acos(Math.Clamp(args[0], -1.0, 1.0)),
                 "atan" => Math.Atan(args[0]),
+                "floor" => Math.Floor(args[0]),
+                "ceil" or "ceiling" => Math.Ceiling(args[0]),
                 "round" => args.Count > 1 ? Math.Round(args[0], (int)args[1]) : Math.Round(args[0]),
+                "exp" => Math.Exp(args[0]),
+                "log10" or "log" => args[0] > 0.0 ? Math.Log10(args[0]) : 0.0,
+                "mod" => args.Count > 1 && args[1] != 0.0 ? args[0] % args[1] : 0.0,
+                "pi" => Math.PI,
+                "if" => args.Count >= 3 ? (Math.Abs(args[0]) > 1e-9 ? args[1] : args[2]) : (args.Count > 0 ? args[0] : 0.0),
                 _ => args[0]
             };
+        }
+
+        private static double CalculateMedian(List<double> values)
+        {
+            if (values.Count == 0) return 0.0;
+            var sorted = values.OrderBy(v => v).ToList();
+            int mid = sorted.Count / 2;
+            return sorted.Count % 2 != 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2.0;
         }
 
         private void SkipWhitespace()
