@@ -13,12 +13,17 @@ using SpinGCS.Application.Common.Interfaces;
 using SpinGCS.Application.Devices;
 using SpinGCS.Application.Measurements;
 using SpinGCS.Application.Parts;
+using SpinGCS.Application.Audit;
+using SpinGCS.Application.Reports;
+using SpinGCS.Application.Security;
 using SpinGCS.Application.Services;
 using SpinGCS.Application.Spc;
 using SpinGCS.Infrastructure.Drivers;
+using SpinGCS.Infrastructure.Export;
 using SpinGCS.Infrastructure.Logging;
 using SpinGCS.Infrastructure.Persistence;
 using SpinGCS.Infrastructure.Repositories;
+using SpinGCS.Infrastructure.Security;
 
 namespace SpinGCS.App;
 
@@ -49,12 +54,17 @@ public partial class App : System.Windows.Application
                 services.AddSingleton<IAcquisitionEngine, AcquisitionEngine>();
 
                 // Core Application Services
+                services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
                 services.AddSingleton<IAppSessionService, AppSessionService>();
+                services.AddScoped<IAuthService, AuthService>();
+                services.AddScoped<IAuditService, AuditService>();
                 services.AddScoped<ICalibrationService, CalibrationService>();
                 services.AddScoped<IDeviceManagementService, DeviceManagementService>();
                 services.AddScoped<IPartService, PartService>();
                 services.AddScoped<IMeasurementService, MeasurementService>();
                 services.AddScoped<ISpcAnalysisService, SpcAnalysisService>();
+                services.AddScoped<IReportService, ReportService>();
+                services.AddScoped<IDatabaseBackupService, SqliteBackupService>();
 
                 // ViewModels
                 services.AddSingleton<ShellViewModel>();

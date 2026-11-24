@@ -13,12 +13,12 @@ public static class DatabaseInitializer
         // Seed default Admin user if none exists
         if (!await context.Users.AnyAsync(ct))
         {
+            var hasher = new Security.Argon2idPasswordHasher();
             var admin = new User
             {
                 Name = "Administrator",
                 Role = UserRole.Admin,
-                // Default placeholder hash; replaced in Phase 5 with Argon2id hash
-                PasswordHash = "admin",
+                PasswordHash = hasher.HashPassword("admin"),
                 IsActive = true,
                 CreatedAtUtc = DateTime.UtcNow
             };

@@ -175,6 +175,25 @@ public class AuditRepository(SpinGcsDbContext context) : IAuditRepository
             .Take(limit)
             .ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<AuditEvent>> QueryAsync(
+        DateTime? fromUtc = null,
+        DateTime? toUtc = null,
+        string? entityType = null,
+        string? action = null,
+        int? userId = null,
+        int limit = 500,
+        CancellationToken ct = default)
+    {
+        var query = context.AuditEvents.AsQueryable();
+        if (fromUtc.HasValue) query = query.Where(a => a.TimestampUtc >= fromUtc.Value);
+        if (toUtc.HasValue) query = query.Where(a => a.TimestampUtc <= toUtc.Value);
+        if (!string.IsNullOrEmpty(entityType)) query = query.Where(a => a.EntityType == entityType);
+        if (!string.IsNullOrEmpty(action)) query = query.Where(a => a.Action == action);
+        if (userId.HasValue) query = query.Where(a => a.UserId == userId.Value);
+
+        return await query.OrderByDescending(a => a.TimestampUtc).Take(limit).ToListAsync(ct);
+    }
 }
 
 public class UnitOfWork : IUnitOfWork

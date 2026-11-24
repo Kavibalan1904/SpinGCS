@@ -35,10 +35,14 @@ This document tracks all features, capabilities, and non-blocking enhancements i
 - Chronic measurement aggregation & subgrouping service (`ISpcAnalysisService`, `SpcAnalysisService`)
 - Interactive Charts UI with Part/Characteristic selector, Capability KPI cards ($C_p, C_{pk}, P_p, P_{pk}$), Control limit cards, and Nelson Run Rule violation log
 
-## Deferred to Phase 5 (Reports, Users, Audit)
-- PDF report generation via QuestPDF
-- Role-based authorization policies (Operator, Supervisor, Admin)
-- Database automated daily backup and manual restore in Settings
+## Completed in Phase 5 (Reports, Users, Audit & Persistence)
+- QuestPDF inspection certificate report generator (`IReportService`, `ReportService`)
+- ISO 8601 UTC CSV export for batch measurements and characteristic history
+- Argon2id cryptographic password hasher (`Argon2idPasswordHasher`)
+- Role-based authorization and user management service (`IAuthService`, `AuthService`) with Operator, Supervisor, Admin hierarchy
+- Append-only security and calibration audit log service (`IAuditService`, `AuditService`) with filterable query interface
+- Online atomic SQLite database snapshot backup via `VACUUM INTO` and `PRAGMA integrity_check` verification (`SqliteBackupService`)
+- Interactive Reports view, Audit log view, and Settings & Administration view in WPF
 
 ## Deferred to Stage 2 (Architectural Hooks Reserved)
 - Dynamic external driver plug-in loading (reflection / MEF / plug-in folder)

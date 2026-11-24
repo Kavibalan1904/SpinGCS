@@ -59,6 +59,14 @@ public interface IAuditRepository
 {
     Task LogAsync(AuditEvent auditEvent, CancellationToken ct = default);
     Task<IReadOnlyList<AuditEvent>> GetRecentAsync(int limit = 100, CancellationToken ct = default);
+    Task<IReadOnlyList<AuditEvent>> QueryAsync(
+        DateTime? fromUtc = null,
+        DateTime? toUtc = null,
+        string? entityType = null,
+        string? action = null,
+        int? userId = null,
+        int limit = 500,
+        CancellationToken ct = default);
 }
 
 public interface IUnitOfWork

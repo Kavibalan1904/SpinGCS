@@ -1561,89 +1561,390 @@
 
   <!-- Reports View -->
   <DataTemplate DataType="{x:Type vm:ReportsViewModel}">
-    <Border Background="{DynamicResource BrushSurface}"
-            BorderBrush="{DynamicResource BrushBorder}"
-            BorderThickness="1"
-            CornerRadius="6"
-            Padding="24"
-            Margin="16">
-      <StackPanel>
-        <TextBlock Text="REPORTS &amp; EXPORT"
-                   FontWeight="Bold"
-                   FontSize="{DynamicResource FontSizeCaption}"
-                   Foreground="{DynamicResource BrushTextSecondary}" />
-        <TextBlock Text="Batch Inspection Certificates &amp; CSV Export"
-                   FontWeight="SemiBold"
-                   FontSize="{DynamicResource FontSizeHeader}"
-                   Foreground="{DynamicResource BrushTextPrimary}"
-                   Margin="0,4,0,16" />
-        <Border Background="{DynamicResource BrushSurfaceSecondary}"
-                CornerRadius="4"
-                Padding="16">
-          <TextBlock Text="Phase 5 will generate QuestPDF inspection reports and ISO 8601 UTC CSV data exports."
+    <Grid Margin="16">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <!-- Header & Action Bar -->
+      <DockPanel Grid.Row="0" Margin="0,0,0,16">
+        <StackPanel DockPanel.Dock="Left">
+          <TextBlock Text="REPORTS &amp; EXPORT"
+                     FontWeight="Bold"
+                     FontSize="{DynamicResource FontSizeCaption}"
+                     Foreground="{DynamicResource BrushTextSecondary}" />
+          <TextBlock Text="Batch Inspection Certificates &amp; CSV Data"
+                     FontWeight="SemiBold"
+                     FontSize="{DynamicResource FontSizeHeader}"
+                     Foreground="{DynamicResource BrushTextPrimary}" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="Select Batch:"
+                     VerticalAlignment="Center"
+                     Margin="0,0,8,0"
                      FontSize="{DynamicResource FontSizeBody}"
                      Foreground="{DynamicResource BrushTextSecondary}" />
-        </Border>
-      </StackPanel>
-    </Border>
+          <ComboBox ItemsSource="{Binding Batches}"
+                    SelectedItem="{Binding SelectedBatch}"
+                    DisplayMemberPath="Lot"
+                    Width="160"
+                    Height="32"
+                    VerticalContentAlignment="Center"
+                    Margin="0,0,12,0" />
+
+          <Button Content="Refresh"
+                  Command="{Binding LoadBatchesCommand}"
+                  Height="32"
+                  Padding="12,0"
+                  Margin="0,0,8,0" />
+
+          <Button Content="Generate PDF"
+                  Command="{Binding GeneratePdfCommand}"
+                  Height="32"
+                  Padding="16,0"
+                  Background="{DynamicResource BrushAccent}"
+                  Foreground="White"
+                  FontWeight="SemiBold"
+                  Margin="0,0,8,0" />
+
+          <Button Content="Export CSV"
+                  Command="{Binding ExportCsvCommand}"
+                  Height="32"
+                  Padding="16,0"
+                  FontWeight="SemiBold" />
+        </StackPanel>
+      </DockPanel>
+
+      <!-- Batch Summary Card -->
+      <Border Grid.Row="1"
+              Background="{DynamicResource BrushSurface}"
+              BorderBrush="{DynamicResource BrushBorder}"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="16"
+              Margin="0,0,0,16">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <StackPanel Grid.Column="0">
+            <TextBlock Text="PART INFORMATION" FontSize="{DynamicResource FontSizeCaption}" FontWeight="Bold" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding Summary.PartName, FallbackValue='--'}" FontSize="{DynamicResource FontSizeSubheader}" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,4,0,0" />
+            <TextBlock Text="{Binding Summary.DrawingRef, StringFormat='Drawing: {0}', FallbackValue='--'}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding Summary.Revision, StringFormat='Rev: {0}', FallbackValue='--'}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="1">
+            <TextBlock Text="BATCH &amp; SHIFT" FontSize="{DynamicResource FontSizeCaption}" FontWeight="Bold" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding Summary.Lot, StringFormat='Lot: {0}', FallbackValue='--'}" FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,4,0,0" />
+            <TextBlock Text="{Binding Summary.Shift, StringFormat='Shift: {0}', FallbackValue='--'}" FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding Summary.OperatorName, StringFormat='Inspector: {0}', FallbackValue='--'}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="SAMPLE VOLUME" FontSize="{DynamicResource FontSizeCaption}" FontWeight="Bold" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding Summary.TotalMeasurements, FallbackValue='0'}" FontSize="{DynamicResource FontSizeReadoutMedium}" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" />
+            <TextBlock Text="Total Measured Units" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="3">
+            <TextBlock Text="CONFORMITY RESULTS" FontSize="{DynamicResource FontSizeCaption}" FontWeight="Bold" Foreground="{DynamicResource BrushTextSecondary}" />
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+              <TextBlock Text="OK: " FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Summary.OkCount, FallbackValue='0'}" FontWeight="Bold" Foreground="{DynamicResource BrushStatusOk}" Margin="0,0,12,0" />
+              <TextBlock Text="Warn: " FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Summary.WarningCount, FallbackValue='0'}" FontWeight="Bold" Foreground="{DynamicResource BrushStatusWarning}" Margin="0,0,12,0" />
+              <TextBlock Text="Rej: " FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Summary.RejectCount, FallbackValue='0'}" FontWeight="Bold" Foreground="{DynamicResource BrushStatusReject}" />
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Characteristics Summary Table -->
+      <Border Grid.Row="2"
+              Background="{DynamicResource BrushSurface}"
+              BorderBrush="{DynamicResource BrushBorder}"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="12">
+        <DataGrid ItemsSource="{Binding Summary.Characteristics}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  HorizontalGridLinesBrush="{DynamicResource BrushBorder}"
+                  Background="Transparent"
+                  BorderThickness="0">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Characteristic" Binding="{Binding Name}" Width="160" FontWeight="SemiBold" />
+            <DataGridTextColumn Header="Channel" Binding="{Binding ChannelName}" Width="120" />
+            <DataGridTextColumn Header="Nominal" Binding="{Binding Nominal, StringFormat='F4'}" Width="90" FontFamily="Consolas" />
+            <DataGridTextColumn Header="LSL" Binding="{Binding Lsl, StringFormat='F4'}" Width="80" FontFamily="Consolas" />
+            <DataGridTextColumn Header="USL" Binding="{Binding Usl, StringFormat='F4'}" Width="80" FontFamily="Consolas" />
+            <DataGridTextColumn Header="Count" Binding="{Binding ReadingCount}" Width="70" />
+            <DataGridTextColumn Header="Mean" Binding="{Binding Mean, StringFormat='F4'}" Width="90" FontFamily="Consolas" />
+            <DataGridTextColumn Header="Std Dev" Binding="{Binding StdDev, StringFormat='F5'}" Width="100" FontFamily="Consolas" />
+            <DataGridTextColumn Header="Cp" Binding="{Binding Cp, StringFormat='F2'}" Width="70" FontFamily="Consolas" />
+            <DataGridTextColumn Header="Cpk" Binding="{Binding Cpk, StringFormat='F2'}" Width="70" FontFamily="Consolas" FontWeight="SemiBold" />
+            <DataGridTextColumn Header="Passed" Binding="{Binding OkCount}" Width="70" Foreground="{DynamicResource BrushStatusOk}" />
+            <DataGridTextColumn Header="Reject" Binding="{Binding RejectCount}" Width="70" Foreground="{DynamicResource BrushStatusReject}" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </Border>
+
+      <!-- Status Bar -->
+      <TextBlock Grid.Row="3"
+                 Text="{Binding StatusMessage}"
+                 FontSize="{DynamicResource FontSizeCaption}"
+                 Foreground="{DynamicResource BrushTextSecondary}"
+                 Margin="0,8,0,0" />
+    </Grid>
   </DataTemplate>
 
   <!-- Audit View -->
   <DataTemplate DataType="{x:Type vm:AuditViewModel}">
-    <Border Background="{DynamicResource BrushSurface}"
-            BorderBrush="{DynamicResource BrushBorder}"
-            BorderThickness="1"
-            CornerRadius="6"
-            Padding="24"
-            Margin="16">
-      <StackPanel>
-        <TextBlock Text="AUDIT TRAIL"
-                   FontWeight="Bold"
-                   FontSize="{DynamicResource FontSizeCaption}"
-                   Foreground="{DynamicResource BrushTextSecondary}" />
-        <TextBlock Text="Append-Only Security &amp; Calibration Audit Log"
-                   FontWeight="SemiBold"
-                   FontSize="{DynamicResource FontSizeHeader}"
-                   Foreground="{DynamicResource BrushTextPrimary}"
-                   Margin="0,4,0,16" />
-        <Border Background="{DynamicResource BrushSurfaceSecondary}"
-                CornerRadius="4"
-                Padding="16">
-          <TextBlock Text="Phase 5 will display the tamper-evident audit viewer for logins, limit updates, and calibration overrides."
-                     FontSize="{DynamicResource FontSizeBody}"
+    <Grid Margin="16">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <!-- Header -->
+      <DockPanel Grid.Row="0" Margin="0,0,0,16">
+        <StackPanel DockPanel.Dock="Left">
+          <TextBlock Text="AUDIT TRAIL"
+                     FontWeight="Bold"
+                     FontSize="{DynamicResource FontSizeCaption}"
                      Foreground="{DynamicResource BrushTextSecondary}" />
-        </Border>
-      </StackPanel>
-    </Border>
+          <TextBlock Text="Append-Only Security &amp; Calibration Audit Log"
+                     FontWeight="SemiBold"
+                     FontSize="{DynamicResource FontSizeHeader}"
+                     Foreground="{DynamicResource BrushTextPrimary}" />
+        </StackPanel>
+      </DockPanel>
+
+      <!-- Filter Controls -->
+      <Border Grid.Row="1"
+              Background="{DynamicResource BrushSurface}"
+              BorderBrush="{DynamicResource BrushBorder}"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="12"
+              Margin="0,0,0,12">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="Entity Type:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource BrushTextSecondary}" />
+          <TextBox Text="{Binding FilterEntityType, UpdateSourceTrigger=PropertyChanged}" Width="120" Height="28" VerticalContentAlignment="Center" Margin="0,0,16,0" />
+
+          <TextBlock Text="Action:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource BrushTextSecondary}" />
+          <TextBox Text="{Binding FilterAction, UpdateSourceTrigger=PropertyChanged}" Width="120" Height="28" VerticalContentAlignment="Center" Margin="0,0,16,0" />
+
+          <Button Content="Filter Log"
+                  Command="{Binding RefreshEventsCommand}"
+                  Height="28"
+                  Padding="12,0"
+                  Margin="0,0,8,0" />
+
+          <Button Content="Clear"
+                  Command="{Binding ClearFiltersCommand}"
+                  Height="28"
+                  Padding="12,0" />
+        </StackPanel>
+      </Border>
+
+      <!-- Audit Events DataGrid -->
+      <Border Grid.Row="2"
+              Background="{DynamicResource BrushSurface}"
+              BorderBrush="{DynamicResource BrushBorder}"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="12">
+        <DataGrid ItemsSource="{Binding Events}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  HorizontalGridLinesBrush="{DynamicResource BrushBorder}"
+                  Background="Transparent"
+                  BorderThickness="0">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Timestamp (UTC)" Binding="{Binding TimestampUtc, StringFormat='yyyy-MM-dd HH:mm:ss'}" Width="160" FontFamily="Consolas" />
+            <DataGridTextColumn Header="User ID" Binding="{Binding UserId}" Width="80" />
+            <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="140" FontWeight="SemiBold" />
+            <DataGridTextColumn Header="Entity Type" Binding="{Binding EntityType}" Width="120" />
+            <DataGridTextColumn Header="Entity ID" Binding="{Binding EntityId}" Width="100" />
+            <DataGridTextColumn Header="Details (After JSON)" Binding="{Binding AfterJson}" Width="*" FontFamily="Consolas" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </Border>
+
+      <!-- Status Bar -->
+      <TextBlock Grid.Row="3"
+                 Text="{Binding StatusMessage}"
+                 FontSize="{DynamicResource FontSizeCaption}"
+                 Foreground="{DynamicResource BrushTextSecondary}"
+                 Margin="0,8,0,0" />
+    </Grid>
   </DataTemplate>
 
   <!-- Settings View -->
   <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
-    <Border Background="{DynamicResource BrushSurface}"
-            BorderBrush="{DynamicResource BrushBorder}"
-            BorderThickness="1"
-            CornerRadius="6"
-            Padding="24"
-            Margin="16">
-      <StackPanel>
-        <TextBlock Text="SETTINGS &amp; ADMINISTRATION"
-                   FontWeight="Bold"
-                   FontSize="{DynamicResource FontSizeCaption}"
-                   Foreground="{DynamicResource BrushTextSecondary}" />
-        <TextBlock Text="Application Settings &amp; Security"
-                   FontWeight="SemiBold"
-                   FontSize="{DynamicResource FontSizeHeader}"
-                   Foreground="{DynamicResource BrushTextPrimary}"
-                   Margin="0,4,0,16" />
-        <Border Background="{DynamicResource BrushSurfaceSecondary}"
-                CornerRadius="4"
-                Padding="16">
-          <TextBlock Text="User roles, Argon2id passwords, backup &amp; restore, and system configurations are configured here."
-                     FontSize="{DynamicResource FontSizeBody}"
+    <Grid Margin="16">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <!-- Header -->
+      <DockPanel Grid.Row="0" Margin="0,0,0,16">
+        <StackPanel DockPanel.Dock="Left">
+          <TextBlock Text="SETTINGS &amp; ADMINISTRATION"
+                     FontWeight="Bold"
+                     FontSize="{DynamicResource FontSizeCaption}"
                      Foreground="{DynamicResource BrushTextSecondary}" />
+          <TextBlock Text="User Roles, Database Maintenance &amp; System Configuration"
+                     FontWeight="SemiBold"
+                     FontSize="{DynamicResource FontSizeHeader}"
+                     Foreground="{DynamicResource BrushTextPrimary}" />
+        </StackPanel>
+      </DockPanel>
+
+      <!-- Main Columns -->
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="6*" />
+          <ColumnDefinition Width="4*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Column: User Management -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource BrushSurface}"
+                BorderBrush="{DynamicResource BrushBorder}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="16"
+                Margin="0,0,12,0">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="0,0,0,12">
+              <TextBlock Text="USER ACCOUNTS &amp; ROLES" FontWeight="Bold" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+              <Button DockPanel.Dock="Right" Content="Refresh Users" Command="{Binding LoadUsersCommand}" Height="26" Padding="8,0" />
+            </DockPanel>
+
+            <DataGrid Grid.Row="1"
+                      ItemsSource="{Binding Users}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal"
+                      HorizontalGridLinesBrush="{DynamicResource BrushBorder}"
+                      Background="Transparent"
+                      BorderThickness="0">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="50" />
+                <DataGridTextColumn Header="Username" Binding="{Binding Name}" Width="140" FontWeight="SemiBold" />
+                <DataGridTextColumn Header="Role" Binding="{Binding Role}" Width="100" />
+                <DataGridCheckBoxColumn Header="Active" Binding="{Binding IsActive}" Width="70" />
+                <DataGridTemplateColumn Header="Action" Width="100">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <Button Content="Toggle Active"
+                              Command="{Binding DataContext.ToggleUserActiveCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                              CommandParameter="{Binding}"
+                              Height="24"
+                              Padding="4,0"
+                              FontSize="{DynamicResource FontSizeCaption}" />
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+              </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- New User Form -->
+            <Border Grid.Row="2"
+                    Background="{DynamicResource BrushSurfaceSecondary}"
+                    CornerRadius="4"
+                    Padding="12"
+                    Margin="0,12,0,0">
+              <StackPanel>
+                <TextBlock Text="Create New User" FontWeight="SemiBold" Margin="0,0,0,8" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBox Grid.Column="0" Text="{Binding NewUsername, UpdateSourceTrigger=PropertyChanged}" Height="28" VerticalContentAlignment="Center" Margin="0,0,8,0" />
+                  <TextBox Grid.Column="1" Text="{Binding NewPassword, UpdateSourceTrigger=PropertyChanged}" Height="28" VerticalContentAlignment="Center" Margin="0,0,8,0" />
+                  <Button Grid.Column="2" Content="Add User" Command="{Binding CreateUserCommand}" Height="28" Padding="12,0" Background="{DynamicResource BrushAccent}" Foreground="White" />
+                </Grid>
+                <TextBlock Text="Enter Username and initial password. Password will be hashed using Argon2id." FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,4,0,0" />
+              </StackPanel>
+            </Border>
+          </Grid>
         </Border>
-      </StackPanel>
-    </Border>
+
+        <!-- Right Column: Database Backup & System Diagnostics -->
+        <Border Grid.Column="1"
+                Background="{DynamicResource BrushSurface}"
+                BorderBrush="{DynamicResource BrushBorder}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="16"
+                Margin="12,0,0,0">
+          <StackPanel>
+            <TextBlock Text="DATABASE BACKUP &amp; MAINTENANCE" FontWeight="Bold" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+
+            <Border Background="{DynamicResource BrushSurfaceSecondary}" CornerRadius="4" Padding="12" Margin="0,8,0,16">
+              <StackPanel>
+                <TextBlock Text="Online Database Snapshot" FontWeight="SemiBold" />
+                <TextBlock Text="Creates an atomic SQLite snapshot via VACUUM INTO into the Backups directory." FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,2,0,8" />
+                <Button Content="Backup Database Now" Command="{Binding BackupDatabaseNowCommand}" Height="32" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding BackupStatus}" Margin="0,6,0,0" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+              </StackPanel>
+            </Border>
+
+            <Border Background="{DynamicResource BrushSurfaceSecondary}" CornerRadius="4" Padding="12" Margin="0,0,0,16">
+              <StackPanel>
+                <TextBlock Text="Database Integrity Verification" FontWeight="SemiBold" />
+                <TextBlock Text="Executes PRAGMA integrity_check to verify page allocation and B-tree consistency." FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,2,0,8" />
+                <Button Content="Verify Integrity" Command="{Binding CheckIntegrityCommand}" Height="32" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding IntegrityStatus}" Margin="0,6,0,0" FontSize="{DynamicResource FontSizeCaption}" FontWeight="Bold" Foreground="{DynamicResource BrushStatusOk}" />
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="SYSTEM ENVIRONMENT" FontWeight="Bold" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,8,0,4" />
+            <TextBlock Text="Framework: .NET 8.0 LTS (x64 Windows)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="Storage Engine: SQLite + EF Core (Repository Pattern)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="Password Cryptography: Argon2id (Konscious)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="Reporting Engine: QuestPDF (Community License)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Status Bar -->
+      <TextBlock Grid.Row="2"
+                 Text="{Binding StatusMessage}"
+                 FontSize="{DynamicResource FontSizeCaption}"
+                 Foreground="{DynamicResource BrushTextSecondary}"
+                 Margin="0,8,0,0" />
+    </Grid>
   </DataTemplate>
 
 </ResourceDictionary>

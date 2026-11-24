@@ -143,3 +143,69 @@ The SPC engine continuously monitors all subgroup points and flags non-random be
 8. **Rule 8**: Eight consecutive points with none in Zone C (mixture / bi-modal distribution).
 
 Violations are highlighted in high-contrast amber/red badges and detailed in the Run Rule Diagnostics table with point index, timestamp, and rule description.
+
+---
+
+## 9. Inspection Reports & Data Export
+
+The **Reports** workspace enables generating formal dimensional inspection certificates and standard CSV data exports.
+
+### 9.1 PDF Inspection Certificate Generation
+1. Navigate to the **Reports** workspace from the navigation rail.
+2. Select the completed or active **Batch** from the dropdown menu.
+3. Review the on-screen batch summary card:
+   - Part information: Drawing Ref, Revision.
+   - Batch & Shift: Lot, Shift, Inspector.
+   - Sample volume: Total Measured Units.
+   - Conformity statistics: OK, Warning, and Reject counts.
+4. Click **Generate PDF**. The system renders a certified PDF report using the QuestPDF engine and saves it to the `Reports/` directory.
+5. The generated PDF includes:
+   - Official industrial certificate header with UTC timestamp and batch identifier.
+   - Comprehensive characteristic summary table (Nominal, Spec Range, Mean, Sample Std Dev, $C_p$, $C_{pk}$, and Pass/Warning/Reject verdicts).
+   - Traceability statement referencing calibrated probe IDs and tamper-evident audit storage.
+
+### 9.2 CSV Data Export
+- Click **Export CSV** on the Reports screen to export full measurement records for the selected batch.
+- Output format: Invariant culture, comma-separated with quoted strings and ISO 8601 UTC timestamps:
+  `MeasurementId,BatchId,Lot,Shift,PartName,CharacteristicId,CharacteristicName,Value,Status,SubgroupNo,CalibrationId,TimestampUtc`
+
+---
+
+## 10. User Accounts, Roles & Security
+
+Spin GCS implements role-based access control (RBAC) and Argon2id password hashing to secure operational settings.
+
+### 10.1 Role Hierarchy
+- **Operator**:
+  - Live measurement execution.
+  - Two-point probe calibration (using unexpired masters).
+  - Viewing SPC charts and batch summaries.
+- **Supervisor**:
+  - All Operator capabilities.
+  - Overriding expired calibrations with mandatory audit reason logging.
+  - Creating and modifying Part programs and tolerance limits.
+  - Reviewing the security and calibration audit log.
+- **Administrator**:
+  - All Supervisor capabilities.
+  - User management (creating users, toggling active status, password resets).
+  - Hardware device and channel driver configuration.
+  - Triggering database backups and running database integrity checks.
+
+### 10.2 Cryptographic Password Storage
+- Passwords are never stored in plaintext.
+- Hashing is performed using **Argon2id** (`Konscious.Security.Cryptography.Argon2`) with 64 MB memory cost, 3 iterations, and 2 degrees of parallelism.
+- Stored format: `$argon2id$v=19$m=65536,t=3,p=2$<salt-base64>$<hash-base64>`.
+
+---
+
+## 11. System Audit Trail & Database Maintenance
+
+### 11.1 Append-Only Audit Trail
+- The **Audit** workspace provides a tamper-evident, append-only record of all critical system actions.
+- Logged actions include: User creation, password updates, user activation/deactivation, part program modifications, calibration captures, and calibration expiry overrides.
+- Each entry records: UTC timestamp, User ID, Action, Entity Type, Entity ID, and JSON diffs of changes.
+- Quick filtering allows filtering by Entity Type (e.g. `User`, `Channel`, `Part`) and Action name.
+
+### 11.2 Online Database Backup & Integrity Check
+- **Online Backup**: Administrators can click **Backup Database Now** in the **Settings** workspace. The system creates an atomic SQLite snapshot using `VACUUM INTO` into the `Backups/` directory without interrupting live probe acquisition.
+- **Integrity Check**: Administrators can run **Verify Integrity** to execute SQLite's `PRAGMA integrity_check`, ensuring file structure, index pages, and B-trees are 100% intact.
