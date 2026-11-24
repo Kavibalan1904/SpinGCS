@@ -1112,10 +1112,14 @@
                               Width="38"
                               Height="22"
                               Padding="0"
-                              BorderThickness="1"
-                              BorderBrush="#424242"
                               Cursor="Hand">
-                        <Border Width="36" Height="20" Background="{Binding Colour}" BorderBrush="#BDBDBD" BorderThickness="0.5" />
+                        <Button.Template>
+                          <ControlTemplate TargetType="Button">
+                            <Border Width="38" Height="22" Background="{Binding Colour}" BorderBrush="#000000" BorderThickness="1" CornerRadius="2">
+                              <Border BorderBrush="#FFFFFF" BorderThickness="0.5" Opacity="0.5" />
+                            </Border>
+                          </ControlTemplate>
+                        </Button.Template>
                       </Button>
                     </StackPanel>
                   </WrapPanel>
@@ -1255,10 +1259,14 @@
                               Width="38"
                               Height="18"
                               Padding="0"
-                              BorderThickness="1"
-                              BorderBrush="#424242"
                               Cursor="Hand">
-                        <Border Width="36" Height="16" Background="{Binding WarningColour}" BorderBrush="#BDBDBD" BorderThickness="0.5" />
+                        <Button.Template>
+                          <ControlTemplate TargetType="Button">
+                            <Border Width="38" Height="18" Background="{Binding WarningColour}" BorderBrush="#000000" BorderThickness="1" CornerRadius="2">
+                              <Border BorderBrush="#FFFFFF" BorderThickness="0.5" Opacity="0.5" />
+                            </Border>
+                          </ControlTemplate>
+                        </Button.Template>
                       </Button>
                     </DockPanel>
                   </StackPanel>
@@ -1288,10 +1296,14 @@
                               Width="38"
                               Height="18"
                               Padding="0"
-                              BorderThickness="1"
-                              BorderBrush="#424242"
                               Cursor="Hand">
-                        <Border Width="36" Height="16" Background="{Binding FailColour}" BorderBrush="#BDBDBD" BorderThickness="0.5" />
+                        <Button.Template>
+                          <ControlTemplate TargetType="Button">
+                            <Border Width="38" Height="18" Background="{Binding FailColour}" BorderBrush="#000000" BorderThickness="1" CornerRadius="2">
+                              <Border BorderBrush="#FFFFFF" BorderThickness="0.5" Opacity="0.5" />
+                            </Border>
+                          </ControlTemplate>
+                        </Button.Template>
                       </Button>
                     </DockPanel>
                   </StackPanel>
@@ -1311,10 +1323,14 @@
                               Width="38"
                               Height="18"
                               Padding="0"
-                              BorderThickness="1"
-                              BorderBrush="#424242"
                               Cursor="Hand">
-                        <Border Width="36" Height="16" Background="{Binding PeakPlusColour}" BorderBrush="#BDBDBD" BorderThickness="0.5" />
+                        <Button.Template>
+                          <ControlTemplate TargetType="Button">
+                            <Border Width="38" Height="18" Background="{Binding PeakPlusColour}" BorderBrush="#000000" BorderThickness="1" CornerRadius="2">
+                              <Border BorderBrush="#FFFFFF" BorderThickness="0.5" Opacity="0.5" />
+                            </Border>
+                          </ControlTemplate>
+                        </Button.Template>
                       </Button>
                     </DockPanel>
                     <DockPanel Margin="0,3">
@@ -1326,10 +1342,14 @@
                               Width="38"
                               Height="18"
                               Padding="0"
-                              BorderThickness="1"
-                              BorderBrush="#424242"
                               Cursor="Hand">
-                        <Border Width="36" Height="16" Background="{Binding PeakMinusColour}" BorderBrush="#BDBDBD" BorderThickness="0.5" />
+                        <Button.Template>
+                          <ControlTemplate TargetType="Button">
+                            <Border Width="38" Height="18" Background="{Binding PeakMinusColour}" BorderBrush="#000000" BorderThickness="1" CornerRadius="2">
+                              <Border BorderBrush="#FFFFFF" BorderThickness="0.5" Opacity="0.5" />
+                            </Border>
+                          </ControlTemplate>
+                        </Button.Template>
                       </Button>
                     </DockPanel>
                   </StackPanel>
@@ -1950,14 +1970,21 @@
                       <Button Command="{Binding DataContext.SelectPaletteColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                               CommandParameter="{Binding}"
                               ToolTip="{Binding}"
-                              Width="42"
-                              Height="24"
+                              Width="44"
+                              Height="26"
                               Margin="2"
                               Padding="0"
-                              BorderThickness="1"
-                              BorderBrush="#78909C"
                               Cursor="Hand">
-                        <Border Background="{Binding}" />
+                        <Button.Template>
+                          <ControlTemplate TargetType="Button">
+                            <Border Background="{Binding}"
+                                    BorderBrush="#546E7A"
+                                    BorderThickness="1"
+                                    CornerRadius="2">
+                              <Border BorderBrush="#FFFFFF" BorderThickness="0.5" Opacity="0.6" />
+                            </Border>
+                          </ControlTemplate>
+                        </Button.Template>
                       </Button>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
