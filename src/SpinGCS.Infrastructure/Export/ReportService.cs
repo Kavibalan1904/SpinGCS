@@ -6,6 +6,7 @@ using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using SpinGCS.Application.Common.Interfaces;
 using SpinGCS.Application.Reports;
+using SpinGCS.Domain.Common;
 using SpinGCS.Domain.Enums;
 using SpinGCS.Spc;
 
@@ -136,7 +137,7 @@ public class ReportService : IReportService
                     row.RelativeItem().AlignRight().Column(col =>
                     {
                         col.Item().Text($"Batch ID: #{summary.BatchId:D5}").Bold();
-                        col.Item().Text($"Generated: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC").FontSize(8).FontColor("#6C757D");
+                        col.Item().Text($"Generated: {TimeZoneHelper.FormatIstWithZone(DateTime.UtcNow)}").FontSize(8).FontColor("#6C757D");
                     });
                 });
 

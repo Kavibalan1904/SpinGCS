@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using SpinGCS.Application.Acquisition;
 using SpinGCS.Application.Calibrations;
 using SpinGCS.Application.Services;
+using SpinGCS.Domain.Common;
 using SpinGCS.Domain.Entities;
 using DomainCalibration = SpinGCS.Domain.Entities.Calibration;
 
@@ -248,7 +249,7 @@ public partial class CalibrationViewModel : ViewModelBase
             reading.RawValue,
             QuickZeroTargetValue);
 
-        QuickZeroStatusMessage = $"Quick Zero preset applied at {DateTime.UtcNow:HH:mm:ss} UTC (Target: {QuickZeroTargetValue:F4}).";
+        QuickZeroStatusMessage = $"Quick Zero preset applied at {TimeZoneHelper.FormatIst(DateTime.UtcNow, "HH:mm:ss")} IST (Target: {QuickZeroTargetValue:F4}).";
         await RefreshChannelsAsync();
     }
 
@@ -303,8 +304,8 @@ public class ChannelCalibrationStatusItem
         ChannelName = status.ChannelName;
         DeviceId = status.DeviceId;
         HasCalibration = status.HasCalibration;
-        CalibratedAtText = status.CalibratedAtUtc.HasValue ? status.CalibratedAtUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "Never";
-        ExpiresText = status.ExpiresUtc.HasValue ? status.ExpiresUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "N/A";
+        CalibratedAtText = status.CalibratedAtUtc.HasValue ? TimeZoneHelper.FormatIst(status.CalibratedAtUtc.Value, "yyyy-MM-dd HH:mm") : "Never";
+        ExpiresText = status.ExpiresUtc.HasValue ? TimeZoneHelper.FormatIst(status.ExpiresUtc.Value, "yyyy-MM-dd HH:mm") : "N/A";
         GainText = status.Gain.ToString("F6", CultureInfo.InvariantCulture);
         OffsetText = status.Offset.ToString("F6", CultureInfo.InvariantCulture);
         IsExpired = status.IsExpired;

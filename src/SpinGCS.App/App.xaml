@@ -6,6 +6,7 @@
     <ResourceDictionary>
       <conv:IconKeyToGeometryConverter x:Key="IconKeyToGeometryConverter" />
       <conv:InverseBooleanConverter x:Key="InverseBooleanConverter" />
+      <conv:UtcToIstConverter x:Key="UtcToIstConverter" />
       <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Themes/LightTheme.xaml" />

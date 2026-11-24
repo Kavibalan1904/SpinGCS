@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SpinGCS.Application.Security;
 using SpinGCS.Application.Services;
+using SpinGCS.Domain.Common;
 using SpinGCS.Domain.Entities;
 using SpinGCS.Domain.Enums;
 
@@ -125,7 +126,7 @@ public partial class SettingsViewModel : ViewModelBase
             string backupDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Backups");
             string path = await _backupService.BackupDatabaseAsync(backupDir);
             LastBackupPath = path;
-            BackupStatus = $"Backup completed at {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC";
+            BackupStatus = $"Backup completed at {TimeZoneHelper.FormatIstWithZone(DateTime.UtcNow)}";
             StatusMessage = $"Database snapshot saved to: {path}";
         }
         catch (Exception ex)

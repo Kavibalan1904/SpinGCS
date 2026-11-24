@@ -323,9 +323,9 @@
                      Foreground="{DynamicResource BrushTextSecondary}" />
         </StackPanel>
 
-        <!-- 4. System Clock (UTC) -->
+        <!-- 4. System Clock (IST) -->
         <TextBlock Grid.Column="4"
-                   Text="{Binding UtcClockText}"
+                   Text="{Binding ClockText}"
                    FontFamily="{DynamicResource MonospaceFontFamily}"
                    FontSize="{DynamicResource FontSizeCaption}"
                    FontWeight="SemiBold"

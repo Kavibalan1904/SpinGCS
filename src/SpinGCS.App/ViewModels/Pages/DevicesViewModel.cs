@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SpinGCS.Application.Devices;
 using SpinGCS.Application.Services;
+using SpinGCS.Domain.Common;
 using SpinGCS.Domain.Entities;
 using SpinGCS.Domain.Enums;
 using SpinGCS.Drivers.InterfaceBox;
@@ -186,7 +187,7 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
             if (res.Success)
             {
                 SignalTestValue = res.RawValue.ToString("F4", CultureInfo.InvariantCulture) + " " + res.RawUnit;
-                SignalTestStatus = $"Signal Good! Verified at {res.TimestampUtc:HH:mm:ss} UTC.";
+                SignalTestStatus = $"Signal Good! Verified at {TimeZoneHelper.FormatIst(res.TimestampUtc, "HH:mm:ss")} IST.";
             }
             else
             {

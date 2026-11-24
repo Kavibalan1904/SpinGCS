@@ -2422,10 +2422,10 @@
                       RowBackground="{DynamicResource BrushSurface}"
                       AlternatingRowBackground="{DynamicResource BrushSurfaceSecondary}">
               <DataGrid.Columns>
-                <DataGridTextColumn Header="TIME (UTC)"
-                                    Binding="{Binding TimestampUtc, StringFormat='HH:mm:ss.fff'}"
+                <DataGridTextColumn Header="TIME (IST)"
+                                    Binding="{Binding TimestampUtc, Converter={StaticResource UtcToIstConverter}, ConverterParameter='HH:mm:ss.fff'}"
                                     FontFamily="Consolas"
-                                    Width="100" />
+                                    Width="110" />
                 <DataGridTextColumn Header="DIR"
                                     Binding="{Binding Direction}"
                                     FontWeight="Bold"
@@ -2668,7 +2668,7 @@
                   Background="Transparent"
                   BorderThickness="0">
           <DataGrid.Columns>
-            <DataGridTextColumn Header="Timestamp (UTC)" Binding="{Binding TimestampUtc, StringFormat='yyyy-MM-dd HH:mm:ss'}" Width="160" FontFamily="Consolas" />
+            <DataGridTextColumn Header="Timestamp (IST)" Binding="{Binding TimestampUtc, Converter={StaticResource UtcToIstConverter}, ConverterParameter='yyyy-MM-dd HH:mm:ss'}" Width="160" FontFamily="Consolas" />
             <DataGridTextColumn Header="User ID" Binding="{Binding UserId}" Width="80" />
             <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="140" FontWeight="SemiBold" />
             <DataGridTextColumn Header="Entity Type" Binding="{Binding EntityType}" Width="120" />

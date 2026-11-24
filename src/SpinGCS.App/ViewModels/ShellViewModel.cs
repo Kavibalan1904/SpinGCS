@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using SpinGCS.App.ViewModels.Pages;
 using SpinGCS.Application.Acquisition;
 using SpinGCS.Application.Services;
+using SpinGCS.Domain.Common;
 
 namespace SpinGCS.App.ViewModels;
 
@@ -26,6 +27,9 @@ public partial class ShellViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _calibrationStateText = "Calibration: Active";
+
+    [ObservableProperty]
+    private string _clockText = string.Empty;
 
     [ObservableProperty]
     private string _utcClockText = string.Empty;
@@ -141,7 +145,8 @@ public partial class ShellViewModel : ViewModelBase
 
     private void UpdateClock()
     {
-        UtcClockText = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture);
+        ClockText = TimeZoneHelper.FormatIstWithZone(DateTime.UtcNow);
+        UtcClockText = ClockText;
 
         if (_acquisitionEngine != null && _acquisitionEngine.IsRunning)
         {
