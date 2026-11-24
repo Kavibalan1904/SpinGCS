@@ -186,9 +186,6 @@
                             <!-- Filled Color Column (Liquid Column: Green=OK, Amber=Warn, Red=Fail) -->
                             <Rectangle Canvas.Left="19" Canvas.Top="{Binding ColumnBarTopY}" Width="62" Height="{Binding ColumnBarHeight}" Fill="{Binding ColumnBarBrush}" />
 
-                            <!-- Illuminated Live Level Indicator Line across Liquid Meniscus -->
-                            <Line X1="17" X2="83" Y1="{Binding ColumnLiveLineY}" Y2="{Binding ColumnLiveLineY}" Stroke="#00E5FF" StrokeThickness="2.5" />
-
                             <!-- Major Horizontal Ruler Ticks Across Full Column (every 24px) -->
                             <Line X1="18" X2="82" Y1="24" Y2="24" Stroke="#000000" StrokeThickness="1.2" />
                             <Line X1="18" X2="82" Y1="48" Y2="48" Stroke="#000000" StrokeThickness="1" />
@@ -263,6 +260,11 @@
                             <Line X1="10" X2="90" Y1="{Binding ColumnLslY}" Y2="{Binding ColumnLslY}" Stroke="#D32F2F" StrokeThickness="2" />
                             <Polygon Points="10,-4 18,0 10,4" Fill="#D32F2F" Canvas.Top="{Binding ColumnLslY}" />
                             <Polygon Points="90,-4 82,0 90,4" Fill="#D32F2F" Canvas.Top="{Binding ColumnLslY}" />
+
+                            <!-- Live Probe Reading Value: Bold Black Indicator Line with Inward Black Pointer Triangles -->
+                            <Line X1="6" X2="94" Y1="{Binding ColumnLiveLineY}" Y2="{Binding ColumnLiveLineY}" Stroke="#000000" StrokeThickness="3" />
+                            <Polygon Points="6,-6 18,0 6,6" Fill="#000000" Canvas.Top="{Binding ColumnLiveLineY}" />
+                            <Polygon Points="94,-6 82,0 94,6" Fill="#000000" Canvas.Top="{Binding ColumnLiveLineY}" />
 
                             <!-- Bottom Scale Value (e.g. 0.000 / 0.0000 / -5.00E0) -->
                             <TextBlock Text="{Binding ColumnScaleMinText}"
