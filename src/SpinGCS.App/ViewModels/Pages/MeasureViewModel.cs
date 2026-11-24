@@ -60,6 +60,56 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private long _latchSpreadMicroseconds;
 
+    // Display Modes (Orbit GCS visual options)
+    [ObservableProperty]
+    private bool _isVerticalBarsMode = true;
+
+    [ObservableProperty]
+    private bool _isHorizontalBarsMode = false;
+
+    [ObservableProperty]
+    private bool _isDroMatrixMode = false;
+
+    [ObservableProperty]
+    private bool _isCardsMode = false;
+
+    [RelayCommand]
+    public void SetDisplayMode(string mode)
+    {
+        IsVerticalBarsMode = (mode == "Vertical");
+        IsHorizontalBarsMode = (mode == "Horizontal");
+        IsDroMatrixMode = (mode == "Dro");
+        IsCardsMode = (mode == "Cards");
+    }
+
+    [RelayCommand]
+    public void ZeroAll()
+    {
+        foreach (var tile in CharacteristicTiles) tile.Zero();
+        StatusBannerMessage = "All active probes tared to ZERO (0.0000 mm). Relative measurement mode active.";
+    }
+
+    [RelayCommand]
+    public void AbsAll()
+    {
+        foreach (var tile in CharacteristicTiles) tile.Absolute();
+        StatusBannerMessage = "All active probes restored to ABSOLUTE calibrated values.";
+    }
+
+    [RelayCommand]
+    public void PresetAll()
+    {
+        foreach (var tile in CharacteristicTiles) tile.Preset();
+        StatusBannerMessage = "All active probes mastered to NOMINAL PRESET dimensions.";
+    }
+
+    [RelayCommand]
+    public void ClearMinMaxAll()
+    {
+        foreach (var tile in CharacteristicTiles) tile.ClearMinMax();
+        StatusBannerMessage = "Min / Max / TIR tracking cleared across all active probes.";
+    }
+
     public MeasureViewModel(
         IMeasurementService measurementService,
         IPartService partService,
@@ -123,9 +173,10 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         var fullPart = await _partService.GetPartWithCharacteristicsAsync(part.Id);
         if (fullPart?.Characteristics != null)
         {
-            foreach (var ch in fullPart.Characteristics)
+            foreach (var ch in fullPart.Characteristics.OrderBy(c => c.ChannelId))
             {
-                CharacteristicTiles.Add(new CharacteristicTileViewModel(ch));
+                string chName = $"Probe {ch.ChannelId:D2}";
+                CharacteristicTiles.Add(new CharacteristicTileViewModel(ch, chName));
             }
         }
     }
@@ -137,10 +188,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         foreach (var tile in CharacteristicTiles)
         {
             var reading = _acquisitionEngine.GetLatestReading(tile.ChannelId);
-            decimal val = reading.DisplayValue;
-            var status = _partService.EvaluateStatus(val, tile.Nominal, tile.Usl, tile.Lsl, tile.WarningPercent);
-
-            tile.UpdateReading(val, status, reading.Quality, reading.IsFaulted);
+            tile.UpdateReading(reading.DisplayValue, reading.Quality, reading.IsFaulted);
         }
     }
 
@@ -225,6 +273,7 @@ public partial class CharacteristicTileViewModel : ObservableObject
     public int CharacteristicId { get; }
     public string Name { get; }
     public int ChannelId { get; }
+    public string ChannelName { get; }
     public decimal Nominal { get; }
     public decimal Usl { get; }
     public decimal Lsl { get; }
@@ -234,7 +283,25 @@ public partial class CharacteristicTileViewModel : ObservableObject
     private decimal _currentValue;
 
     [ObservableProperty]
-    private string _displayValueString = "0.0000 mm";
+    private decimal _rawDisplayValue;
+
+    [ObservableProperty]
+    private decimal _tareOffset = 0m;
+
+    [ObservableProperty]
+    private string _displayValueString = "+0.0000 mm";
+
+    [ObservableProperty]
+    private string _deviationString = "Δ: +0.0000";
+
+    [ObservableProperty]
+    private string _nominalString = "Nom: 0.0000";
+
+    [ObservableProperty]
+    private string _uslString = "+0.0000";
+
+    [ObservableProperty]
+    private string _lslString = "-0.0000";
 
     [ObservableProperty]
     private MeasurementStatus _status = MeasurementStatus.Ok;
@@ -246,64 +313,142 @@ public partial class CharacteristicTileViewModel : ObservableObject
     private string _statusColorKey = "BrushStatusOk";
 
     [ObservableProperty]
-    private double _bargraphValue = 50.0; // 0 to 100 percentage between LSL and USL
+    private double _bargraphValue = 50.0;
+
+    [ObservableProperty]
+    private double _pointerOffsetY = 100.0; // 0 to 200 px for vertical gauge needle
+
+    [ObservableProperty]
+    private double _pointerOffsetX = 130.0; // 0 to 260 px for horizontal gauge needle
 
     [ObservableProperty]
     private bool _isFaulted;
 
-    public CharacteristicTileViewModel(Characteristic characteristic)
+    [ObservableProperty]
+    private decimal _minValue = 999999m;
+
+    [ObservableProperty]
+    private decimal _maxValue = -999999m;
+
+    [ObservableProperty]
+    private decimal _tirValue = 0m;
+
+    [ObservableProperty]
+    private string _peakTrackingString = "Min: -- | Max: -- | TIR: --";
+
+    public CharacteristicTileViewModel(Characteristic characteristic, string? channelName = null)
     {
         CharacteristicId = characteristic.Id;
         Name = characteristic.Name;
         ChannelId = characteristic.ChannelId;
+        ChannelName = channelName ?? $"Probe {characteristic.ChannelId:D2}";
         Nominal = characteristic.Nominal;
         Usl = characteristic.Usl;
         Lsl = characteristic.Lsl;
         WarningPercent = characteristic.WarningPercent;
         CurrentValue = characteristic.Nominal;
+        NominalString = $"Nom: {characteristic.Nominal:F4}";
+        UslString = $"{characteristic.Usl:F4}";
+        LslString = $"{characteristic.Lsl:F4}";
     }
 
-    public void UpdateReading(decimal val, MeasurementStatus newStatus, SampleQuality quality, bool isFault)
+    [RelayCommand]
+    public void Zero()
     {
-        CurrentValue = val;
-        Status = newStatus;
+        TareOffset = RawDisplayValue;
+    }
+
+    [RelayCommand]
+    public void Absolute()
+    {
+        TareOffset = 0m;
+    }
+
+    [RelayCommand]
+    public void Preset()
+    {
+        TareOffset = RawDisplayValue - Nominal;
+    }
+
+    [RelayCommand]
+    public void ClearMinMax()
+    {
+        MinValue = CurrentValue;
+        MaxValue = CurrentValue;
+        TirValue = 0m;
+        PeakTrackingString = $"Min: {MinValue:F4} | Max: {MaxValue:F4} | TIR: 0.0000";
+    }
+
+    public void UpdateReading(decimal rawVal, SampleQuality quality, bool isFault)
+    {
+        RawDisplayValue = rawVal;
         IsFaulted = isFault;
 
         if (isFault)
         {
             DisplayValueString = "FAULT";
+            DeviationString = "NO SIGNAL";
             StatusBadgeText = quality.ToString().ToUpperInvariant();
             StatusColorKey = "BrushStatusReject";
             return;
         }
 
-        DisplayValueString = val.ToString("+0.0000;-0.0000;0.0000", CultureInfo.InvariantCulture) + " mm";
-        StatusBadgeText = newStatus switch
-        {
-            MeasurementStatus.Ok => "OK",
-            MeasurementStatus.Warning => "WARN",
-            MeasurementStatus.Reject => "REJECT",
-            _ => "UNKNOWN"
-        };
+        decimal effectiveVal = rawVal - TareOffset;
+        CurrentValue = effectiveVal;
 
-        StatusColorKey = newStatus switch
-        {
-            MeasurementStatus.Ok => "BrushStatusOk",
-            MeasurementStatus.Warning => "BrushStatusWarning",
-            MeasurementStatus.Reject => "BrushStatusReject",
-            _ => "BrushTextSecondary"
-        };
+        if (MinValue == 999999m || effectiveVal < MinValue) MinValue = effectiveVal;
+        if (MaxValue == -999999m || effectiveVal > MaxValue) MaxValue = effectiveVal;
+        TirValue = (MaxValue >= MinValue) ? (MaxValue - MinValue) : 0m;
+        PeakTrackingString = $"Min: {MinValue:F4} | Max: {MaxValue:F4} | TIR: {TirValue:F4}";
 
-        // Normalize value between LSL (0%) and USL (100%)
-        decimal totalTol = Usl - Lsl;
-        if (totalTol > 0)
+        // Evaluate Status against Nominal, USL, LSL
+        decimal devFromNominal = effectiveVal - Nominal;
+        decimal upperTol = Usl - Nominal;
+        decimal lowerTol = Nominal - Lsl;
+
+        if (effectiveVal > Usl || effectiveVal < Lsl)
         {
-            double pct = (double)((val - Lsl) / totalTol) * 100.0;
-            BargraphValue = Math.Clamp(pct, 0.0, 100.0);
+            Status = MeasurementStatus.Reject;
+            StatusBadgeText = "FAIL";
+            StatusColorKey = "BrushStatusReject";
         }
         else
         {
-            BargraphValue = 50.0;
+            decimal warnUpper = Nominal + (upperTol * (decimal)(WarningPercent / 100.0));
+            decimal warnLower = Nominal - (lowerTol * (decimal)(WarningPercent / 100.0));
+            if (effectiveVal > warnUpper || effectiveVal < warnLower)
+            {
+                Status = MeasurementStatus.Warning;
+                StatusBadgeText = "WARN";
+                StatusColorKey = "BrushStatusWarning";
+            }
+            else
+            {
+                Status = MeasurementStatus.Ok;
+                StatusBadgeText = "OK";
+                StatusColorKey = "BrushStatusOk";
+            }
         }
+
+        DisplayValueString = effectiveVal.ToString("+0.0000;-0.0000;0.0000", CultureInfo.InvariantCulture) + " mm";
+        DeviationString = $"Δ: {devFromNominal:+0.0000;-0.0000;0.0000} mm";
+
+        // Needle and Bar calculations:
+        decimal tolSpan = Usl - Lsl;
+        if (tolSpan <= 0) tolSpan = 0.04m;
+
+        // Display range extends 30% beyond USL and LSL for fail zones
+        decimal displayMin = Lsl - (tolSpan * 0.3m);
+        decimal displayMax = Usl + (tolSpan * 0.3m);
+        decimal displayRange = displayMax - displayMin;
+
+        double normalizedFraction = (double)((effectiveVal - displayMin) / displayRange);
+        normalizedFraction = Math.Clamp(normalizedFraction, 0.0, 1.0);
+
+        BargraphValue = normalizedFraction * 100.0;
+        // Vertical bar height is 200px -> PointerOffsetY from bottom = 200 * normalizedFraction
+        PointerOffsetY = Math.Clamp(normalizedFraction * 200.0, 4.0, 196.0);
+        // Horizontal bar width is 260px -> PointerOffsetX from left = 260 * normalizedFraction
+        PointerOffsetX = Math.Clamp(normalizedFraction * 260.0, 4.0, 256.0);
     }
 }

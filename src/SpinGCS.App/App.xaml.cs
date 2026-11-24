@@ -113,6 +113,18 @@ public partial class App : System.Windows.Application
             {
                 var db = scope.ServiceProvider.GetRequiredService<SpinGcsDbContext>();
                 await DatabaseInitializer.InitializeAsync(db);
+
+                // Start real-time acquisition engine across all enabled devices and channels
+                var acq = _host.Services.GetRequiredService<IAcquisitionEngine>();
+                var devices = await db.Devices.Where(d => d.Enabled).ToListAsync();
+                var channels = await db.Channels.ToListAsync();
+                var calibrations = await db.Calibrations.Where(c => c.IsActive).ToListAsync();
+                if (devices.Count > 0 && channels.Count > 0)
+                {
+                    await acq.StartAsync(devices, channels, calibrations);
+                    Log.Information("Acquisition engine started successfully with {ChannelCount} channels across {DeviceCount} devices.",
+                        channels.Count, devices.Count);
+                }
             }
 
             var mainWindow = _host.Services.GetRequiredService<MainWindow>();
@@ -133,6 +145,11 @@ public partial class App : System.Windows.Application
     {
         if (_host != null)
         {
+            var acq = _host.Services.GetService<IAcquisitionEngine>();
+            if (acq != null)
+            {
+                try { await acq.StopAsync(); } catch { }
+            }
             await _host.StopAsync();
             _host.Dispose();
         }

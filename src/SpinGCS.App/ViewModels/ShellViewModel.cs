@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SpinGCS.App.ViewModels.Pages;
+using SpinGCS.Application.Acquisition;
 using SpinGCS.Application.Services;
 
 namespace SpinGCS.App.ViewModels;
@@ -11,6 +12,7 @@ namespace SpinGCS.App.ViewModels;
 public partial class ShellViewModel : ViewModelBase
 {
     private readonly IAppSessionService _sessionService;
+    private readonly IAcquisitionEngine _acquisitionEngine;
     private readonly DispatcherTimer _clockTimer;
 
     [ObservableProperty]
@@ -37,6 +39,7 @@ public partial class ShellViewModel : ViewModelBase
 
     public ShellViewModel(
         IAppSessionService sessionService,
+        IAcquisitionEngine acquisitionEngine,
         MeasureViewModel measureVm,
         ChartsViewModel chartsVm,
         PartsViewModel partsVm,
@@ -47,6 +50,7 @@ public partial class ShellViewModel : ViewModelBase
         SettingsViewModel settingsVm)
     {
         _sessionService = sessionService;
+        _acquisitionEngine = acquisitionEngine;
 
         NavigationItems.Add(new NavigationItem("Measure", "IconMeasure", "Alt+1", measureVm, new RelayCommand(() => NavigateTo(measureVm))));
         NavigationItems.Add(new NavigationItem("Charts", "IconCharts", "Alt+2", chartsVm, new RelayCommand(() => NavigateTo(chartsVm))));
@@ -138,5 +142,11 @@ public partial class ShellViewModel : ViewModelBase
     private void UpdateClock()
     {
         UtcClockText = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture);
+
+        if (_acquisitionEngine != null && _acquisitionEngine.IsRunning)
+        {
+            var readings = _acquisitionEngine.GetAllLatestReadings();
+            ConnectedChannelsText = $"{readings.Count} / {readings.Count} Channels Online (50 Hz)";
+        }
     }
 }

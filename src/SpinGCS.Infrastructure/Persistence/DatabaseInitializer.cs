@@ -57,32 +57,145 @@ public static class DatabaseInitializer
             await context.SaveChangesAsync(ct);
         }
 
-        // Seed default Part Program and Characteristics if none exist
+        // Seed default Part Programs and Characteristics if none exist
         if (!await context.Parts.AnyAsync(ct))
         {
             var adminUser = await context.Users.FirstOrDefaultAsync(u => u.Role == UserRole.Admin, ct);
             int adminId = adminUser?.Id ?? 1;
 
-            var part = new Part
+            var channels = await context.Channels.OrderBy(c => c.InputIndex).ToListAsync(ct);
+
+            // 1. Primary Part Program: 8-Point Multi-Probe Turbine Shaft (All 8 channels simultaneously)
+            var multiPart = new Part
             {
-                Name = "Precision Shaft 25mm",
+                Name = "8-Point Turbine Shaft (8 Probes)",
+                Revision = "A",
+                DrawingRef = "DWG-TS-008",
+                Active = true,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            await context.Parts.AddAsync(multiPart, ct);
+            await context.SaveChangesAsync(ct);
+
+            var multiChars = new List<Characteristic>
+            {
+                new()
+                {
+                    PartId = multiPart.Id,
+                    Name = "DIM Ref 1: Shaft OD",
+                    ChannelId = channels.Count > 0 ? channels[0].Id : 1,
+                    Nominal = 25.0000m,
+                    Usl = 25.0200m,
+                    Lsl = 24.9800m,
+                    WarningPercent = 80.0,
+                    SubgroupSize = 5,
+                    CreatedAtUtc = DateTime.UtcNow
+                },
+                new()
+                {
+                    PartId = multiPart.Id,
+                    Name = "DIM Ref 2: Bearing Seat",
+                    ChannelId = channels.Count > 1 ? channels[1].Id : 2,
+                    Nominal = 15.0000m,
+                    Usl = 15.0150m,
+                    Lsl = 14.9850m,
+                    WarningPercent = 80.0,
+                    SubgroupSize = 5,
+                    CreatedAtUtc = DateTime.UtcNow
+                },
+                new()
+                {
+                    PartId = multiPart.Id,
+                    Name = "DIM Ref 3: Flange Runout 1",
+                    ChannelId = channels.Count > 2 ? channels[2].Id : 3,
+                    Nominal = 0.0000m,
+                    Usl = 0.0100m,
+                    Lsl = -0.0100m,
+                    WarningPercent = 80.0,
+                    SubgroupSize = 5,
+                    CreatedAtUtc = DateTime.UtcNow
+                },
+                new()
+                {
+                    PartId = multiPart.Id,
+                    Name = "DIM Ref 4: Flange Runout 2",
+                    ChannelId = channels.Count > 3 ? channels[3].Id : 4,
+                    Nominal = 0.0000m,
+                    Usl = 0.0100m,
+                    Lsl = -0.0100m,
+                    WarningPercent = 80.0,
+                    SubgroupSize = 5,
+                    CreatedAtUtc = DateTime.UtcNow
+                },
+                new()
+                {
+                    PartId = multiPart.Id,
+                    Name = "DIM Ref 5: Journal Dia A",
+                    ChannelId = channels.Count > 4 ? channels[4].Id : 5,
+                    Nominal = 20.0000m,
+                    Usl = 20.0150m,
+                    Lsl = 19.9850m,
+                    WarningPercent = 80.0,
+                    SubgroupSize = 5,
+                    CreatedAtUtc = DateTime.UtcNow
+                },
+                new()
+                {
+                    PartId = multiPart.Id,
+                    Name = "DIM Ref 6: Journal Dia B",
+                    ChannelId = channels.Count > 5 ? channels[5].Id : 6,
+                    Nominal = 20.0000m,
+                    Usl = 20.0150m,
+                    Lsl = 19.9850m,
+                    WarningPercent = 80.0,
+                    SubgroupSize = 5,
+                    CreatedAtUtc = DateTime.UtcNow
+                },
+                new()
+                {
+                    PartId = multiPart.Id,
+                    Name = "DIM Ref 7: Shoulder Step",
+                    ChannelId = channels.Count > 6 ? channels[6].Id : 7,
+                    Nominal = 8.5000m,
+                    Usl = 8.5200m,
+                    Lsl = 8.4800m,
+                    WarningPercent = 80.0,
+                    SubgroupSize = 5,
+                    CreatedAtUtc = DateTime.UtcNow
+                },
+                new()
+                {
+                    PartId = multiPart.Id,
+                    Name = "ANGLE REF: Total Runout",
+                    ChannelId = channels.Count > 7 ? channels[7].Id : 8,
+                    Nominal = 0.0000m,
+                    Usl = 0.0080m,
+                    Lsl = -0.0080m,
+                    WarningPercent = 80.0,
+                    SubgroupSize = 5,
+                    CreatedAtUtc = DateTime.UtcNow
+                }
+            };
+            await context.Characteristics.AddRangeAsync(multiChars, ct);
+            await context.SaveChangesAsync(ct);
+
+            // 2. Secondary Part Program: Precision Shaft 25mm (Dual Probe)
+            var dualPart = new Part
+            {
+                Name = "Precision Shaft 25mm (Dual Probe)",
                 Revision = "A",
                 DrawingRef = "DWG-PS-001",
                 Active = true,
                 CreatedAtUtc = DateTime.UtcNow
             };
-            await context.Parts.AddAsync(part, ct);
+            await context.Parts.AddAsync(dualPart, ct);
             await context.SaveChangesAsync(ct);
-
-            var channels = await context.Channels.OrderBy(c => c.InputIndex).ToListAsync(ct);
-            int ch1Id = channels.Count > 0 ? channels[0].Id : 1;
-            int ch2Id = channels.Count > 1 ? channels[1].Id : 2;
 
             var char1 = new Characteristic
             {
-                PartId = part.Id,
-                Name = "Shaft Outer Diameter",
-                ChannelId = ch1Id,
+                PartId = dualPart.Id,
+                Name = "DIM Ref 1: Shaft OD",
+                ChannelId = channels.Count > 0 ? channels[0].Id : 1,
                 Nominal = 25.0000m,
                 Usl = 25.0200m,
                 Lsl = 24.9800m,
@@ -93,9 +206,9 @@ public static class DatabaseInitializer
 
             var char2 = new Characteristic
             {
-                PartId = part.Id,
-                Name = "Bearing Seat Diameter",
-                ChannelId = ch2Id,
+                PartId = dualPart.Id,
+                Name = "DIM Ref 2: Bearing Seat",
+                ChannelId = channels.Count > 1 ? channels[1].Id : 2,
                 Nominal = 15.0000m,
                 Usl = 15.0150m,
                 Lsl = 14.9850m,
@@ -127,6 +240,35 @@ public static class DatabaseInitializer
                 }
                 await context.SaveChangesAsync(ct);
             }
+        }
+        else if (!await context.Parts.AnyAsync(p => p.Name.Contains("8-Point"), ct))
+        {
+            // Upgrade existing database: add 8-Point Turbine Shaft
+            var channels = await context.Channels.OrderBy(c => c.InputIndex).ToListAsync(ct);
+            var multiPart = new Part
+            {
+                Name = "8-Point Turbine Shaft (8 Probes)",
+                Revision = "A",
+                DrawingRef = "DWG-TS-008",
+                Active = true,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            await context.Parts.AddAsync(multiPart, ct);
+            await context.SaveChangesAsync(ct);
+
+            var multiChars = new List<Characteristic>
+            {
+                new() { PartId = multiPart.Id, Name = "DIM Ref 1: Shaft OD", ChannelId = channels.Count > 0 ? channels[0].Id : 1, Nominal = 25.0000m, Usl = 25.0200m, Lsl = 24.9800m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "DIM Ref 2: Bearing Seat", ChannelId = channels.Count > 1 ? channels[1].Id : 2, Nominal = 15.0000m, Usl = 15.0150m, Lsl = 14.9850m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "DIM Ref 3: Flange Runout 1", ChannelId = channels.Count > 2 ? channels[2].Id : 3, Nominal = 0.0000m, Usl = 0.0100m, Lsl = -0.0100m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "DIM Ref 4: Flange Runout 2", ChannelId = channels.Count > 3 ? channels[3].Id : 4, Nominal = 0.0000m, Usl = 0.0100m, Lsl = -0.0100m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "DIM Ref 5: Journal Dia A", ChannelId = channels.Count > 4 ? channels[4].Id : 5, Nominal = 20.0000m, Usl = 20.0150m, Lsl = 19.9850m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "DIM Ref 6: Journal Dia B", ChannelId = channels.Count > 5 ? channels[5].Id : 6, Nominal = 20.0000m, Usl = 20.0150m, Lsl = 19.9850m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "DIM Ref 7: Shoulder Step", ChannelId = channels.Count > 6 ? channels[6].Id : 7, Nominal = 8.5000m, Usl = 8.5200m, Lsl = 8.4800m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "ANGLE REF: Total Runout", ChannelId = channels.Count > 7 ? channels[7].Id : 8, Nominal = 0.0000m, Usl = 0.0080m, Lsl = -0.0080m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow }
+            };
+            await context.Characteristics.AddRangeAsync(multiChars, ct);
+            await context.SaveChangesAsync(ct);
         }
     }
 }
