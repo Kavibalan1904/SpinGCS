@@ -88,12 +88,24 @@ public partial class ShellViewModel : ViewModelBase
         if (app != null)
         {
             string themeUri = IsDarkTheme ? "Themes/DarkTheme.xaml" : "Themes/LightTheme.xaml";
-            var dict = new System.Windows.ResourceDictionary
+            var newThemeDict = new System.Windows.ResourceDictionary
             {
                 Source = new Uri(themeUri, UriKind.Relative)
             };
-            app.Resources.MergedDictionaries.Clear();
-            app.Resources.MergedDictionaries.Add(dict);
+
+            // Safely swap only the theme dictionary while preserving PageDataTemplates and converters
+            var existingTheme = app.Resources.MergedDictionaries.FirstOrDefault(d =>
+                d.Source != null && d.Source.OriginalString.Contains("Theme.xaml"));
+
+            if (existingTheme != null)
+            {
+                int index = app.Resources.MergedDictionaries.IndexOf(existingTheme);
+                app.Resources.MergedDictionaries[index] = newThemeDict;
+            }
+            else
+            {
+                app.Resources.MergedDictionaries.Insert(0, newThemeDict);
+            }
         }
     }
 
