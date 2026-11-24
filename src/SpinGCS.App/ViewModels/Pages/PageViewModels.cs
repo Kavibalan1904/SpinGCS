@@ -1,19 +1,12 @@
 namespace SpinGCS.App.ViewModels.Pages;
 
-public class MeasureViewModel : ViewModelBase
-{
-    public override string Title => "Live Measurement";
-}
-
 public class ChartsViewModel : ViewModelBase
 {
     public override string Title => "Statistical Process Control (SPC) Charts";
 }
 
-public class PartsViewModel : ViewModelBase
-{
-    public override string Title => "Part Programs & Characteristics";
-}
+// Note: CalibrationViewModel, DevicesViewModel, PartsViewModel, and MeasureViewModel
+// have been moved to their own dedicated files.
 
 // Note: CalibrationViewModel and DevicesViewModel have been moved to their own dedicated files.
 

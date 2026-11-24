@@ -38,6 +38,11 @@ public interface IPartRepository : IRepository<Part>
     Task<Part?> GetWithCharacteristicsAsync(int partId, CancellationToken ct = default);
 }
 
+public interface ICharacteristicRepository : IRepository<Characteristic>
+{
+    Task<IReadOnlyList<Characteristic>> GetByPartIdAsync(int partId, CancellationToken ct = default);
+}
+
 public interface IBatchRepository : IRepository<Batch>
 {
     Task<Batch?> GetActiveBatchAsync(CancellationToken ct = default);
@@ -63,6 +68,7 @@ public interface IUnitOfWork
     IChannelRepository Channels { get; }
     ICalibrationRepository Calibrations { get; }
     IPartRepository Parts { get; }
+    ICharacteristicRepository Characteristics { get; }
     IBatchRepository Batches { get; }
     IMeasurementRepository Measurements { get; }
     IAuditRepository Audit { get; }

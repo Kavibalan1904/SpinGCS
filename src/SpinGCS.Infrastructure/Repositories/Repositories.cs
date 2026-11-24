@@ -109,6 +109,16 @@ public class PartRepository(SpinGcsDbContext context) : Repository<Part>(context
     }
 }
 
+public class CharacteristicRepository(SpinGcsDbContext context) : Repository<Characteristic>(context), ICharacteristicRepository
+{
+    public async Task<IReadOnlyList<Characteristic>> GetByPartIdAsync(int partId, CancellationToken ct = default)
+    {
+        return await DbSet
+            .Where(c => c.PartId == partId)
+            .ToListAsync(ct);
+    }
+}
+
 public class BatchRepository(SpinGcsDbContext context) : Repository<Batch>(context), IBatchRepository
 {
     public async Task<Batch?> GetActiveBatchAsync(CancellationToken ct = default)
@@ -176,6 +186,7 @@ public class UnitOfWork : IUnitOfWork
     public IChannelRepository Channels { get; }
     public ICalibrationRepository Calibrations { get; }
     public IPartRepository Parts { get; }
+    public ICharacteristicRepository Characteristics { get; }
     public IBatchRepository Batches { get; }
     public IMeasurementRepository Measurements { get; }
     public IAuditRepository Audit { get; }
@@ -188,6 +199,7 @@ public class UnitOfWork : IUnitOfWork
         Channels = new ChannelRepository(context);
         Calibrations = new CalibrationRepository(context);
         Parts = new PartRepository(context);
+        Characteristics = new CharacteristicRepository(context);
         Batches = new BatchRepository(context);
         Measurements = new MeasurementRepository(context);
         Audit = new AuditRepository(context);

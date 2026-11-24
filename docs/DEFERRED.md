@@ -18,10 +18,14 @@ This document tracks all features, capabilities, and non-blocking enhancements i
 - Daily Quick Zero / Preset action with offset recalculation and audit logging
 - Device & Channel management service with live signal probe test before saving
 
-## Deferred to Phase 3 (Parts & Live Measurement)
-- Batch start/stop dialogs (lot, shift, operator)
-- Live measurement tiles with tabular large readouts and bargraphs
-- Subgroup capture calculation and synchronized multi-channel latching
+## Completed in Phase 3 (Parts & Live Measurement)
+- Part programs & Characteristic CRUD with USL / LSL tolerance limits and channel mapping
+- Strict tolerancing validation (LSL < USL, Nominal inside limits, channel uniqueness)
+- Three-tier status classification logic (OK, Warning, Reject)
+- Live measurement screen with multi-channel tiles, tabular readouts, and tolerance bargraphs
+- Batch management workflow (Lot, Shift, User, Start/End batch)
+- Synchronized multi-channel subgroup capture with latency spread tracking and calibration ID linking
+- Expiry gating: blocks measurement if calibration is expired without supervisor override
 
 ## Deferred to Phase 4 (SPC)
 - Control chart rendering via ScottPlot 5

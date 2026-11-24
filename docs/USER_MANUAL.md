@@ -64,3 +64,35 @@ For daily setup without full two-point span calibration:
 ## 5. Hardware Device & Channel Setup
 - **Live Signal Test**: Verify probe signal wiring and raw readings directly in the UI before saving channel parameters.
 - **Protocol Analyser**: Inspect live ASCII and hexadecimal traffic from interface boxes and verify JSON profiles with live parsing tests.
+
+
+## 6. Part Programs & Tolerancing (Phase 3)
+Navigate to `Parts` (`Alt + 3`) to configure dimensional specifications and channel mappings:
+- **Part Catalog**: Create and maintain part drawings and revisions (e.g. `Spindle Bushing`, Revision `A`, Drawing `DWG-1000`).
+- **Characteristics & Tolerances**:
+  - Assign each characteristic to an independent probe channel.
+  - Enter tolerances either directly as **USL / LSL** or via **Nominal ± Upper / Lower Tolerance**; Spin GCS automatically calculates and stores standard USL/LSL boundaries.
+  - Subgroup size is configurable from $n = 1$ (individual piece inspection) up to $n = 10$.
+  - Configurable Warning limit threshold (default $80\%$ of half-tolerance from nominal).
+- **Validation Rules**:
+  - Enforces $\text{LSL} < \text{USL}$ and $\text{LSL} \le \text{Nominal} \le \text{USL}$.
+  - Enforces probe channel uniqueness across characteristics within the same part program.
+
+## 7. Live Measurement Screen & Operator Inspection (Phase 3)
+Navigate to `Measure` (`Alt + 1`):
+1. **Operator Workflow**:
+   - Select the active **Part Program** from the dropdown menu.
+   - Enter **Lot Number** and **Shift** identifier.
+   - Click **Start Batch**.
+2. **Measurement Readout Tiles**:
+   - Each characteristic displays a high-contrast tile with its nominal value, specification limits ($\text{LSL} / \text{USL}$), and live tabular-figure readout.
+   - Dynamic color-coded status badges:
+     - **OK** (Green): Value within the $80\%$ warning band.
+     - **WARN** (Amber): Value beyond $80\%$ of half-tolerance but within spec limits.
+     - **REJECT** (Red): Value exceeding $\text{USL}$ or below $\text{LSL}$.
+     - **FAULT** (Red): Sensor cable break, saturation, or communication timeout.
+   - Visual tolerance bar graph indicating position between $\text{LSL}$ ($0\%$) and $\text{USL}$ ($100\%$).
+3. **Synchronized Subgroup Capture**:
+   - Click **CAPTURE** or press `Space` / `Enter`.
+   - The acquisition engine simultaneously latches the readings across all assigned channels in the same scan cycle, calculates subgroup mean ($\bar{X}$) and range ($R$), records the timestamp spread (in microseconds), and permanently saves each measurement linked to its verified calibration ID.
+   - Measurement capture is strictly prevented if any assigned probe's calibration has expired unless a supervisor override has been authorized in the audit log.
