@@ -414,6 +414,15 @@ public partial class CharacteristicTileViewModel : ObservableObject
     private bool _showLimitMarkers = false;
 
     [ObservableProperty]
+    private bool _isZeroMode = true; // Default to relative Zero/Mastering mode so 0.0000 rests at center 0.00E0
+
+    [ObservableProperty]
+    private string _uslTextColor = "#000000";
+
+    [ObservableProperty]
+    private string _lslTextColor = "#000000";
+
+    [ObservableProperty]
     private bool _isFaulted;
 
     [ObservableProperty]
@@ -477,24 +486,32 @@ public partial class CharacteristicTileViewModel : ObservableObject
         UslOffsetX = 260.0;
 
         ShowLimitMarkers = (dimensionIndex == 1);
+        if (ShowLimitMarkers)
+        {
+            UslTextColor = "#D32F2F";
+            LslTextColor = "#D32F2F";
+        }
     }
 
     [RelayCommand]
     public void Zero()
     {
         TareOffset = RawDisplayValue;
+        IsZeroMode = true;
     }
 
     [RelayCommand]
     public void Absolute()
     {
         TareOffset = 0m;
+        IsZeroMode = false;
     }
 
     [RelayCommand]
     public void Preset()
     {
         TareOffset = RawDisplayValue - Nominal;
+        IsZeroMode = false;
     }
 
     [RelayCommand]
@@ -529,12 +546,36 @@ public partial class CharacteristicTileViewModel : ObservableObject
         TirValue = (MaxValue >= MinValue) ? (MaxValue - MinValue) : 0m;
         PeakTrackingString = $"Min: {MinValue:F4} | Max: {MaxValue:F4} | TIR: {TirValue:F4}";
 
-        // Evaluate Status against Nominal, USL, LSL
-        decimal devFromNominal = effectiveVal - Nominal;
+        // Evaluate Status and Needle Position:
+        // When in Zero mode (Relative measurement mode), reference datum is 0.0000 mm.
+        // Tolerances are ±(USL - Nominal) and ±(Nominal - LSL) around 0.
+        // In Preset or Absolute mode, reference datum is Nominal.
         decimal upperTol = Usl - Nominal;
         decimal lowerTol = Nominal - Lsl;
+        if (upperTol <= 0) upperTol = 0.0200m;
+        if (lowerTol <= 0) lowerTol = 0.0200m;
 
-        if (effectiveVal > Usl || effectiveVal < Lsl)
+        decimal devFromTarget;
+        decimal effectiveUsl;
+        decimal effectiveLsl;
+        decimal effectiveNominal;
+
+        if (IsZeroMode)
+        {
+            effectiveNominal = 0.0000m;
+            effectiveUsl = upperTol;
+            effectiveLsl = -lowerTol;
+            devFromTarget = effectiveVal;
+        }
+        else
+        {
+            effectiveNominal = Nominal;
+            effectiveUsl = Usl;
+            effectiveLsl = Lsl;
+            devFromTarget = effectiveVal - Nominal;
+        }
+
+        if (effectiveVal > effectiveUsl || effectiveVal < effectiveLsl)
         {
             Status = MeasurementStatus.Reject;
             StatusBadgeText = "FAIL";
@@ -542,8 +583,8 @@ public partial class CharacteristicTileViewModel : ObservableObject
         }
         else
         {
-            decimal warnUpper = Nominal + (upperTol * (decimal)(WarningPercent / 100.0));
-            decimal warnLower = Nominal - (lowerTol * (decimal)(WarningPercent / 100.0));
+            decimal warnUpper = effectiveNominal + (upperTol * (decimal)(WarningPercent / 100.0));
+            decimal warnLower = effectiveNominal - (lowerTol * (decimal)(WarningPercent / 100.0));
             if (effectiveVal > warnUpper || effectiveVal < warnLower)
             {
                 Status = MeasurementStatus.Warning;
@@ -560,12 +601,10 @@ public partial class CharacteristicTileViewModel : ObservableObject
 
         DisplayValueFormatted = effectiveVal.ToString("0.0000", CultureInfo.InvariantCulture);
         DisplayValueString = effectiveVal.ToString("+0.0000;-0.0000;0.0000", CultureInfo.InvariantCulture) + " mm";
-        DeviationString = $"Δ: {devFromNominal:+0.0000;-0.0000;0.0000} mm";
+        DeviationString = $"Δ: {devFromTarget:+0.0000;-0.0000;0.0000} mm";
 
-        // Needle coordinates: deviation ratio r = devFromNominal / tolerance
-        decimal tol = Usl - Nominal;
-        if (tol <= 0) tol = 0.0200m;
-        double ratio = (double)(devFromNominal / tol);
+        // Needle coordinates: deviation ratio r = devFromTarget / tolerance
+        double ratio = (double)(devFromTarget / upperTol);
 
         // Vertical Scale Y (Canvas Height=300): Center Y=150 (0.00E0), 1 unit (Tol) = 26px
         // Positive moves UP (Y decreases), Negative moves DOWN (Y increases)
