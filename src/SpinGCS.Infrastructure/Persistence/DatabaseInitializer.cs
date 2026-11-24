@@ -56,5 +56,77 @@ public static class DatabaseInitializer
 
             await context.SaveChangesAsync(ct);
         }
+
+        // Seed default Part Program and Characteristics if none exist
+        if (!await context.Parts.AnyAsync(ct))
+        {
+            var adminUser = await context.Users.FirstOrDefaultAsync(u => u.Role == UserRole.Admin, ct);
+            int adminId = adminUser?.Id ?? 1;
+
+            var part = new Part
+            {
+                Name = "Precision Shaft 25mm",
+                Revision = "A",
+                DrawingRef = "DWG-PS-001",
+                Active = true,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            await context.Parts.AddAsync(part, ct);
+            await context.SaveChangesAsync(ct);
+
+            var channels = await context.Channels.OrderBy(c => c.InputIndex).ToListAsync(ct);
+            int ch1Id = channels.Count > 0 ? channels[0].Id : 1;
+            int ch2Id = channels.Count > 1 ? channels[1].Id : 2;
+
+            var char1 = new Characteristic
+            {
+                PartId = part.Id,
+                Name = "Shaft Outer Diameter",
+                ChannelId = ch1Id,
+                Nominal = 25.0000m,
+                Usl = 25.0200m,
+                Lsl = 24.9800m,
+                WarningPercent = 80.0,
+                SubgroupSize = 5,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+
+            var char2 = new Characteristic
+            {
+                PartId = part.Id,
+                Name = "Bearing Seat Diameter",
+                ChannelId = ch2Id,
+                Nominal = 15.0000m,
+                Usl = 15.0150m,
+                Lsl = 14.9850m,
+                WarningPercent = 80.0,
+                SubgroupSize = 5,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+
+            await context.Characteristics.AddRangeAsync(char1, char2);
+            await context.SaveChangesAsync(ct);
+
+            // Seed valid active calibrations for all channels so measuring is immediately permitted
+            if (!await context.Calibrations.AnyAsync(ct))
+            {
+                foreach (var ch in channels)
+                {
+                    var cal = new Calibration
+                    {
+                        ChannelId = ch.Id,
+                        UserId = adminId,
+                        Gain = 1.0,
+                        Offset = 0.0,
+                        ExpiresUtc = DateTime.UtcNow.AddYears(1),
+                        IsActive = true,
+                        TimestampUtc = DateTime.UtcNow,
+                        PointsJson = "[]"
+                    };
+                    await context.Calibrations.AddAsync(cal, ct);
+                }
+                await context.SaveChangesAsync(ct);
+            }
+        }
     }
 }

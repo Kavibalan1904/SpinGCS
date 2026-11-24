@@ -104,6 +104,11 @@ public partial class ShellViewModel : ViewModelBase
         {
             item.IsSelected = (item.ViewModel == targetViewModel);
         }
+
+        if (targetViewModel is MeasureViewModel measureVm)
+        {
+            _ = measureVm.InitializeAsync();
+        }
     }
 
     private void UpdateUserDisplay()

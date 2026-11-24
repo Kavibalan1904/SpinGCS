@@ -35,15 +35,34 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
-        // Crucial for async OnStartup in WPF: Prevent premature shutdown before MainWindow is displayed
-        ShutdownMode = ShutdownMode.OnExplicitShutdown;
-
         Log.Logger = SerilogConfiguration.CreateLogger(AppDomain.CurrentDomain.BaseDirectory);
         Log.Information("Starting Spin GCS Application...");
+
+        DispatcherUnhandledException += (s, args) =>
+        {
+            Log.Fatal(args.Exception, "WPF DispatcherUnhandledException");
+            Log.CloseAndFlush();
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (s, args) =>
+        {
+            Log.Fatal(args.ExceptionObject as Exception, "AppDomain UnhandledException");
+            Log.CloseAndFlush();
+        };
+
+        TaskScheduler.UnobservedTaskException += (s, args) =>
+        {
+            Log.Fatal(args.Exception, "TaskScheduler UnobservedTaskException");
+            Log.CloseAndFlush();
+        };
+
+        // Crucial for async OnStartup in WPF: Prevent premature shutdown before MainWindow is displayed
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         try
         {
             string dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "spingcs.db");
+            Log.Information("Using SQLite database at {DbPath}", dbPath);
 
             _host = Host.CreateDefaultBuilder()
                 .UseSerilog()

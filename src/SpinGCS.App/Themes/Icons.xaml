@@ -10,8 +10,8 @@
   <!-- Parts (Cube / Component) -->
   <Geometry x:Key="IconParts">M12,2 L21,7 L21,17 L12,22 L3,17 L3,7 Z M12,2 L12,12 M12,12 L21,7 M12,12 L3,7</Geometry>
 
-  <!-- Calibration (Sliders / Tuning) -->
-  <Geometry x:Key="IconCalibration">M4,21 L4,14 M4,10 L4,3 M12,21 L12,12 M12,8 L12,3 M20,21 L20,16 M20,12 L20,3 M1,14 L7,14 M9,8 L15,8 M17,16 L23,16</Geometry>
+  <!-- Calibration (Tuning Sliders with solid vertical tracks and filled adjustment blocks) -->
+  <Geometry x:Key="IconCalibration">M3,2 L5,2 L5,22 L3,22 Z M1,8 L7,8 L7,13 L1,13 Z M11,2 L13,2 L13,22 L11,22 Z M9,14 L15,14 L15,19 L9,19 Z M19,2 L21,2 L21,22 L19,22 Z M17,5 L23,5 L23,10 L17,10 Z</Geometry>
 
   <!-- Devices (Hardware / Connection) -->
   <Geometry x:Key="IconDevices">M4,6 L20,6 L20,16 L4,16 Z M9,20 L15,20 M12,16 L12,20</Geometry>
