@@ -7,742 +7,686 @@
   <conv:IconKeyToGeometryConverter x:Key="IconKeyToGeometryConverter" />
   <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
-  <!-- Measure View (Solartron Orbit GCS Multi-Probe Gauging UI) -->
+  <!-- Measure View (Exact AMETEK Solartron Orbit GCS Gauging System Interface) -->
   <DataTemplate DataType="{x:Type vm:MeasureViewModel}">
-    <Grid Margin="12">
+    <Grid Background="#EDEDED">
       <Grid.RowDefinitions>
+        <!-- 0: Orbit GCS Part Header & Batch Config Strip -->
         <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
+        <!-- 1: Main Viewing Area + Right Action Rail -->
         <RowDefinition Height="*" />
-        <RowDefinition Height="Auto" />
+        <!-- 2: Orbit GCS Standard Bottom Control Bar -->
+        <RowDefinition Height="38" />
       </Grid.RowDefinitions>
 
-      <!-- 1. Top Control Bar: Part, Batch & Display Mode Selector -->
+      <!-- 0. Top Bar: Orbit GCS Title & Active Part Program Selection -->
       <Border Grid.Row="0"
-              Background="{DynamicResource BrushSurface}"
-              BorderBrush="{DynamicResource BrushBorder}"
-              BorderThickness="1"
-              CornerRadius="6"
-              Padding="12,10"
-              Margin="0,0,0,8">
+              Background="#FAFAFA"
+              BorderBrush="#BDBDBD"
+              BorderThickness="0,0,0,1"
+              Padding="10,6">
         <DockPanel LastChildFill="True">
-          <!-- Left: Part Program, Lot & Shift Controls -->
+          <!-- Left: Part Program, Lot, Shift -->
           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-            <!-- Part Selection -->
-            <StackPanel Margin="0,0,12,0">
-              <TextBlock Text="ACTIVE PART PROGRAM"
-                         FontWeight="Bold"
-                         FontSize="10"
-                         Foreground="{DynamicResource BrushTextSecondary}" />
-              <ComboBox ItemsSource="{Binding AvailableParts}"
-                        SelectedItem="{Binding SelectedPart}"
-                        DisplayMemberPath="Name"
-                        Width="220"
-                        Height="32"
-                        Margin="0,3,0,0" />
-            </StackPanel>
+            <TextBlock Text="Part Program:" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#212121" />
+            <ComboBox ItemsSource="{Binding AvailableParts}"
+                      SelectedItem="{Binding SelectedPart}"
+                      DisplayMemberPath="Name"
+                      Width="230"
+                      Height="26"
+                      FontSize="11"
+                      Margin="0,0,12,0" />
 
-            <!-- Lot Input -->
-            <StackPanel Margin="0,0,10,0">
-              <TextBlock Text="LOT NUMBER"
-                         FontWeight="Bold"
-                         FontSize="10"
-                         Foreground="{DynamicResource BrushTextSecondary}" />
-              <TextBox Text="{Binding LotInput, UpdateSourceTrigger=PropertyChanged}"
-                       Width="110"
-                       Height="32"
-                       Padding="6,3"
-                       FontFamily="Consolas"
-                       Margin="0,3,0,0" />
-            </StackPanel>
+            <TextBlock Text="Lot:" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#212121" />
+            <TextBox Text="{Binding LotInput, UpdateSourceTrigger=PropertyChanged}"
+                     Width="90"
+                     Height="24"
+                     FontFamily="Consolas"
+                     FontSize="11"
+                     Margin="0,0,10,0"
+                     Padding="4,1" />
 
-            <!-- Shift Input -->
-            <StackPanel Margin="0,0,12,0">
-              <TextBlock Text="SHIFT"
-                         FontWeight="Bold"
-                         FontSize="10"
-                         Foreground="{DynamicResource BrushTextSecondary}" />
-              <TextBox Text="{Binding ShiftInput, UpdateSourceTrigger=PropertyChanged}"
-                       Width="75"
-                       Height="32"
-                       Padding="6,3"
-                       Margin="0,3,0,0" />
-            </StackPanel>
-
-            <!-- Batch Start/Stop Actions -->
-            <StackPanel VerticalAlignment="Bottom" Orientation="Horizontal" Margin="0,0,14,0">
-              <Button Command="{Binding StartBatchCommand}"
-                      IsEnabled="{Binding IsBatchActive, Converter={StaticResource InverseBooleanConverter}, FallbackValue=True}"
-                      Style="{DynamicResource IndustrialPrimaryButtonStyle}"
-                      MinHeight="32"
-                      Padding="12,3"
-                      Content="Start Batch"
-                      Margin="0,0,6,0" />
-              <Button Command="{Binding EndBatchCommand}"
-                      IsEnabled="{Binding IsBatchActive}"
-                      Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                      MinHeight="32"
-                      Padding="10,3"
-                      Content="End Batch" />
-            </StackPanel>
+            <TextBlock Text="Shift:" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#212121" />
+            <TextBox Text="{Binding ShiftInput, UpdateSourceTrigger=PropertyChanged}"
+                     Width="70"
+                     Height="24"
+                     FontSize="11"
+                     Margin="0,0,14,0"
+                     Padding="4,1" />
           </StackPanel>
 
-          <!-- Right: Trigger Sample / Capture Large Button -->
+          <!-- Right: Live Inspection Status & Latch Feedback -->
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Command="{Binding CaptureMeasurementCommand}"
-                    IsEnabled="{Binding IsBatchActive}"
-                    Style="{DynamicResource IndustrialPrimaryButtonStyle}"
-                    MinHeight="38"
-                    Padding="18,6"
-                    Content="TRIGGER SAMPLE"
-                    FontWeight="Bold"
-                    FontSize="13" />
+            <TextBlock Text="{Binding LastSubgroupStats}"
+                       FontFamily="Consolas"
+                       FontWeight="SemiBold"
+                       FontSize="11"
+                       Foreground="#1565C0"
+                       VerticalAlignment="Center"
+                       Margin="0,0,12,0" />
+            <TextBlock Text="{Binding StatusBannerMessage}"
+                       FontSize="11"
+                       Foreground="#616161"
+                       VerticalAlignment="Center" />
           </StackPanel>
 
-          <!-- Center: Solartron Orbit GCS Display Mode Switcher Pills -->
+          <!-- Center: Viewing Mode Indicator / Pill Switcher -->
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <Border Background="{DynamicResource BrushSurfaceSecondary}"
-                    BorderBrush="{DynamicResource BrushBorder}"
-                    BorderThickness="1"
-                    CornerRadius="4"
-                    Padding="2">
+            <Border Background="#E0E0E0" CornerRadius="3" Padding="2">
               <StackPanel Orientation="Horizontal">
                 <Button Command="{Binding SetDisplayModeCommand}"
                         CommandParameter="Vertical"
-                        Content="Vertical Bars"
-                        Padding="10,4"
+                        Content="Vertical Scales"
+                        Padding="8,2"
                         FontSize="11"
-                        FontWeight="SemiBold"
                         BorderThickness="0"
                         Background="{Binding IsVerticalBarsMode, Converter={StaticResource InverseBooleanConverter}, FallbackValue=Transparent}"
-                        Foreground="{DynamicResource BrushTextPrimary}"
-                        Margin="1" />
-                <Button Command="{Binding SetDisplayModeCommand}"
-                        CommandParameter="Horizontal"
-                        Content="Horizontal Bars"
-                        Padding="10,4"
-                        FontSize="11"
-                        FontWeight="SemiBold"
-                        BorderThickness="0"
-                        Background="Transparent"
-                        Foreground="{DynamicResource BrushTextPrimary}"
-                        Margin="1" />
+                        Foreground="#000000"
+                        Margin="1,0" />
                 <Button Command="{Binding SetDisplayModeCommand}"
                         CommandParameter="Dro"
-                        Content="Digital DRO"
-                        Padding="10,4"
+                        Content="Big DRO"
+                        Padding="8,2"
                         FontSize="11"
-                        FontWeight="SemiBold"
                         BorderThickness="0"
-                        Background="Transparent"
-                        Foreground="{DynamicResource BrushTextPrimary}"
-                        Margin="1" />
+                        Background="{Binding IsDroMatrixMode, Converter={StaticResource InverseBooleanConverter}, FallbackValue=Transparent}"
+                        Foreground="#000000"
+                        Margin="1,0" />
                 <Button Command="{Binding SetDisplayModeCommand}"
-                        CommandParameter="Cards"
-                        Content="Tiles"
-                        Padding="10,4"
+                        CommandParameter="Horizontal"
+                        Content="Horizontal Scales"
+                        Padding="8,2"
                         FontSize="11"
-                        FontWeight="SemiBold"
                         BorderThickness="0"
-                        Background="Transparent"
-                        Foreground="{DynamicResource BrushTextPrimary}"
-                        Margin="1" />
+                        Background="{Binding IsHorizontalBarsMode, Converter={StaticResource InverseBooleanConverter}, FallbackValue=Transparent}"
+                        Foreground="#000000"
+                        Margin="1,0" />
               </StackPanel>
             </Border>
           </StackPanel>
         </DockPanel>
       </Border>
 
-      <!-- 2. Status & Subgroup Feedback Strip -->
-      <Border Grid.Row="1"
-              Background="{DynamicResource BrushSurfaceSecondary}"
-              BorderBrush="{DynamicResource BrushBorder}"
-              BorderThickness="1"
-              CornerRadius="4"
-              Padding="10,6"
-              Margin="0,0,0,8">
-        <DockPanel LastChildFill="False">
-          <TextBlock DockPanel.Dock="Left"
-                     Text="{Binding StatusBannerMessage}"
-                     FontWeight="SemiBold"
-                     FontSize="12"
-                     Foreground="{DynamicResource BrushTextPrimary}"
-                     VerticalAlignment="Center" />
-          <TextBlock DockPanel.Dock="Right"
-                     Text="{Binding LastSubgroupStats}"
-                     FontFamily="Consolas"
-                     FontWeight="Bold"
-                     FontSize="12"
-                     Foreground="{DynamicResource BrushStatusOk}"
-                     VerticalAlignment="Center" />
-        </DockPanel>
-      </Border>
-
-      <!-- 3. Multi-Probe Workspace & Orbit GCS Side Command Rail -->
-      <Grid Grid.Row="2">
+      <!-- 1. Main Viewing Workspace + Right Programmable Action Rail -->
+      <Grid Grid.Row="1" Margin="4,4,4,2">
         <Grid.ColumnDefinitions>
-          <!-- Main Multi-Probe Gauges Area -->
+          <!-- Left: Orbit GCS Gauging Display Workspace -->
           <ColumnDefinition Width="*" />
-          <!-- Orbit GCS Programmable Command Bar -->
-          <ColumnDefinition Width="Auto" />
+          <!-- Right: Orbit GCS Programmable Buttons Rail -->
+          <ColumnDefinition Width="172" />
         </Grid.ColumnDefinitions>
 
-        <!-- A. MAIN GAUGES DISPLAY AREA -->
-        <Grid Grid.Column="0">
+        <!-- A. MAIN VIEWING OPTIONS -->
+        <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#BDBDBD" BorderThickness="1">
+          <Grid>
 
-          <!-- MODE 1: VERTICAL ANALOGUE BARS & DRO (Signature Solartron Orbit GCS Interface) -->
-          <ScrollViewer HorizontalScrollBarVisibility="Auto"
-                        VerticalScrollBarVisibility="Disabled"
-                        Visibility="{Binding IsVerticalBarsMode, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <ItemsControl ItemsSource="{Binding CharacteristicTiles}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <StackPanel Orientation="Horizontal" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Border Width="162"
-                          Margin="0,0,8,0"
-                          Background="{DynamicResource BrushSurface}"
-                          BorderBrush="{DynamicResource BrushBorder}"
-                          BorderThickness="1"
-                          CornerRadius="6"
-                          Padding="8,6">
-                    <Grid>
-                      <Grid.RowDefinitions>
-                        <!-- 0: DIM Ref & Probe Header -->
-                        <RowDefinition Height="Auto" />
-                        <!-- 1: Nominal & Preset Info -->
-                        <RowDefinition Height="Auto" />
-                        <!-- 2: Vertical Analogue Bar with scale & live needle -->
-                        <RowDefinition Height="*" MinHeight="210" />
-                        <!-- 3: Big DRO Digital Readout Box -->
-                        <RowDefinition Height="Auto" />
-                        <!-- 4: Status Badge & Quick Zero/Preset buttons -->
-                        <RowDefinition Height="Auto" />
-                      </Grid.RowDefinitions>
+            <!-- VIEW 1: VERTICAL ANALOGUE SCALES & DRO (Exact Image 1) -->
+            <Grid Visibility="{Binding IsVerticalBarsMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+              <ItemsControl ItemsSource="{Binding CharacteristicTiles}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" Columns="8" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="#CCCCCC" BorderThickness="0,0,1,0" Background="#FFFFFF">
+                      <Grid>
+                        <Grid.RowDefinitions>
+                          <!-- 0: Dimension Name Header -->
+                          <RowDefinition Height="26" />
+                          <!-- 1: Probe / Channel Subtitle Box -->
+                          <RowDefinition Height="22" />
+                          <!-- 2: Vertical Scale Ruler with Ticks & Moving Needle -->
+                          <RowDefinition Height="*" MinHeight="260" />
+                          <!-- 3: Big DRO Digital Readout Box -->
+                          <RowDefinition Height="34" />
+                          <!-- 4: Three Stacked Buttons: Abs, Zero, Preset -->
+                          <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                      <!-- Header: DIM Ref & Probe Name -->
-                      <StackPanel Grid.Row="0" Margin="0,0,0,2">
-                        <TextBlock Text="{Binding Name}"
-                                   FontWeight="Bold"
-                                   FontSize="12"
-                                   Foreground="{DynamicResource BrushTextPrimary}"
-                                   TextTrimming="CharacterEllipsis"
-                                   ToolTip="{Binding Name}" />
-                        <TextBlock Text="{Binding ChannelName}"
-                                   FontSize="10"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource BrushTextSecondary}" />
-                      </StackPanel>
+                        <!-- Dimension Header Box (e.g. Dimension 1) -->
+                        <Border Grid.Row="0" Background="#F5F5F5" BorderBrush="#BDBDBD" BorderThickness="0,0,0,1">
+                          <TextBlock Text="{Binding DimensionLabel}" FontWeight="Bold" FontSize="11" Foreground="#000000" VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis" />
+                        </Border>
 
-                      <!-- Nominal & USL Subtitle -->
-                      <DockPanel Grid.Row="1" Margin="0,0,0,6">
-                        <TextBlock Text="{Binding NominalString}"
-                                   FontSize="10"
-                                   FontFamily="Consolas"
-                                   Foreground="{DynamicResource BrushTextSecondary}" />
-                        <TextBlock DockPanel.Dock="Right"
-                                   Text="{Binding UslString, StringFormat='+Tol {0}'}"
-                                   FontSize="9"
-                                   FontFamily="Consolas"
-                                   Foreground="{DynamicResource BrushTextSecondary}" />
-                      </DockPanel>
+                        <!-- Channel Subtitle Box (e.g. Probe 01 or None) -->
+                        <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1">
+                          <TextBlock Text="{Binding ChannelSubtitle}" FontSize="10" Foreground="#616161" VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis" />
+                        </Border>
 
-                      <!-- Vertical Analogue Column Gauge (Orbit GCS 5-Zone Bar) -->
-                      <Grid Grid.Row="2" HorizontalAlignment="Center" Margin="0,4">
-                        <Grid.ColumnDefinitions>
-                          <!-- Left: Numeric Limit Marks -->
-                          <ColumnDefinition Width="42" />
-                          <!-- Center: 5-Zone Analogue Column -->
-                          <ColumnDefinition Width="40" />
-                          <!-- Right: Tick Marks -->
-                          <ColumnDefinition Width="16" />
-                        </Grid.ColumnDefinitions>
+                        <!-- Vertical Ruler Scale (Image 1) -->
+                        <Canvas Grid.Row="2" ClipToBounds="True" Background="#FAFAFA">
+                          <!-- Vertical Scale Axis Line -->
+                          <Line X1="22" X2="22" Y1="10" Y2="250" Stroke="#000000" StrokeThickness="1.5" />
 
-                        <!-- Left Tick Labels -->
-                        <Canvas Grid.Column="0" Height="200" Width="42">
-                          <TextBlock Text="{Binding UslString}" FontSize="9" FontFamily="Consolas" Foreground="#F85149" Canvas.Top="2" Canvas.Right="4" />
-                          <TextBlock Text="{Binding Nominal, StringFormat='{}{0:F4}'}" FontSize="9" FontFamily="Consolas" Foreground="{DynamicResource BrushTextSecondary}" Canvas.Top="94" Canvas.Right="4" />
-                          <TextBlock Text="{Binding LslString}" FontSize="9" FontFamily="Consolas" Foreground="#F85149" Canvas.Bottom="2" Canvas.Right="4" />
+                          <!-- 11 Primary Ticks & Numeric Labels -->
+                          <!-- 5.00E0 (Top, Y=10) -->
+                          <Line X1="22" X2="34" Y1="10" Y2="10" Stroke="#000000" StrokeThickness="1.5" />
+                          <TextBlock Text="5.00E0" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="36" Canvas.Top="4" />
+                          <Line X1="22" X2="28" Y1="22" Y2="22" Stroke="#9E9E9E" StrokeThickness="1" />
+                          <!-- 4.00E0 (Y=34) -->
+                          <Line X1="22" X2="34" Y1="34" Y2="34" Stroke="#000000" StrokeThickness="1.5" />
+                          <TextBlock Text="4.00E0" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="36" Canvas.Top="28" />
+                          <Line X1="22" X2="28" Y1="46" Y2="46" Stroke="#9E9E9E" StrokeThickness="1" />
+                          <!-- 3.00E0 (Y=58) -->
+                          <Line X1="22" X2="34" Y1="58" Y2="58" Stroke="#000000" StrokeThickness="1.5" />
+                          <TextBlock Text="3.00E0" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="36" Canvas.Top="52" />
+                          <Line X1="22" X2="28" Y1="70" Y2="70" Stroke="#9E9E9E" StrokeThickness="1" />
+                          <!-- 2.00E0 (Y=82) -->
+                          <Line X1="22" X2="34" Y1="82" Y2="82" Stroke="#000000" StrokeThickness="1.5" />
+                          <TextBlock Text="2.00E0" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="36" Canvas.Top="76" />
+                          <Line X1="22" X2="28" Y1="94" Y2="94" Stroke="#9E9E9E" StrokeThickness="1" />
+                          <!-- 1.00E0 (Y=106) -->
+                          <Line X1="22" X2="34" Y1="106" Y2="106" Stroke="#000000" StrokeThickness="1.5" />
+                          <TextBlock Text="1.00E0" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="36" Canvas.Top="100" />
+                          <Line X1="22" X2="28" Y1="118" Y2="118" Stroke="#9E9E9E" StrokeThickness="1" />
+                          <!-- 0.00E0 (Center, Y=130) -->
+                          <Line X1="22" X2="38" Y1="130" Y2="130" Stroke="#000000" StrokeThickness="2" />
+                          <TextBlock Text="0.00E0" FontSize="8" FontFamily="Segoe UI" FontWeight="Bold" Foreground="#000000" Canvas.Left="40" Canvas.Top="124" />
+                          <Line X1="22" X2="28" Y1="142" Y2="142" Stroke="#9E9E9E" StrokeThickness="1" />
+                          <!-- -1.00E0 (Y=154) -->
+                          <Line X1="22" X2="34" Y1="154" Y2="154" Stroke="#000000" StrokeThickness="1.5" />
+                          <TextBlock Text="-1.00E0" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="36" Canvas.Top="148" />
+                          <Line X1="22" X2="28" Y1="166" Y2="166" Stroke="#9E9E9E" StrokeThickness="1" />
+                          <!-- -2.00E0 (Y=178) -->
+                          <Line X1="22" X2="34" Y1="178" Y2="178" Stroke="#000000" StrokeThickness="1.5" />
+                          <TextBlock Text="-2.00E0" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="36" Canvas.Top="172" />
+                          <Line X1="22" X2="28" Y1="190" Y2="190" Stroke="#9E9E9E" StrokeThickness="1" />
+                          <!-- -3.00E0 (Y=202) -->
+                          <Line X1="22" X2="34" Y1="202" Y2="202" Stroke="#000000" StrokeThickness="1.5" />
+                          <TextBlock Text="-3.00E0" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="36" Canvas.Top="196" />
+                          <Line X1="22" X2="28" Y1="214" Y2="214" Stroke="#9E9E9E" StrokeThickness="1" />
+                          <!-- -4.00E0 (Y=226) -->
+                          <Line X1="22" X2="34" Y1="226" Y2="226" Stroke="#000000" StrokeThickness="1.5" />
+                          <TextBlock Text="-4.00E0" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="36" Canvas.Top="220" />
+                          <Line X1="22" X2="28" Y1="238" Y2="238" Stroke="#9E9E9E" StrokeThickness="1" />
+                          <!-- -5.00E0 (Bottom, Y=250) -->
+                          <Line X1="22" X2="34" Y1="250" Y2="250" Stroke="#000000" StrokeThickness="1.5" />
+                          <TextBlock Text="-5.00E0" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="36" Canvas.Top="244" />
+
+                          <!-- Limit Markers along left of scale -->
+                          <!-- USL Red Arrow (Fail High) -->
+                          <Polygon Points="2,-4 10,0 2,4" Fill="#D32F2F" Canvas.Left="4" Canvas.Bottom="{Binding UslOffsetY}" />
+                          <Line X1="10" X2="22" Y1="0" Y2="0" Stroke="#D32F2F" StrokeThickness="2" Canvas.Left="0" Canvas.Bottom="{Binding UslOffsetY}" />
+                          <TextBlock Text="{Binding UslString}" FontSize="8" FontFamily="Segoe UI" FontWeight="Bold" Foreground="#D32F2F" Canvas.Left="24" Canvas.Bottom="{Binding UslOffsetY}" Margin="0,0,0,-5" />
+
+                          <!-- Warn High Amber Arrow -->
+                          <Polygon Points="2,-4 10,0 2,4" Fill="#F57C00" Canvas.Left="4" Canvas.Bottom="{Binding WarnHighOffsetY}" />
+                          <Line X1="10" X2="22" Y1="0" Y2="0" Stroke="#F57C00" StrokeThickness="2" Canvas.Left="0" Canvas.Bottom="{Binding WarnHighOffsetY}" />
+                          <TextBlock Text="{Binding WarnHighString}" FontSize="8" FontFamily="Segoe UI" FontWeight="Bold" Foreground="#F57C00" Canvas.Left="24" Canvas.Bottom="{Binding WarnHighOffsetY}" Margin="0,0,0,-5" />
+
+                          <!-- Warn Low Amber Arrow -->
+                          <Polygon Points="2,-4 10,0 2,4" Fill="#F57C00" Canvas.Left="4" Canvas.Bottom="{Binding WarnLowOffsetY}" />
+                          <Line X1="10" X2="22" Y1="0" Y2="0" Stroke="#F57C00" StrokeThickness="2" Canvas.Left="0" Canvas.Bottom="{Binding WarnLowOffsetY}" />
+                          <TextBlock Text="{Binding WarnLowString}" FontSize="8" FontFamily="Segoe UI" FontWeight="Bold" Foreground="#F57C00" Canvas.Left="24" Canvas.Bottom="{Binding WarnLowOffsetY}" Margin="0,0,0,-5" />
+
+                          <!-- LSL Red Arrow (Fail Low) -->
+                          <Polygon Points="2,-4 10,0 2,4" Fill="#D32F2F" Canvas.Left="4" Canvas.Bottom="{Binding LslOffsetY}" />
+                          <Line X1="10" X2="22" Y1="0" Y2="0" Stroke="#D32F2F" StrokeThickness="2" Canvas.Left="0" Canvas.Bottom="{Binding LslOffsetY}" />
+                          <TextBlock Text="{Binding LslString}" FontSize="8" FontFamily="Segoe UI" FontWeight="Bold" Foreground="#D32F2F" Canvas.Left="24" Canvas.Bottom="{Binding LslOffsetY}" Margin="0,0,0,-5" />
+
+                          <!-- Live Needle: Black Hourglass Indicator ⧖ -->
+                          <Polygon Points="8,-6 22,0 8,6" Fill="#000000" Canvas.Left="0" Canvas.Bottom="{Binding PointerOffsetY}" />
+                          <Polygon Points="36,-6 22,0 36,6" Fill="#000000" Canvas.Left="0" Canvas.Bottom="{Binding PointerOffsetY}" />
                         </Canvas>
 
-                        <!-- Center: 5-Zone Colored Column -->
-                        <Grid Grid.Column="1" Width="32" Height="200" HorizontalAlignment="Center">
-                          <!-- Zone Stack -->
-                          <Border CornerRadius="4" ClipToBounds="True" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
-                            <StackPanel Height="200">
-                              <!-- Zone 5: Fail High (Red) -->
-                              <Rectangle Height="25" Fill="#D32F2F" ToolTip="Fail High (+Out of Tol)" />
-                              <!-- Zone 4: Warning High (Amber) -->
-                              <Rectangle Height="20" Fill="#FFA000" ToolTip="Warning High" />
-                              <!-- Zone 3: In Tolerance (Green) -->
-                              <Rectangle Height="110" Fill="#2E7D32" ToolTip="In Tolerance (OK)" />
-                              <!-- Zone 2: Warning Low (Amber) -->
-                              <Rectangle Height="20" Fill="#FFA000" ToolTip="Warning Low" />
-                              <!-- Zone 1: Fail Low (Red) -->
-                              <Rectangle Height="25" Fill="#D32F2F" ToolTip="Fail Low (-Out of Tol)" />
-                            </StackPanel>
-                          </Border>
-
-                          <!-- Moving Needle / Live Pointer Indicator -->
-                          <Canvas Height="200" Width="46" Margin="-7,0">
-                            <!-- Horizontal Needle Line -->
-                            <Line X1="0" X2="46" Y1="0" Y2="0"
-                                  Stroke="#FFFFFF"
-                                  StrokeThickness="3"
-                                  Canvas.Bottom="{Binding PointerOffsetY}" />
-                            <!-- Left Pointer Arrow -->
-                            <Polygon Points="0,0 7,-4 7,4"
-                                     Fill="#FFFFFF"
-                                     Canvas.Left="0"
-                                     Canvas.Bottom="{Binding PointerOffsetY}" />
-                            <!-- Right Pointer Arrow -->
-                            <Polygon Points="46,0 39,-4 39,4"
-                                     Fill="#FFFFFF"
-                                     Canvas.Left="0"
-                                     Canvas.Bottom="{Binding PointerOffsetY}" />
-                          </Canvas>
-                        </Grid>
-
-                        <!-- Right Ticks -->
-                        <Canvas Grid.Column="2" Height="200" Width="16">
-                          <!-- USL Tick -->
-                          <Line X1="0" X2="10" Y1="25" Y2="25" Stroke="#F85149" StrokeThickness="2" />
-                          <!-- Nominal Tick -->
-                          <Line X1="0" X2="14" Y1="100" Y2="100" Stroke="{DynamicResource BrushTextPrimary}" StrokeThickness="2" />
-                          <!-- LSL Tick -->
-                          <Line X1="0" X2="10" Y1="175" Y2="175" Stroke="#F85149" StrokeThickness="2" />
-                        </Canvas>
-                      </Grid>
-
-                      <!-- Big DRO Digital Readout Box -->
-                      <Border Grid.Row="3"
-                              Background="{DynamicResource BrushSurfaceSecondary}"
-                              BorderBrush="{DynamicResource BrushBorder}"
-                              BorderThickness="1"
-                              CornerRadius="4"
-                              Padding="4,6"
-                              Margin="0,4,0,4">
-                        <StackPanel HorizontalAlignment="Center">
-                          <TextBlock Text="{Binding DisplayValueString}"
-                                     FontFamily="Consolas"
+                        <!-- Digital Readout (DRO) Box (Image 1 bottom) -->
+                        <Border Grid.Row="3" Background="#FFFFFF" BorderBrush="#BDBDBD" BorderThickness="1" Margin="2,2">
+                          <TextBlock Text="{Binding DisplayValueFormatted}"
+                                     FontFamily="Segoe UI"
                                      FontWeight="Bold"
                                      FontSize="16"
-                                     Foreground="{DynamicResource BrushTextPrimary}"
-                                     HorizontalAlignment="Center" />
-                          <TextBlock Text="{Binding DeviationString}"
-                                     FontFamily="Consolas"
-                                     FontSize="11"
-                                     Foreground="{DynamicResource BrushTextSecondary}"
+                                     Foreground="#000000"
                                      HorizontalAlignment="Center"
-                                     Margin="0,2,0,0" />
-                        </StackPanel>
-                      </Border>
-
-                      <!-- Footer: Status Badge & Quick Action Buttons -->
-                      <DockPanel Grid.Row="4" Margin="0,2,0,0">
-                        <Border Background="{DynamicResource BrushSurfaceSecondary}"
-                                BorderBrush="{DynamicResource BrushBorder}"
-                                BorderThickness="1"
-                                CornerRadius="3"
-                                Padding="8,2"
-                                DockPanel.Dock="Left">
-                          <TextBlock Text="{Binding StatusBadgeText}"
-                                     FontWeight="Bold"
-                                     FontSize="11"
-                                     Foreground="{DynamicResource BrushTextPrimary}" />
+                                     VerticalAlignment="Center" />
                         </Border>
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+
+                        <!-- 3 Stacked Buttons: Abs, Zero, Preset (Image 1) -->
+                        <StackPanel Grid.Row="4" Margin="2,0,2,2">
+                          <Button Command="{Binding AbsCommand}"
+                                  Content="Abs"
+                                  Height="24"
+                                  Background="#F8FAFC"
+                                  BorderBrush="#1976D2"
+                                  BorderThickness="1"
+                                  Foreground="#000000"
+                                  FontSize="11"
+                                  Margin="0,1"
+                                  Padding="0" />
                           <Button Command="{Binding ZeroCommand}"
                                   Content="Zero"
-                                  ToolTip="Tare Probe to Zero (0.0000 mm)"
-                                  Width="34" Height="22"
-                                  Margin="2,0"
-                                  FontSize="10"
-                                  Style="{DynamicResource IndustrialSecondaryButtonStyle}"
+                                  Height="24"
+                                  Background="#E0E0E0"
+                                  BorderBrush="#BDBDBD"
+                                  BorderThickness="1"
+                                  Foreground="#000000"
+                                  FontSize="11"
+                                  Margin="0,1"
                                   Padding="0" />
                           <Button Command="{Binding PresetCommand}"
                                   Content="Preset"
-                                  ToolTip="Master to Nominal Preset"
-                                  Width="40" Height="22"
-                                  Margin="2,0"
-                                  FontSize="10"
-                                  Style="{DynamicResource IndustrialSecondaryButtonStyle}"
+                                  Height="24"
+                                  Background="#E0E0E0"
+                                  BorderBrush="#BDBDBD"
+                                  BorderThickness="1"
+                                  Foreground="#000000"
+                                  FontSize="11"
+                                  Margin="0,1"
                                   Padding="0" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+
+            <!-- VIEW 2: BIG PURE DRO SCREEN (Exact Image 2) -->
+            <Grid Visibility="{Binding IsDroMatrixMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+              <ItemsControl ItemsSource="{Binding CharacteristicTiles}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="#E0E0E0" BorderThickness="0,0,0,1" Background="#FFFFFF" Padding="8,2">
+                      <Grid MinHeight="50">
+                        <Grid.ColumnDefinitions>
+                          <!-- 1: Dimension Name Label (Big Text) -->
+                          <ColumnDefinition Width="260" />
+                          <!-- 2: Giant Monospace DRO Box -->
+                          <ColumnDefinition Width="*" />
+                          <!-- 3: Three Push Buttons: Abs, Preset, Zero -->
+                          <ColumnDefinition Width="210" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Dimension Label (e.g. Dimension 1) -->
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding DimensionLabel}"
+                                   FontFamily="Segoe UI"
+                                   FontWeight="Normal"
+                                   FontSize="24"
+                                   Foreground="#000000"
+                                   VerticalAlignment="Center"
+                                   Margin="10,0" />
+
+                        <!-- Giant White DRO Box -->
+                        <Border Grid.Column="1"
+                                Background="#FFFFFF"
+                                BorderBrush="#BDBDBD"
+                                BorderThickness="1"
+                                Margin="6,2"
+                                Padding="10,2">
+                          <TextBlock Text="{Binding DisplayValueFormatted}"
+                                     FontFamily="Segoe UI"
+                                     FontWeight="Normal"
+                                     FontSize="28"
+                                     Foreground="#000000"
+                                     HorizontalAlignment="Right"
+                                     VerticalAlignment="Center"
+                                     Margin="0,0,20,0" />
+                        </Border>
+
+                        <!-- Abs, Preset, Zero Buttons -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="6,0">
                           <Button Command="{Binding AbsCommand}"
                                   Content="Abs"
-                                  ToolTip="Restore Absolute Calibrated Value"
-                                  Width="30" Height="22"
-                                  Margin="2,0,0,0"
-                                  FontSize="10"
-                                  Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                                  Padding="0" />
+                                  Width="58"
+                                  Height="34"
+                                  Background="#F8FAFC"
+                                  BorderBrush="#1976D2"
+                                  BorderThickness="1"
+                                  Foreground="#000000"
+                                  FontSize="12"
+                                  Margin="0,0,4,0" />
+                          <Button Command="{Binding PresetCommand}"
+                                  Content="Preset"
+                                  Width="64"
+                                  Height="34"
+                                  Background="#E0E0E0"
+                                  BorderBrush="#BDBDBD"
+                                  BorderThickness="1"
+                                  Foreground="#000000"
+                                  FontSize="12"
+                                  Margin="0,0,4,0" />
+                          <Button Command="{Binding ZeroCommand}"
+                                  Content="Zero"
+                                  Width="58"
+                                  Height="34"
+                                  Background="#E0E0E0"
+                                  BorderBrush="#BDBDBD"
+                                  BorderThickness="1"
+                                  Foreground="#000000"
+                                  FontSize="12" />
                         </StackPanel>
-                      </DockPanel>
-                    </Grid>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
 
-          <!-- MODE 2: HORIZONTAL ANALOGUE BARS (Orbit GCS Horizontal Strip Gauges) -->
-          <ScrollViewer VerticalScrollBarVisibility="Auto"
-                        Visibility="{Binding IsHorizontalBarsMode, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <ItemsControl ItemsSource="{Binding CharacteristicTiles}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Border Margin="0,0,0,6"
-                          Background="{DynamicResource BrushSurface}"
-                          BorderBrush="{DynamicResource BrushBorder}"
-                          BorderThickness="1"
-                          CornerRadius="6"
-                          Padding="12,8">
-                    <DockPanel LastChildFill="True">
-                      <!-- 1. Probe & Dimension Name -->
-                      <StackPanel DockPanel.Dock="Left" Width="200" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}"
-                                   FontWeight="Bold"
-                                   FontSize="13"
-                                   Foreground="{DynamicResource BrushTextPrimary}"
-                                   TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding ChannelName, StringFormat='{}{0} | Nom: {1:F4}'}"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource BrushTextSecondary}" />
-                      </StackPanel>
+            <!-- VIEW 3: HORIZONTAL ANALOGUE SCALES & DRO (Exact Image 3) -->
+            <Grid Visibility="{Binding IsHorizontalBarsMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+              <ItemsControl ItemsSource="{Binding CharacteristicTiles}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="#E0E0E0" BorderThickness="0,0,0,1" Background="#FFFFFF" Padding="6,2">
+                      <Grid MinHeight="52">
+                        <Grid.RowDefinitions>
+                          <!-- Row 0: Dimension Title -->
+                          <RowDefinition Height="18" />
+                          <!-- Row 1: Actions + Horizontal Ruler + DRO Box -->
+                          <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                      <!-- 2. Abs / Zero / Preset Action Buttons -->
-                      <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
-                        <Button Command="{Binding AbsCommand}" Content="Abs" MinWidth="44" Height="26" Margin="0,0,4,0" Style="{DynamicResource IndustrialSecondaryButtonStyle}" FontSize="11" Padding="4,0" />
-                        <Button Command="{Binding ZeroCommand}" Content="Zero" MinWidth="44" Height="26" Margin="0,0,4,0" Style="{DynamicResource IndustrialSecondaryButtonStyle}" FontSize="11" Padding="4,0" />
-                        <Button Command="{Binding PresetCommand}" Content="Preset" MinWidth="48" Height="26" Style="{DynamicResource IndustrialSecondaryButtonStyle}" FontSize="11" Padding="4,0" />
-                      </StackPanel>
-
-                      <!-- 3. Status Badge on Far Right -->
-                      <Border DockPanel.Dock="Right"
-                              Background="{DynamicResource BrushSurfaceSecondary}"
-                              BorderBrush="{DynamicResource BrushBorder}"
-                              BorderThickness="1"
-                              CornerRadius="4"
-                              Padding="10,4"
-                              VerticalAlignment="Center"
-                              Margin="10,0,0,0"
-                              MinWidth="60">
-                        <TextBlock Text="{Binding StatusBadgeText}"
-                                   FontWeight="Bold"
+                        <!-- Dimension Title (e.g. Dimension 1) -->
+                        <TextBlock Grid.Row="0"
+                                   Text="{Binding DimensionLabel}"
+                                   FontFamily="Segoe UI"
+                                   FontWeight="Normal"
                                    FontSize="12"
-                                   HorizontalAlignment="Center"
-                                   Foreground="{DynamicResource BrushTextPrimary}" />
-                      </Border>
+                                   Foreground="#000000"
+                                   Margin="10,0" />
 
-                      <!-- 4. Big DRO Box -->
-                      <Border DockPanel.Dock="Right"
-                              Background="{DynamicResource BrushSurfaceSecondary}"
-                              BorderBrush="{DynamicResource BrushBorder}"
-                              BorderThickness="1"
-                              CornerRadius="4"
-                              Padding="12,4"
-                              VerticalAlignment="Center"
-                              MinWidth="150">
-                        <TextBlock Text="{Binding DisplayValueString}"
-                                   FontFamily="Consolas"
-                                   FontWeight="Bold"
-                                   FontSize="16"
-                                   HorizontalAlignment="Right"
-                                   Foreground="{DynamicResource BrushTextPrimary}" />
-                      </Border>
+                        <!-- Row 1 Content -->
+                        <DockPanel Grid.Row="1" LastChildFill="True">
+                          <!-- Left: Abs, Zero, Preset Buttons -->
+                          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,14,0">
+                            <Button Command="{Binding AbsCommand}" Content="Abs" Width="46" Height="24" Background="#F8FAFC" BorderBrush="#1976D2" BorderThickness="1" Foreground="#000000" FontSize="11" Margin="0,0,4,0" />
+                            <Button Command="{Binding ZeroCommand}" Content="Zero" Width="46" Height="24" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" Foreground="#000000" FontSize="11" Margin="0,0,4,0" />
+                            <Button Command="{Binding PresetCommand}" Content="Preset" Width="50" Height="24" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" Foreground="#000000" FontSize="11" />
+                          </StackPanel>
 
-                      <!-- 5. Center Horizontal Tolerance Bar with Needle -->
-                      <Grid VerticalAlignment="Center" Margin="16,0">
-                        <Border Height="20" CornerRadius="4" ClipToBounds="True" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
-                          <Grid>
-                            <Grid.ColumnDefinitions>
-                              <ColumnDefinition Width="30*" /> <!-- Left Red -->
-                              <ColumnDefinition Width="20*" /> <!-- Left Yellow -->
-                              <ColumnDefinition Width="100*" /> <!-- Center Green -->
-                              <ColumnDefinition Width="20*" /> <!-- Right Yellow -->
-                              <ColumnDefinition Width="30*" /> <!-- Right Red -->
-                            </Grid.ColumnDefinitions>
-                            <Rectangle Grid.Column="0" Fill="#D32F2F" />
-                            <Rectangle Grid.Column="1" Fill="#FFA000" />
-                            <Rectangle Grid.Column="2" Fill="#2E7D32" />
-                            <Rectangle Grid.Column="3" Fill="#FFA000" />
-                            <Rectangle Grid.Column="4" Fill="#D32F2F" />
-                          </Grid>
-                        </Border>
-                        <!-- Live Needle -->
-                        <Canvas Height="28" Margin="-4,0">
-                          <Line X1="0" X2="0" Y1="0" Y2="28" Stroke="#FFFFFF" StrokeThickness="3" Canvas.Left="{Binding PointerOffsetX}" />
-                          <Polygon Points="0,0 -4,-5 4,-5" Fill="#FFFFFF" Canvas.Left="{Binding PointerOffsetX}" />
-                          <Polygon Points="0,28 -4,33 4,33" Fill="#FFFFFF" Canvas.Left="{Binding PointerOffsetX}" />
-                        </Canvas>
+                          <!-- Right: Rectangular DRO Box -->
+                          <Border DockPanel.Dock="Right"
+                                  Background="#FFFFFF"
+                                  BorderBrush="#BDBDBD"
+                                  BorderThickness="1"
+                                  Width="120"
+                                  Height="28"
+                                  VerticalAlignment="Center"
+                                  Margin="14,0,8,0">
+                            <TextBlock Text="{Binding DisplayValueFormatted}"
+                                       FontFamily="Segoe UI"
+                                       FontWeight="Bold"
+                                       FontSize="15"
+                                       Foreground="#000000"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+                          </Border>
+
+                          <!-- Center: Horizontal Ruler Scale (Image 3) -->
+                          <Canvas Height="32" ClipToBounds="True" Background="#FAFAFA" VerticalAlignment="Center">
+                            <!-- Horizontal Scale Axis Line -->
+                            <Line X1="10" X2="410" Y1="12" Y2="12" Stroke="#000000" StrokeThickness="1.5" />
+
+                            <!-- 11 Primary Ticks & Numeric Labels -->
+                            <Line X1="10" X2="10" Y1="5" Y2="12" Stroke="#000000" StrokeThickness="1.5" />
+                            <TextBlock Text="-5.0000" FontSize="7" Foreground="#000000" Canvas.Left="2" Canvas.Top="14" />
+                            <Line X1="50" X2="50" Y1="5" Y2="12" Stroke="#000000" StrokeThickness="1.5" />
+                            <TextBlock Text="-4.0000" FontSize="7" Foreground="#000000" Canvas.Left="42" Canvas.Top="14" />
+                            <Line X1="90" X2="90" Y1="5" Y2="12" Stroke="#000000" StrokeThickness="1.5" />
+                            <TextBlock Text="-3.0000" FontSize="7" Foreground="#000000" Canvas.Left="82" Canvas.Top="14" />
+                            <Line X1="130" X2="130" Y1="5" Y2="12" Stroke="#000000" StrokeThickness="1.5" />
+                            <TextBlock Text="-2.0000" FontSize="7" Foreground="#000000" Canvas.Left="122" Canvas.Top="14" />
+                            <Line X1="170" X2="170" Y1="5" Y2="12" Stroke="#000000" StrokeThickness="1.5" />
+                            <TextBlock Text="-1.0000" FontSize="7" Foreground="#000000" Canvas.Left="162" Canvas.Top="14" />
+                            <Line X1="210" X2="210" Y1="3" Y2="12" Stroke="#000000" StrokeThickness="2" />
+                            <TextBlock Text="0.0000" FontSize="7" FontWeight="Bold" Foreground="#000000" Canvas.Left="202" Canvas.Top="14" />
+                            <Line X1="250" X2="250" Y1="5" Y2="12" Stroke="#000000" StrokeThickness="1.5" />
+                            <TextBlock Text="1.0000" FontSize="7" Foreground="#000000" Canvas.Left="242" Canvas.Top="14" />
+                            <Line X1="290" X2="290" Y1="5" Y2="12" Stroke="#000000" StrokeThickness="1.5" />
+                            <TextBlock Text="2.0000" FontSize="7" Foreground="#000000" Canvas.Left="282" Canvas.Top="14" />
+                            <Line X1="330" X2="330" Y1="5" Y2="12" Stroke="#000000" StrokeThickness="1.5" />
+                            <TextBlock Text="3.0000" FontSize="7" Foreground="#000000" Canvas.Left="322" Canvas.Top="14" />
+                            <Line X1="370" X2="370" Y1="5" Y2="12" Stroke="#000000" StrokeThickness="1.5" />
+                            <TextBlock Text="4.0000" FontSize="7" Foreground="#000000" Canvas.Left="362" Canvas.Top="14" />
+                            <Line X1="410" X2="410" Y1="5" Y2="12" Stroke="#000000" StrokeThickness="1.5" />
+                            <TextBlock Text="5.0000" FontSize="7" Foreground="#000000" Canvas.Left="402" Canvas.Top="14" />
+
+                            <!-- Limit Markers -->
+                            <!-- Fail Low Red Arrow -->
+                            <Polygon Points="-4,12 0,4 4,12" Fill="#D32F2F" Canvas.Left="{Binding LslOffsetX}" />
+                            <TextBlock Text="{Binding LslString}" FontSize="7" FontWeight="Bold" Foreground="#D32F2F" Canvas.Left="{Binding LslOffsetX}" Canvas.Top="16" Margin="-8,0,0,0" />
+                            <!-- Warn Low Amber Arrow -->
+                            <Polygon Points="-4,12 0,4 4,12" Fill="#F57C00" Canvas.Left="{Binding WarnLowOffsetX}" />
+                            <!-- Warn High Amber Arrow -->
+                            <Polygon Points="-4,12 0,4 4,12" Fill="#F57C00" Canvas.Left="{Binding WarnHighOffsetX}" />
+                            <!-- Fail High Red Arrow -->
+                            <Polygon Points="-4,12 0,4 4,12" Fill="#D32F2F" Canvas.Left="{Binding UslOffsetX}" />
+                            <TextBlock Text="{Binding UslString}" FontSize="7" FontWeight="Bold" Foreground="#D32F2F" Canvas.Left="{Binding UslOffsetX}" Canvas.Top="16" Margin="-8,0,0,0" />
+
+                            <!-- Live Needle: Black Hourglass ⧖ on Axis Line -->
+                            <Polygon Points="-5,1 0,12 5,1" Fill="#000000" Canvas.Left="{Binding PointerOffsetX}" />
+                            <Polygon Points="-5,23 0,12 5,23" Fill="#000000" Canvas.Left="{Binding PointerOffsetX}" />
+                          </Canvas>
+                        </DockPanel>
                       </Grid>
-                    </DockPanel>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+          </Grid>
+        </Border>
 
-          <!-- MODE 3: DIGITAL READOUT (DRO) MATRIX (High-Visibility Multi-Probe Table) -->
-          <ScrollViewer VerticalScrollBarVisibility="Auto"
-                        Visibility="{Binding IsDroMatrixMode, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <ItemsControl ItemsSource="{Binding CharacteristicTiles}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <UniformGrid Columns="4" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Border Margin="4"
-                          Background="{DynamicResource BrushSurface}"
-                          BorderBrush="{DynamicResource BrushBorder}"
-                          BorderThickness="1"
-                          CornerRadius="6"
-                          Padding="12">
-                    <Grid>
-                      <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                      </Grid.RowDefinitions>
-                      <!-- Header -->
-                      <DockPanel Grid.Row="0">
-                        <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource BrushTextPrimary}" TextTrimming="CharacterEllipsis" />
-                        <Border DockPanel.Dock="Right" Background="{DynamicResource BrushSurfaceSecondary}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="3" Padding="8,2">
-                          <TextBlock Text="{Binding StatusBadgeText}" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource BrushTextPrimary}" />
-                        </Border>
-                      </DockPanel>
-                      <!-- Giant Monospace DRO -->
-                      <Border Grid.Row="1" Background="{DynamicResource BrushSurfaceSecondary}" CornerRadius="4" Padding="8,14" Margin="0,8">
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding DisplayValueString}" FontFamily="Consolas" FontWeight="Bold" FontSize="24" HorizontalAlignment="Center" Foreground="{DynamicResource BrushTextPrimary}" />
-                          <TextBlock Text="{Binding DeviationString}" FontFamily="Consolas" FontWeight="SemiBold" FontSize="13" HorizontalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,4,0,0" />
-                        </StackPanel>
-                      </Border>
-                      <!-- Specs & Channel -->
-                      <DockPanel Grid.Row="2">
-                        <TextBlock Text="{Binding ChannelName}" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}" />
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding PeakTrackingString}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource BrushTextSecondary}" />
-                      </DockPanel>
-                    </Grid>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
-
-          <!-- MODE 4: DETAILED TILES VIEW -->
-          <ScrollViewer VerticalScrollBarVisibility="Auto"
-                        Visibility="{Binding IsCardsMode, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <ItemsControl ItemsSource="{Binding CharacteristicTiles}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <WrapPanel Orientation="Horizontal" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Border Width="310"
-                          Height="190"
-                          Background="{DynamicResource BrushSurface}"
-                          BorderBrush="{DynamicResource BrushBorder}"
-                          BorderThickness="1"
-                          CornerRadius="6"
-                          Padding="14"
-                          Margin="0,0,12,12">
-                    <Grid>
-                      <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                      </Grid.RowDefinitions>
-
-                      <!-- Tile Header -->
-                      <DockPanel Grid.Row="0">
-                        <TextBlock Text="{Binding Name}"
-                                   FontWeight="Bold"
-                                   FontSize="13"
-                                   Foreground="{DynamicResource BrushTextPrimary}"
-                                   TextTrimming="CharacterEllipsis"
-                                   MaxWidth="200" />
-                        <!-- Status Badge -->
-                        <Border HorizontalAlignment="Right"
-                                Background="{DynamicResource BrushSurfaceSecondary}"
-                                BorderBrush="{DynamicResource BrushBorder}"
-                                BorderThickness="1"
-                                CornerRadius="3"
-                                Padding="8,2">
-                          <TextBlock Text="{Binding StatusBadgeText}"
-                                     FontWeight="Bold"
-                                     FontSize="11"
-                                     Foreground="{DynamicResource BrushTextPrimary}" />
-                        </Border>
-                      </DockPanel>
-
-                      <!-- Channel & Spec Range Subtitle -->
-                      <DockPanel Grid.Row="1" Margin="0,2,0,4">
-                        <TextBlock Text="{Binding ChannelName}"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource BrushTextSecondary}" />
-                        <TextBlock DockPanel.Dock="Right"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource BrushTextSecondary}">
-                          <Run Text="Nom: " /><Run Text="{Binding Nominal, StringFormat='{}{0:F4}', Mode=OneWay}" />
-                        </TextBlock>
-                      </DockPanel>
-
-                      <!-- Large Tabular Readout -->
-                      <TextBlock Grid.Row="2"
-                                 Text="{Binding DisplayValueString}"
-                                 Style="{DynamicResource TabularReadoutStyle}"
-                                 FontSize="22"
-                                 Foreground="{DynamicResource BrushTextPrimary}"
-                                 VerticalAlignment="Center"
-                                 HorizontalAlignment="Center" />
-
-                      <!-- Spec Limits Marks -->
-                      <DockPanel Grid.Row="3" Margin="0,4,0,2">
-                        <TextBlock Text="{Binding Lsl, StringFormat='LSL: {0:F4}'}"
-                                   FontFamily="Consolas"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource BrushStatusReject}" />
-                        <TextBlock DockPanel.Dock="Right"
-                                   Text="{Binding Usl, StringFormat='USL: {0:F4}'}"
-                                   FontFamily="Consolas"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource BrushStatusReject}" />
-                      </DockPanel>
-
-                      <!-- Tolerance Bargraph -->
-                      <Grid Grid.Row="4">
-                        <ProgressBar Height="8"
-                                     Minimum="0"
-                                     Maximum="100"
-                                     Value="{Binding BargraphValue}"
-                                     Foreground="{DynamicResource BrushStatusOk}"
-                                     Background="{DynamicResource BrushSurfaceSecondary}" />
-                      </Grid>
-                    </Grid>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
-        </Grid>
-
-        <!-- B. ORBIT GCS PROGRAMMABLE COMMAND BAR (Right Action Rail) -->
+        <!-- B. ORBIT GCS PROGRAMMABLE BUTTONS (Right Rail) -->
         <Border Grid.Column="1"
-                Width="138"
-                Margin="10,0,0,0"
-                Background="{DynamicResource BrushSurface}"
-                BorderBrush="{DynamicResource BrushBorder}"
-                BorderThickness="1"
-                CornerRadius="6"
-                Padding="8">
+                Background="#FFFFFF"
+                BorderBrush="#BDBDBD"
+                BorderThickness="0,1,1,1"
+                Padding="6,8">
           <DockPanel LastChildFill="False">
+            <!-- 4 Large Blue Function Buttons (Exact Orbit GCS layout) -->
             <StackPanel DockPanel.Dock="Top">
-              <!-- Trigger Sample Button -->
+              <!-- Button 1: Trigger Sample / Capture -->
               <Button Command="{Binding CaptureMeasurementCommand}"
                       IsEnabled="{Binding IsBatchActive}"
-                      Style="{DynamicResource IndustrialPrimaryButtonStyle}"
-                      MinHeight="46"
-                      FontWeight="Bold"
-                      FontSize="12"
+                      MinHeight="72"
+                      Background="#1976D2"
+                      BorderThickness="0"
+                      Foreground="#FFFFFF"
+                      FontWeight="Normal"
+                      FontSize="16"
                       Margin="0,0,0,8"
-                      Padding="4">
+                      Padding="6">
                 <TextBlock Text="Trigger&#x0a;Sample" TextAlignment="Center" />
               </Button>
 
-              <!-- Start / Stop Log Button -->
+              <!-- Button 2: Start / Stop Log -->
               <Button Command="{Binding StartBatchCommand}"
                       Visibility="{Binding IsBatchActive, Converter={StaticResource InverseBooleanConverter}}"
-                      Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                      MinHeight="36"
-                      FontWeight="SemiBold"
-                      FontSize="11"
-                      Margin="0,0,0,6">
-                <TextBlock Text="Start Log" TextAlignment="Center" />
+                      MinHeight="72"
+                      Background="#1976D2"
+                      BorderThickness="0"
+                      Foreground="#FFFFFF"
+                      FontWeight="Normal"
+                      FontSize="16"
+                      Margin="0,0,0,8"
+                      Padding="6">
+                <TextBlock Text="Start&#x0a;Log" TextAlignment="Center" />
               </Button>
               <Button Command="{Binding EndBatchCommand}"
                       Visibility="{Binding IsBatchActive, Converter={StaticResource BooleanToVisibilityConverter}}"
-                      Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                      MinHeight="36"
-                      FontWeight="SemiBold"
-                      FontSize="11"
-                      Margin="0,0,0,6">
-                <TextBlock Text="Stop Log" TextAlignment="Center" />
+                      MinHeight="72"
+                      Background="#1976D2"
+                      BorderThickness="0"
+                      Foreground="#FFFFFF"
+                      FontWeight="Normal"
+                      FontSize="16"
+                      Margin="0,0,0,8"
+                      Padding="6">
+                <TextBlock Text="Stop&#x0a;Log" TextAlignment="Center" />
               </Button>
 
-              <!-- Zero All Button -->
-              <Button Command="{Binding ZeroAllCommand}"
-                      Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                      MinHeight="34"
-                      FontSize="11"
-                      Margin="0,0,0,6"
-                      ToolTip="Tare all probes to 0.0000 mm">
-                <TextBlock Text="Zero All" TextAlignment="Center" />
+              <!-- Button 3: SPC Sample All Dimensions -->
+              <Button Command="{Binding CaptureMeasurementCommand}"
+                      IsEnabled="{Binding IsBatchActive}"
+                      MinHeight="72"
+                      Background="#1976D2"
+                      BorderThickness="0"
+                      Foreground="#FFFFFF"
+                      FontWeight="Normal"
+                      FontSize="14"
+                      Margin="0,0,0,8"
+                      Padding="6">
+                <TextBlock Text="SPC Sample&#x0a;All Dimensions" TextAlignment="Center" />
               </Button>
 
-              <!-- Abs All Button -->
-              <Button Command="{Binding AbsAllCommand}"
-                      Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                      MinHeight="34"
-                      FontSize="11"
-                      Margin="0,0,0,6"
-                      ToolTip="Restore absolute calibrated values">
-                <TextBlock Text="Abs All" TextAlignment="Center" />
-              </Button>
-
-              <!-- Preset All Button -->
-              <Button Command="{Binding PresetAllCommand}"
-                      Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                      MinHeight="34"
-                      FontSize="11"
-                      Margin="0,0,0,6"
-                      ToolTip="Master all probes to nominal preset">
-                <TextBlock Text="Preset All" TextAlignment="Center" />
-              </Button>
-
-              <!-- Clear Min/Max Button -->
-              <Button Command="{Binding ClearMinMaxAllCommand}"
-                      Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                      MinHeight="34"
-                      FontSize="11"
-                      Margin="0,0,0,6"
-                      ToolTip="Clear Min / Max / TIR tracking">
-                <TextBlock Text="Clear Peak" TextAlignment="Center" />
+              <!-- Button 4: Set Display Option -->
+              <Button Command="{Binding CycleDisplayModeCommand}"
+                      MinHeight="72"
+                      Background="#1976D2"
+                      BorderThickness="0"
+                      Foreground="#FFFFFF"
+                      FontWeight="Normal"
+                      FontSize="16"
+                      Margin="0,0,0,8"
+                      Padding="6">
+                <TextBlock Text="Set&#x0a;Display" TextAlignment="Center" />
               </Button>
             </StackPanel>
 
-            <!-- Status Indicator at Bottom -->
-            <Border DockPanel.Dock="Bottom"
-                    Background="{DynamicResource BrushSurfaceSecondary}"
-                    BorderBrush="{DynamicResource BrushBorder}"
-                    BorderThickness="1"
-                    CornerRadius="4"
-                    Padding="6,8">
-              <StackPanel>
-                <TextBlock Text="STATUS" FontWeight="Bold" FontSize="9" Foreground="{DynamicResource BrushTextSecondary}" />
-                <TextBlock Text="Mode: Online" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource BrushStatusOk}" Margin="0,2,0,0" />
-                <TextBlock Text="Sync: Latched" FontSize="10" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,2,0,0" />
-                <TextBlock Text="{Binding LatchSpreadMicroseconds, StringFormat='Spread: {0} µs'}" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,2,0,0" />
-              </StackPanel>
-            </Border>
+            <!-- Bottom Status Indicator Bars (Exact Image 1, 2, 3) -->
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
+              <!-- Measuring Bar: Solid Green -->
+              <Border Background="#2E7D32" Height="16" CornerRadius="1" Margin="0,0,0,2">
+                <TextBlock Text="Measuring" Foreground="#FFFFFF" FontSize="9" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <!-- Logging Bar: Green when logging active, Red when stopped -->
+              <Border Height="16" CornerRadius="1"
+                      Background="{Binding IsBatchActive, Converter={StaticResource InverseBooleanConverter}, FallbackValue=#D32F2F}">
+                <TextBlock Text="Logging" Foreground="#FFFFFF" FontSize="9" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </StackPanel>
           </DockPanel>
         </Border>
       </Grid>
 
-      <!-- 4. Bottom Hint Bar -->
-      <Border Grid.Row="3" Margin="0,6,0,0">
-        <TextBlock Text="Solartron Orbit GCS Multi-Probe Gauging • Press Space / Enter to latch synchronized multi-channel subgroup readings • All probes calibrated"
-                   FontSize="10"
-                   Foreground="{DynamicResource BrushTextSecondary}" />
+      <!-- 2. Orbit GCS Standard Bottom Control Bar (Image 1, 2, 3) -->
+      <Border Grid.Row="2"
+              Background="#F0F0F0"
+              BorderBrush="#BDBDBD"
+              BorderThickness="0,1,0,0"
+              Padding="6,4">
+        <DockPanel LastChildFill="False">
+          <!-- Left: Start Log / Stop Log Button -->
+          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Command="{Binding StartBatchCommand}"
+                    Visibility="{Binding IsBatchActive, Converter={StaticResource InverseBooleanConverter}}"
+                    Content="Start Log"
+                    MinWidth="76"
+                    Height="26"
+                    FontSize="11"
+                    Background="#FAFAFA"
+                    BorderBrush="#BDBDBD"
+                    BorderThickness="1"
+                    Foreground="#000000"
+                    Margin="2,0" />
+            <Button Command="{Binding EndBatchCommand}"
+                    Visibility="{Binding IsBatchActive, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    Content="Stop Log"
+                    MinWidth="76"
+                    Height="26"
+                    FontSize="11"
+                    Background="#FAFAFA"
+                    BorderBrush="#BDBDBD"
+                    BorderThickness="1"
+                    Foreground="#000000"
+                    Margin="2,0" />
+          </StackPanel>
+
+          <!-- Center: Abs All, Zero All, Preset All, Clear Peak All, Set Display, Remaster -->
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Button Command="{Binding AbsAllCommand}"
+                    Content="Abs All"
+                    MinWidth="66"
+                    Height="26"
+                    FontSize="11"
+                    Background="#FAFAFA"
+                    BorderBrush="#BDBDBD"
+                    BorderThickness="1"
+                    Foreground="#000000"
+                    Margin="3,0" />
+            <Button Command="{Binding ZeroAllCommand}"
+                    Content="Zero All"
+                    MinWidth="66"
+                    Height="26"
+                    FontSize="11"
+                    Background="#FAFAFA"
+                    BorderBrush="#BDBDBD"
+                    BorderThickness="1"
+                    Foreground="#000000"
+                    Margin="3,0" />
+            <Button Command="{Binding PresetAllCommand}"
+                    Content="Preset All"
+                    MinWidth="74"
+                    Height="26"
+                    FontSize="11"
+                    Background="#FAFAFA"
+                    BorderBrush="#BDBDBD"
+                    BorderThickness="1"
+                    Foreground="#000000"
+                    Margin="3,0" />
+            <Button Command="{Binding ClearMinMaxAllCommand}"
+                    Content="Clear Peak All"
+                    MinWidth="92"
+                    Height="26"
+                    FontSize="11"
+                    Background="#FAFAFA"
+                    BorderBrush="#BDBDBD"
+                    BorderThickness="1"
+                    Foreground="#000000"
+                    Margin="3,0" />
+            <!-- The signature 'Set Display' button from Orbit GCS! -->
+            <Button Command="{Binding CycleDisplayModeCommand}"
+                    Content="Set Display"
+                    MinWidth="84"
+                    Height="26"
+                    FontSize="11"
+                    FontWeight="Bold"
+                    Background="#FFFFFF"
+                    BorderBrush="#1976D2"
+                    BorderThickness="1.5"
+                    Foreground="#1976D2"
+                    ToolTip="Cycle between Vertical Scales, Big DRO, and Horizontal Scales"
+                    Margin="3,0" />
+            <Button Command="{Binding RemasterCommand}"
+                    Content="Remaster"
+                    MinWidth="76"
+                    Height="26"
+                    FontSize="11"
+                    Background="#FAFAFA"
+                    BorderBrush="#BDBDBD"
+                    BorderThickness="1"
+                    Foreground="#000000"
+                    Margin="3,0" />
+          </StackPanel>
+
+          <!-- Right: Exit & Menu Buttons -->
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Command="{Binding EndBatchCommand}"
+                    Content="Exit"
+                    MinWidth="52"
+                    Height="26"
+                    FontSize="11"
+                    Background="#FAFAFA"
+                    BorderBrush="#BDBDBD"
+                    BorderThickness="1"
+                    Foreground="#000000"
+                    Margin="3,0" />
+            <Button Command="{Binding CycleDisplayModeCommand}"
+                    Content="Menu"
+                    MinWidth="56"
+                    Height="26"
+                    FontSize="11"
+                    Background="#FAFAFA"
+                    BorderBrush="#BDBDBD"
+                    BorderThickness="1"
+                    Foreground="#000000"
+                    Margin="3,0" />
+          </StackPanel>
+        </DockPanel>
       </Border>
     </Grid>
   </DataTemplate>

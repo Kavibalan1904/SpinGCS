@@ -80,6 +80,31 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         IsHorizontalBarsMode = (mode == "Horizontal");
         IsDroMatrixMode = (mode == "Dro");
         IsCardsMode = (mode == "Cards");
+        StatusBannerMessage = $"Viewing mode: {(IsVerticalBarsMode ? "Vertical Analogue Scales" : IsDroMatrixMode ? "Big DRO Screen" : IsHorizontalBarsMode ? "Horizontal Analogue Scales" : "Card Tiles")}";
+    }
+
+    [RelayCommand]
+    public void CycleDisplayMode()
+    {
+        if (IsVerticalBarsMode)
+        {
+            SetDisplayMode("Dro");
+        }
+        else if (IsDroMatrixMode)
+        {
+            SetDisplayMode("Horizontal");
+        }
+        else
+        {
+            SetDisplayMode("Vertical");
+        }
+    }
+
+    [RelayCommand]
+    public void Remaster()
+    {
+        PresetAll();
+        StatusBannerMessage = "All dimensions remastered to gauge master presets.";
     }
 
     [RelayCommand]
@@ -171,12 +196,33 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         if (part == null) return;
 
         var fullPart = await _partService.GetPartWithCharacteristicsAsync(part.Id);
-        if (fullPart?.Characteristics != null)
+        var existingChars = fullPart?.Characteristics?.OrderBy(c => c.ChannelId).ToList() ?? [];
+
+        // In Orbit GCS, all 8 dimensions (1 through 8) are always displayed on screen
+        for (int i = 1; i <= 8; i++)
         {
-            foreach (var ch in fullPart.Characteristics.OrderBy(c => c.ChannelId))
+            if (i <= existingChars.Count)
             {
+                var ch = existingChars[i - 1];
                 string chName = $"Probe {ch.ChannelId:D2}";
-                CharacteristicTiles.Add(new CharacteristicTileViewModel(ch, chName));
+                CharacteristicTiles.Add(new CharacteristicTileViewModel(ch, i, $"Dimension {i}", chName));
+            }
+            else
+            {
+                // Unassigned dimension slot matching Orbit GCS default template
+                var dummyChar = new Characteristic
+                {
+                    Id = 1000 + i,
+                    PartId = part.Id,
+                    Name = $"Dimension {i}",
+                    ChannelId = i,
+                    Nominal = 0.0000m,
+                    Usl = 1.0000m,
+                    Lsl = -1.0000m,
+                    WarningPercent = 50.0,
+                    SubgroupSize = 5
+                };
+                CharacteristicTiles.Add(new CharacteristicTileViewModel(dummyChar, i, $"Dimension {i}", "None"));
             }
         }
     }
@@ -274,6 +320,9 @@ public partial class CharacteristicTileViewModel : ObservableObject
     public string Name { get; }
     public int ChannelId { get; }
     public string ChannelName { get; }
+    public int DimensionIndex { get; }
+    public string DimensionLabel { get; }
+    public string ChannelSubtitle { get; }
     public decimal Nominal { get; }
     public decimal Usl { get; }
     public decimal Lsl { get; }
@@ -289,19 +338,28 @@ public partial class CharacteristicTileViewModel : ObservableObject
     private decimal _tareOffset = 0m;
 
     [ObservableProperty]
-    private string _displayValueString = "+0.0000 mm";
+    private string _displayValueFormatted = "0.0000";
+
+    [ObservableProperty]
+    private string _displayValueString = "0.0000 mm";
 
     [ObservableProperty]
     private string _deviationString = "Δ: +0.0000";
 
     [ObservableProperty]
-    private string _nominalString = "Nom: 0.0000";
+    private string _nominalString = "0.0000";
 
     [ObservableProperty]
-    private string _uslString = "+0.0000";
+    private string _uslString = "1.00E0";
 
     [ObservableProperty]
-    private string _lslString = "-0.0000";
+    private string _warnHighString = "5.00E-1";
+
+    [ObservableProperty]
+    private string _warnLowString = "-5.00E-1";
+
+    [ObservableProperty]
+    private string _lslString = "-1.00E0";
 
     [ObservableProperty]
     private MeasurementStatus _status = MeasurementStatus.Ok;
@@ -315,11 +373,42 @@ public partial class CharacteristicTileViewModel : ObservableObject
     [ObservableProperty]
     private double _bargraphValue = 50.0;
 
+    // Scale Ruler Marker Positions
     [ObservableProperty]
-    private double _pointerOffsetY = 100.0; // 0 to 200 px for vertical gauge needle
+    private double _pointerOffsetY = 120.0; // 0 to 240 px (Vertical Scale needle)
 
     [ObservableProperty]
-    private double _pointerOffsetX = 130.0; // 0 to 260 px for horizontal gauge needle
+    private double _uslOffsetY = 168.0;
+
+    [ObservableProperty]
+    private double _warnHighOffsetY = 144.0;
+
+    [ObservableProperty]
+    private double _nominalOffsetY = 120.0;
+
+    [ObservableProperty]
+    private double _warnLowOffsetY = 96.0;
+
+    [ObservableProperty]
+    private double _lslOffsetY = 72.0;
+
+    [ObservableProperty]
+    private double _pointerOffsetX = 190.0; // 0 to 380 px (Horizontal Scale needle)
+
+    [ObservableProperty]
+    private double _uslOffsetX = 266.0;
+
+    [ObservableProperty]
+    private double _warnHighOffsetX = 228.0;
+
+    [ObservableProperty]
+    private double _nominalOffsetX = 190.0;
+
+    [ObservableProperty]
+    private double _warnLowOffsetX = 152.0;
+
+    [ObservableProperty]
+    private double _lslOffsetX = 114.0;
 
     [ObservableProperty]
     private bool _isFaulted;
@@ -336,20 +425,53 @@ public partial class CharacteristicTileViewModel : ObservableObject
     [ObservableProperty]
     private string _peakTrackingString = "Min: -- | Max: -- | TIR: --";
 
-    public CharacteristicTileViewModel(Characteristic characteristic, string? channelName = null)
+    public CharacteristicTileViewModel(
+        Characteristic characteristic,
+        int dimensionIndex = 1,
+        string? dimensionLabel = null,
+        string? channelSubtitle = null)
     {
         CharacteristicId = characteristic.Id;
         Name = characteristic.Name;
         ChannelId = characteristic.ChannelId;
-        ChannelName = channelName ?? $"Probe {characteristic.ChannelId:D2}";
+        ChannelName = $"Probe {characteristic.ChannelId:D2}";
+        DimensionIndex = dimensionIndex;
+        DimensionLabel = dimensionLabel ?? $"Dimension {dimensionIndex}";
+        ChannelSubtitle = channelSubtitle ?? ChannelName;
         Nominal = characteristic.Nominal;
         Usl = characteristic.Usl;
         Lsl = characteristic.Lsl;
         WarningPercent = characteristic.WarningPercent;
         CurrentValue = characteristic.Nominal;
-        NominalString = $"Nom: {characteristic.Nominal:F4}";
-        UslString = $"{characteristic.Usl:F4}";
-        LslString = $"{characteristic.Lsl:F4}";
+        NominalString = $"{characteristic.Nominal:F4}";
+
+        decimal span = Math.Max(Math.Abs(Usl - Nominal), Math.Abs(Nominal - Lsl)) * 2.5m;
+        if (span <= 0) span = 2.5m;
+        decimal scaleMin = Nominal - span;
+        decimal scaleMax = Nominal + span;
+        decimal range = scaleMax - scaleMin;
+
+        decimal warnUpper = Nominal + ((Usl - Nominal) * (decimal)(WarningPercent / 100.0));
+        decimal warnLower = Nominal - ((Nominal - Lsl) * (decimal)(WarningPercent / 100.0));
+
+        UslString = $"{Usl - Nominal:+0.00;-0.00;0.00}E0";
+        WarnHighString = $"{warnUpper - Nominal:+0.00;-0.00;0.00}E0";
+        WarnLowString = $"{warnLower - Nominal:+0.00;-0.00;0.00}E0";
+        LslString = $"{Lsl - Nominal:+0.00;-0.00;0.00}E0";
+
+        // Vertical Scale Y coordinates (Height = 240, 0 at bottom)
+        UslOffsetY = Math.Clamp((double)((Usl - scaleMin) / range) * 240.0, 0.0, 240.0);
+        WarnHighOffsetY = Math.Clamp((double)((warnUpper - scaleMin) / range) * 240.0, 0.0, 240.0);
+        NominalOffsetY = Math.Clamp((double)((Nominal - scaleMin) / range) * 240.0, 0.0, 240.0);
+        WarnLowOffsetY = Math.Clamp((double)((warnLower - scaleMin) / range) * 240.0, 0.0, 240.0);
+        LslOffsetY = Math.Clamp((double)((Lsl - scaleMin) / range) * 240.0, 0.0, 240.0);
+
+        // Horizontal Scale X coordinates (Width = 380, 0 at left)
+        UslOffsetX = Math.Clamp((double)((Usl - scaleMin) / range) * 380.0, 0.0, 380.0);
+        WarnHighOffsetX = Math.Clamp((double)((warnUpper - scaleMin) / range) * 380.0, 0.0, 380.0);
+        NominalOffsetX = Math.Clamp((double)((Nominal - scaleMin) / range) * 380.0, 0.0, 380.0);
+        WarnLowOffsetX = Math.Clamp((double)((warnLower - scaleMin) / range) * 380.0, 0.0, 380.0);
+        LslOffsetX = Math.Clamp((double)((Lsl - scaleMin) / range) * 380.0, 0.0, 380.0);
     }
 
     [RelayCommand]
@@ -386,6 +508,7 @@ public partial class CharacteristicTileViewModel : ObservableObject
 
         if (isFault)
         {
+            DisplayValueFormatted = "FAULT";
             DisplayValueString = "FAULT";
             DeviationString = "NO SIGNAL";
             StatusBadgeText = quality.ToString().ToUpperInvariant();
@@ -430,25 +553,22 @@ public partial class CharacteristicTileViewModel : ObservableObject
             }
         }
 
+        DisplayValueFormatted = effectiveVal.ToString("0.0000", CultureInfo.InvariantCulture);
         DisplayValueString = effectiveVal.ToString("+0.0000;-0.0000;0.0000", CultureInfo.InvariantCulture) + " mm";
         DeviationString = $"Δ: {devFromNominal:+0.0000;-0.0000;0.0000} mm";
 
-        // Needle and Bar calculations:
-        decimal tolSpan = Usl - Lsl;
-        if (tolSpan <= 0) tolSpan = 0.04m;
+        // Needle coordinates on ±2.5 span scale
+        decimal span = Math.Max(Math.Abs(Usl - Nominal), Math.Abs(Nominal - Lsl)) * 2.5m;
+        if (span <= 0) span = 2.5m;
+        decimal scaleMin = Nominal - span;
+        decimal scaleMax = Nominal + span;
+        decimal range = scaleMax - scaleMin;
 
-        // Display range extends 30% beyond USL and LSL for fail zones
-        decimal displayMin = Lsl - (tolSpan * 0.3m);
-        decimal displayMax = Usl + (tolSpan * 0.3m);
-        decimal displayRange = displayMax - displayMin;
+        double fraction = (double)((effectiveVal - scaleMin) / range);
+        fraction = Math.Clamp(fraction, 0.0, 1.0);
 
-        double normalizedFraction = (double)((effectiveVal - displayMin) / displayRange);
-        normalizedFraction = Math.Clamp(normalizedFraction, 0.0, 1.0);
-
-        BargraphValue = normalizedFraction * 100.0;
-        // Vertical bar height is 200px -> PointerOffsetY from bottom = 200 * normalizedFraction
-        PointerOffsetY = Math.Clamp(normalizedFraction * 200.0, 4.0, 196.0);
-        // Horizontal bar width is 260px -> PointerOffsetX from left = 260 * normalizedFraction
-        PointerOffsetX = Math.Clamp(normalizedFraction * 260.0, 4.0, 256.0);
+        BargraphValue = fraction * 100.0;
+        PointerOffsetY = Math.Clamp(fraction * 240.0, 4.0, 236.0);
+        PointerOffsetX = Math.Clamp(fraction * 380.0, 4.0, 376.0);
     }
 }
