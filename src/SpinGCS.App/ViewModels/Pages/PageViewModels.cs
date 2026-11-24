@@ -1,14 +1,7 @@
 namespace SpinGCS.App.ViewModels.Pages;
 
-public class ChartsViewModel : ViewModelBase
-{
-    public override string Title => "Statistical Process Control (SPC) Charts";
-}
-
-// Note: CalibrationViewModel, DevicesViewModel, PartsViewModel, and MeasureViewModel
+// Note: CalibrationViewModel, DevicesViewModel, PartsViewModel, MeasureViewModel, and ChartsViewModel
 // have been moved to their own dedicated files.
-
-// Note: CalibrationViewModel and DevicesViewModel have been moved to their own dedicated files.
 
 public class ReportsViewModel : ViewModelBase
 {

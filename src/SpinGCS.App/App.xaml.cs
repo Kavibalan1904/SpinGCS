@@ -14,6 +14,7 @@ using SpinGCS.Application.Devices;
 using SpinGCS.Application.Measurements;
 using SpinGCS.Application.Parts;
 using SpinGCS.Application.Services;
+using SpinGCS.Application.Spc;
 using SpinGCS.Infrastructure.Drivers;
 using SpinGCS.Infrastructure.Logging;
 using SpinGCS.Infrastructure.Persistence;
@@ -53,11 +54,12 @@ public partial class App : System.Windows.Application
                 services.AddScoped<IDeviceManagementService, DeviceManagementService>();
                 services.AddScoped<IPartService, PartService>();
                 services.AddScoped<IMeasurementService, MeasurementService>();
+                services.AddScoped<ISpcAnalysisService, SpcAnalysisService>();
 
                 // ViewModels
                 services.AddSingleton<ShellViewModel>();
                 services.AddTransient<MeasureViewModel>();
-                services.AddSingleton<ChartsViewModel>();
+                services.AddTransient<ChartsViewModel>();
                 services.AddTransient<PartsViewModel>();
                 services.AddTransient<CalibrationViewModel>();
                 services.AddTransient<DevicesViewModel>();

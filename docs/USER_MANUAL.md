@@ -96,3 +96,50 @@ Navigate to `Measure` (`Alt + 1`):
    - Click **CAPTURE** or press `Space` / `Enter`.
    - The acquisition engine simultaneously latches the readings across all assigned channels in the same scan cycle, calculates subgroup mean ($\bar{X}$) and range ($R$), records the timestamp spread (in microseconds), and permanently saves each measurement linked to its verified calibration ID.
    - Measurement capture is strictly prevented if any assigned probe's calibration has expired unless a supervisor override has been authorized in the audit log.
+
+---
+
+## 8. Statistical Process Control (SPC) & Process Capability
+
+The **Charts** workspace provides comprehensive Statistical Process Control analysis for all captured measurements.
+
+### 8.1 Selecting Characteristic for Analysis
+1. Navigate to the **Charts** view on the navigation rail.
+2. Choose the desired **Part Program** from the dropdown menu.
+3. Choose the specific **Characteristic** to analyze.
+4. The system automatically queries the active batch or recent measurement history (up to 200 readings) and formats subgroups according to the characteristic's configured `SubgroupSize` ($n$).
+
+### 8.2 Control Charts ($\bar{X}$-$R$ and $I$-$MR$)
+- **$\bar{X}$-$R$ Chart ($n \ge 2$)**:
+  - Subgroup means ($\bar{X}$) and subgroup ranges ($R$) are plotted against statistical control limits:
+    $$\text{UCL}_{\bar{X}} = \bar{\bar{X}} + A_2 \bar{R}, \quad \text{LCL}_{\bar{X}} = \bar{\bar{X}} - A_2 \bar{R}$$
+    $$\text{UCL}_R = D_4 \bar{R}, \quad \text{LCL}_R = D_3 \bar{R}$$
+  - Standard factors ($A_2, D_3, D_4, d_2$) are automatically applied based on subgroup size $n \in [2, 10]$.
+- **$I$-$MR$ Chart ($n = 1$)**:
+  - Individual readings and consecutive moving ranges are plotted against control limits:
+    $$\text{UCL}_I = \bar{X} + 3 \frac{\bar{MR}}{d_2} = \bar{X} + 2.66 \bar{MR}, \quad \text{LCL}_I = \bar{X} - 2.66 \bar{MR}$$
+    $$\text{UCL}_{MR} = 3.267 \bar{MR}, \quad \text{LCL}_{MR} = 0$$
+
+### 8.3 Process Capability Metrics ($C_p, C_{pk}, P_p, P_{pk}$)
+- **Potential Capability ($C_p, C_{pk}$)**: Evaluated against within-subgroup variation $\sigma_{\text{within}} = \frac{\bar{R}}{d_2}$:
+  $$C_p = \frac{\text{USL} - \text{LSL}}{6 \sigma_{\text{within}}}$$
+  $$C_{pk} = \min\left(\frac{\text{USL} - \bar{\bar{X}}}{3 \sigma_{\text{within}}}, \frac{\bar{\bar{X}} - \text{LSL}}{3 \sigma_{\text{within}}}\right)$$
+- **Overall Performance ($P_p, P_{pk}$)**: Evaluated against total sample standard deviation $s$:
+  $$P_p = \frac{\text{USL} - \text{LSL}}{6 s}$$
+  $$P_{pk} = \min\left(\frac{\text{USL} - \bar{X}}{3 s}, \frac{\bar{X} - \text{LSL}}{3 s}\right)$$
+- **Target Guidelines**:
+  - $C_{pk} \ge 1.33$: Capable industrial process.
+  - $C_{pk} < 1.00$: Incapable process producing out-of-tolerance parts; requires tool adjustment or centering.
+
+### 8.4 Western Electric & Nelson Run Rules
+The SPC engine continuously monitors all subgroup points and flags non-random behavior across 8 standardized run rules:
+1. **Rule 1**: One point beyond Zone A ($> 3\sigma$ from center line).
+2. **Rule 2**: Nine consecutive points on the same side of the center line (process shift / offset).
+3. **Rule 3**: Six consecutive points steadily increasing or decreasing (tool wear / drift).
+4. **Rule 4**: Fourteen consecutive points alternating up and down (systematic oscillation / alternation).
+5. **Rule 5**: Two out of three consecutive points in Zone A or beyond ($> 2\sigma$ on the same side).
+6. **Rule 6**: Four out of five consecutive points in Zone B or beyond ($> 1\sigma$ on the same side).
+7. **Rule 7**: Fifteen consecutive points in Zone C on either side of the center line (stratification / over-control).
+8. **Rule 8**: Eight consecutive points with none in Zone C (mixture / bi-modal distribution).
+
+Violations are highlighted in high-contrast amber/red badges and detailed in the Run Rule Diagnostics table with point index, timestamp, and rule description.

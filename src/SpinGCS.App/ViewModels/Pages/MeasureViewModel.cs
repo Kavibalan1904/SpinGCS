@@ -9,6 +9,7 @@ using SpinGCS.Application.Parts;
 using SpinGCS.Application.Services;
 using SpinGCS.Domain.Entities;
 using SpinGCS.Domain.Enums;
+using SpinGCS.Drivers.Abstractions;
 
 namespace SpinGCS.App.ViewModels.Pages;
 

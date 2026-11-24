@@ -28,6 +28,12 @@ public class PartServiceTests : IDisposable
 
         _dbContext = new SpinGcsDbContext(options);
         _dbContext.Database.EnsureCreated();
+
+        _dbContext.Users.Add(new User { Id = 1, Name = "Inspector", Role = UserRole.Operator });
+        _dbContext.Devices.Add(new Device { Id = 1, Name = "Rig", DriverId = "Simulator", ConnectionJson = "{}" });
+        _dbContext.Channels.Add(new Channel { Id = 1, DeviceId = 1, Name = "Probe 1", InputIndex = 0 });
+        _dbContext.SaveChanges();
+
         var uow = new UnitOfWork(_dbContext);
         _service = new PartService(uow, NullLogger<PartService>.Instance);
     }
@@ -144,16 +150,6 @@ public class PartServiceTests : IDisposable
     [Fact]
     public async Task SavePartAndCharacteristic_PersistsAndAudits()
     {
-        // Setup foreign key dependencies: User, Device, Channel
-        var user = new User { Id = 1, Name = "Admin", Role = UserRole.Admin };
-        var dev = new Device { Id = 1, Name = "Dev", DriverId = "Simulator", ConnectionJson = "{}" };
-        var channel = new Channel { Id = 1, DeviceId = 1, Name = "Probe 1", InputIndex = 0 };
-        var uow = new UnitOfWork(_dbContext);
-        await uow.Users.AddAsync(user);
-        await uow.Devices.AddAsync(dev);
-        await uow.Channels.AddAsync(channel);
-        await uow.SaveChangesAsync();
-
         // 1. Create and save Part
         var part = new Part
         {

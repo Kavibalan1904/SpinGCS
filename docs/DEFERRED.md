@@ -27,10 +27,13 @@ This document tracks all features, capabilities, and non-blocking enhancements i
 - Synchronized multi-channel subgroup capture with latency spread tracking and calibration ID linking
 - Expiry gating: blocks measurement if calibration is expired without supervisor override
 
-## Deferred to Phase 4 (SPC)
-- Control chart rendering via ScottPlot 5
-- Full Western Electric / Nelson run rules evaluation engine
-- Control limit freezing and supervisor recalculation audit flow
+## Completed in Phase 4 (SPC Maths & Charts)
+- Pure SPC maths library (`SpinGCS.Spc`): $\bar{X}$-$R$ ($n = 2\dots10$), $I$-$MR$ ($n=1$), Standard Deviation (Within & Overall), Histogram binning with normal distribution curve fitting
+- Exact ASTM/ISO control chart factors ($A_2, D_3, D_4, d_2$) and individuals $2.66 \bar{MR}$
+- Process capability indices: $C_p, C_{pk}, P_p, P_{pk}$ with upper/lower one-sided capability analysis
+- Full Western Electric & Nelson Run Rules (Rules 1 through 8: 3$\sigma$ exceedance, 9 on one side, 6 trending, 14 alternating, 2 of 3 in Zone A, 4 of 5 in Zone B, 15 stratification in Zone C, 8 mixture with none in Zone C)
+- Chronic measurement aggregation & subgrouping service (`ISpcAnalysisService`, `SpcAnalysisService`)
+- Interactive Charts UI with Part/Characteristic selector, Capability KPI cards ($C_p, C_{pk}, P_p, P_{pk}$), Control limit cards, and Nelson Run Rule violation log
 
 ## Deferred to Phase 5 (Reports, Users, Audit)
 - PDF report generation via QuestPDF

@@ -177,7 +177,7 @@
                     <TextBlock DockPanel.Dock="Right"
                                FontSize="{DynamicResource FontSizeCaption}"
                                Foreground="{DynamicResource BrushTextSecondary}">
-                      <Run Text="Nom: " /><Run Text="{Binding Nominal, StringFormat='F4'}" Mode="OneWay" />
+                      <Run Text="Nom: " /><Run Text="{Binding Nominal, StringFormat='{}{0:F4}', Mode=OneWay}" />
                     </TextBlock>
                   </DockPanel>
 
@@ -230,31 +230,311 @@
 
   <!-- Charts View -->
   <DataTemplate DataType="{x:Type vm:ChartsViewModel}">
-    <Border Background="{DynamicResource BrushSurface}"
-            BorderBrush="{DynamicResource BrushBorder}"
-            BorderThickness="1"
-            CornerRadius="6"
-            Padding="24"
-            Margin="16">
-      <StackPanel>
-        <TextBlock Text="STATISTICAL PROCESS CONTROL"
-                   FontWeight="Bold"
-                   FontSize="{DynamicResource FontSizeCaption}"
-                   Foreground="{DynamicResource BrushTextSecondary}" />
-        <TextBlock Text="SPC Control Charts &amp; Process Capability"
-                   FontWeight="SemiBold"
-                   FontSize="{DynamicResource FontSizeHeader}"
-                   Foreground="{DynamicResource BrushTextPrimary}"
-                   Margin="0,4,0,16" />
-        <Border Background="{DynamicResource BrushSurfaceSecondary}"
-                CornerRadius="4"
-                Padding="16">
-          <TextBlock Text="Phase 4 will render live X̄-R, I-MR, and Capability Histograms with ScottPlot 5 here."
-                     FontSize="{DynamicResource FontSizeBody}"
-                     Foreground="{DynamicResource BrushTextSecondary}" />
+    <Grid Margin="16">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="180" />
+      </Grid.RowDefinitions>
+
+      <!-- Selection & Refresh Header -->
+      <Border Grid.Row="0"
+              Background="{DynamicResource BrushSurface}"
+              BorderBrush="{DynamicResource BrushBorder}"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="16"
+              Margin="0,0,0,12">
+        <DockPanel LastChildFill="False">
+          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+            <!-- Part Selection -->
+            <StackPanel Margin="0,0,16,0">
+              <TextBlock Text="PART PROGRAM"
+                         FontWeight="Bold"
+                         FontSize="{DynamicResource FontSizeCaption}"
+                         Foreground="{DynamicResource BrushTextSecondary}" />
+              <ComboBox ItemsSource="{Binding AvailableParts}"
+                        SelectedItem="{Binding SelectedPart}"
+                        DisplayMemberPath="Name"
+                        Width="220"
+                        Height="34"
+                        Margin="0,4,0,0" />
+            </StackPanel>
+
+            <!-- Characteristic Selection -->
+            <StackPanel Margin="0,0,16,0">
+              <TextBlock Text="CHARACTERISTIC"
+                         FontWeight="Bold"
+                         FontSize="{DynamicResource FontSizeCaption}"
+                         Foreground="{DynamicResource BrushTextSecondary}" />
+              <ComboBox ItemsSource="{Binding AvailableCharacteristics}"
+                        SelectedItem="{Binding SelectedCharacteristic}"
+                        DisplayMemberPath="Name"
+                        Width="220"
+                        Height="34"
+                        Margin="0,4,0,0" />
+            </StackPanel>
+
+            <Button Command="{Binding RefreshAnalysisCommand}"
+                    VerticalAlignment="Bottom"
+                    Style="{DynamicResource IndustrialPrimaryButtonStyle}"
+                    MinHeight="34"
+                    Padding="16,4"
+                    Content="Recalculate SPC" />
+          </StackPanel>
+
+          <!-- Control Status Indicator -->
+          <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+            <TextBlock Text="PROCESS CONTROL STATUS"
+                       FontWeight="Bold"
+                       FontSize="{DynamicResource FontSizeCaption}"
+                       Foreground="{DynamicResource BrushTextSecondary}"
+                       HorizontalAlignment="Right" />
+            <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                    BorderBrush="{DynamicResource BrushBorder}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="12,4"
+                    Margin="0,4,0,0">
+              <TextBlock Text="{Binding ControlStatusText}"
+                         FontWeight="Bold"
+                         FontSize="{DynamicResource FontSizeBody}"
+                         Foreground="{DynamicResource BrushStatusOk}" />
+            </Border>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Metrics KPI Strip (Cp, Cpk, Pp, Ppk, Mean, UCL, LCL) -->
+      <Border Grid.Row="1"
+              Background="{DynamicResource BrushSurface}"
+              BorderBrush="{DynamicResource BrushBorder}"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="16,12"
+              Margin="0,0,0,12">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <StackPanel Grid.Column="0">
+            <TextBlock Text="Cp (Capability)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding Cp, StringFormat='F2'}" FontWeight="Bold" FontSize="{DynamicResource FontSizeSubtitle}" Foreground="{DynamicResource BrushTextPrimary}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="1">
+            <TextBlock Text="Cpk (Index)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding Cpk, StringFormat='F2'}" FontWeight="Bold" FontSize="{DynamicResource FontSizeSubtitle}" Foreground="{DynamicResource BrushStatusOk}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="Pp (Performance)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding Pp, StringFormat='F2'}" FontWeight="Bold" FontSize="{DynamicResource FontSizeSubtitle}" Foreground="{DynamicResource BrushTextPrimary}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="3">
+            <TextBlock Text="Ppk (Index)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding Ppk, StringFormat='F2'}" FontWeight="Bold" FontSize="{DynamicResource FontSizeSubtitle}" Foreground="{DynamicResource BrushStatusOk}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="4">
+            <TextBlock Text="Mean (X̄)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding Mean, StringFormat='F4'}" FontFamily="Consolas" FontWeight="Bold" FontSize="{DynamicResource FontSizeSubtitle}" Foreground="{DynamicResource BrushTextPrimary}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="5">
+            <TextBlock Text="UCL" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding Ucl, StringFormat='F4'}" FontFamily="Consolas" FontWeight="Bold" FontSize="{DynamicResource FontSizeSubtitle}" Foreground="{DynamicResource BrushStatusReject}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="6">
+            <TextBlock Text="LCL" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding Lcl, StringFormat='F4'}" FontFamily="Consolas" FontWeight="Bold" FontSize="{DynamicResource FontSizeSubtitle}" Foreground="{DynamicResource BrushStatusReject}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="7">
+            <TextBlock Text="Sample Count" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding SampleCount}" FontWeight="Bold" FontSize="{DynamicResource FontSizeSubtitle}" Foreground="{DynamicResource BrushTextPrimary}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Charts Area: Control Chart & Capability Histogram -->
+      <Grid Grid.Row="2" Margin="0,0,0,12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="2*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left: Control Chart Card -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource BrushSurface}"
+                BorderBrush="{DynamicResource BrushBorder}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="16"
+                Margin="0,0,12,0">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="0,0,0,8">
+              <TextBlock Text="{Binding ChartType}"
+                         FontWeight="Bold"
+                         FontSize="{DynamicResource FontSizeBody}"
+                         Foreground="{DynamicResource BrushTextPrimary}" />
+              <TextBlock DockPanel.Dock="Right"
+                         Text="Upper &amp; Lower 3-Sigma Limits with Center Line"
+                         FontSize="{DynamicResource FontSizeCaption}"
+                         Foreground="{DynamicResource BrushTextSecondary}" />
+            </DockPanel>
+
+            <!-- Chart Visual Canvas Placeholder with Gridlines & Limit annotations -->
+            <Border Grid.Row="1"
+                    Background="{DynamicResource BrushSurfaceSecondary}"
+                    CornerRadius="4"
+                    Padding="16">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="*" />
+                  <RowDefinition Height="*" />
+                  <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0">
+                  <TextBlock Text="UCL: " Foreground="{DynamicResource BrushStatusReject}" FontSize="{DynamicResource FontSizeCaption}" />
+                  <TextBlock Text="{Binding Ucl, StringFormat='F4'}" FontFamily="Consolas" Foreground="{DynamicResource BrushStatusReject}" FontSize="{DynamicResource FontSizeCaption}" />
+                  <Rectangle Height="1" Fill="{DynamicResource BrushStatusReject}" Margin="8,0,0,0" StrokeDashArray="4 2" />
+                </DockPanel>
+                <DockPanel Grid.Row="1">
+                  <TextBlock Text="CL:  " Foreground="{DynamicResource BrushStatusOk}" FontSize="{DynamicResource FontSizeCaption}" />
+                  <TextBlock Text="{Binding CenterLine, StringFormat='F4'}" FontFamily="Consolas" Foreground="{DynamicResource BrushStatusOk}" FontSize="{DynamicResource FontSizeCaption}" />
+                  <Rectangle Height="1" Fill="{DynamicResource BrushStatusOk}" Margin="8,0,0,0" />
+                </DockPanel>
+                <DockPanel Grid.Row="2">
+                  <TextBlock Text="LCL: " Foreground="{DynamicResource BrushStatusReject}" FontSize="{DynamicResource FontSizeCaption}" />
+                  <TextBlock Text="{Binding Lcl, StringFormat='F4'}" FontFamily="Consolas" Foreground="{DynamicResource BrushStatusReject}" FontSize="{DynamicResource FontSizeCaption}" />
+                  <Rectangle Height="1" Fill="{DynamicResource BrushStatusReject}" Margin="8,0,0,0" StrokeDashArray="4 2" />
+                </DockPanel>
+              </Grid>
+            </Border>
+          </Grid>
         </Border>
-      </StackPanel>
-    </Border>
+
+        <!-- Right: Capability Histogram Card -->
+        <Border Grid.Column="1"
+                Background="{DynamicResource BrushSurface}"
+                BorderBrush="{DynamicResource BrushBorder}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="16">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="0,0,0,8">
+              <TextBlock Text="Capability Histogram"
+                         FontWeight="Bold"
+                         FontSize="{DynamicResource FontSizeBody}"
+                         Foreground="{DynamicResource BrushTextPrimary}" />
+              <TextBlock DockPanel.Dock="Right"
+                         Text="Normal Curve vs Spec"
+                         FontSize="{DynamicResource FontSizeCaption}"
+                         Foreground="{DynamicResource BrushTextSecondary}" />
+            </DockPanel>
+
+            <Border Grid.Row="1"
+                    Background="{DynamicResource BrushSurfaceSecondary}"
+                    CornerRadius="4"
+                    Padding="16">
+              <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Text="Cp: " FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold">
+                  <Run Text="{Binding Cp, StringFormat='F2'}" />
+                  <Run Text=" | Cpk: " /><Run Text="{Binding Cpk, StringFormat='F2'}" FontWeight="Bold" Foreground="{DynamicResource BrushStatusOk}" />
+                </TextBlock>
+                <TextBlock Text="Pp: " FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold" Margin="0,4,0,0">
+                  <Run Text="{Binding Pp, StringFormat='F2'}" />
+                  <Run Text=" | Ppk: " /><Run Text="{Binding Ppk, StringFormat='F2'}" FontWeight="Bold" Foreground="{DynamicResource BrushStatusOk}" />
+                </TextBlock>
+                <TextBlock Text="Std Dev Within: " FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,8,0,0">
+                  <Run Text="{Binding StdDevWithin, StringFormat='F5'}" FontFamily="Consolas" />
+                </TextBlock>
+                <TextBlock Text="Std Dev Overall: " FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}">
+                  <Run Text="{Binding StdDevOverall, StringFormat='F5'}" FontFamily="Consolas" />
+                </TextBlock>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Bottom: Western Electric / Nelson Run Rules Violations Table -->
+      <Border Grid.Row="3"
+              Background="{DynamicResource BrushSurface}"
+              BorderBrush="{DynamicResource BrushBorder}"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="16">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+
+          <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <TextBlock Text="OUT-OF-CONTROL RUN RULE VIOLATIONS (Western Electric / Nelson Rules)"
+                       FontWeight="Bold"
+                       FontSize="{DynamicResource FontSizeCaption}"
+                       Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock DockPanel.Dock="Right"
+                       Text="{Binding ViolationsList.Count, StringFormat='Total Violations: {0}'}"
+                       FontWeight="Bold"
+                       FontSize="{DynamicResource FontSizeCaption}"
+                       Foreground="{DynamicResource BrushStatusReject}" />
+          </DockPanel>
+
+          <DataGrid Grid.Row="1"
+                    ItemsSource="{Binding ViolationsList}"
+                    AutoGenerateColumns="False"
+                    IsReadOnly="True"
+                    HeadersVisibility="Column"
+                    GridLinesVisibility="Horizontal"
+                    HorizontalGridLinesBrush="{DynamicResource BrushBorder}"
+                    Background="{DynamicResource BrushSurface}"
+                    RowBackground="{DynamicResource BrushSurface}"
+                    AlternatingRowBackground="{DynamicResource BrushSurfaceSecondary}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="RULE"
+                                  Binding="{Binding RuleName}"
+                                  FontWeight="Bold"
+                                  Width="180" />
+              <DataGridTextColumn Header="POINT #"
+                                  Binding="{Binding PointIndex}"
+                                  Width="80" />
+              <DataGridTextColumn Header="VALUE"
+                                  Binding="{Binding ValueText}"
+                                  FontFamily="Consolas"
+                                  Width="100" />
+              <DataGridTextColumn Header="DESCRIPTION &amp; SPC EVALUATION"
+                                  Binding="{Binding Description}"
+                                  Width="*" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </Grid>
+      </Border>
+    </Grid>
   </DataTemplate>
 
   <!-- Parts View -->
