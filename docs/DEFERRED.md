@@ -2,18 +2,21 @@
 
 This document tracks all features, capabilities, and non-blocking enhancements intentionally deferred from the current phase to later phases or Stage 2, per project quality rules.
 
-## Deferred to Phase 1 (Core & Drivers)
+## Completed in Phase 1 (Core & Drivers)
 - Concrete driver implementations (`SimulatorDriver`, `ModbusDriver`, `SerialAsciiDriver`, `InterfaceBoxDriver`)
 - Hardware Mock Interface Box emulator
 - Protocol Analyser screen implementation
 - EF Core database migrations & SQLite repository concrete implementations
 - High-frequency 8-channel 50 Hz acquisition pipeline
 
-## Deferred to Phase 2 (Calibration & Devices)
-- Multi-point linearity interpolation table parsing
-- Two-point calibration wizard view & workflow
-- Due-date enforcement dialogs and supervisor override logic
-- Daily zero / preset quick action
+## Completed in Phase 2 (Calibration & Devices)
+- Two-point calibration wizard workflow (Low/High Masters with $N$-sample noise averaging)
+- Probe nominal sensitivity deviation validation and rejection
+- Multi-point linearity interpolation table calculation
+- Expiration rules and due-date status tracking (Active, Expiring Soon, Expired)
+- Supervisor override workflow with reason prompt and audit trail record
+- Daily Quick Zero / Preset action with offset recalculation and audit logging
+- Device & Channel management service with live signal probe test before saving
 
 ## Deferred to Phase 3 (Parts & Live Measurement)
 - Batch start/stop dialogs (lot, shift, operator)

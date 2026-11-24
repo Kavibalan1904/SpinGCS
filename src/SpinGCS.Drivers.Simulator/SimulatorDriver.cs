@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using SpinGCS.Drivers.Abstractions;
 
 namespace SpinGCS.Drivers.Simulator;
@@ -37,13 +38,19 @@ public class SimulatorConfig
     public int ChannelCount { get; set; } = 8;
     public double SampleRateHz { get; set; } = 50.0;
     public int? Seed { get; set; } = 42;
-    public Dictionary<int, ChannelSimulationConfig> Channels { get; set; } = [];
+    public Dictionary<string, ChannelSimulationConfig> Channels { get; set; } = [];
 }
 
 public class SimulatorDriver : IProbeDriver
 {
     public const string DriverIdentifier = "Simulator";
     public string DriverId => DriverIdentifier;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     public DeviceStatus Status { get; private set; } = DeviceStatus.Disconnected;
     public event EventHandler<DeviceStatus>? StatusChanged;
@@ -62,7 +69,7 @@ public class SimulatorDriver : IProbeDriver
         {
             try
             {
-                var parsed = JsonSerializer.Deserialize<SimulatorConfig>(config.ConnectionJson);
+                var parsed = JsonSerializer.Deserialize<SimulatorConfig>(config.ConnectionJson, JsonOptions);
                 if (parsed != null) _config = parsed;
             }
             catch
@@ -223,7 +230,8 @@ public class SimulatorDriver : IProbeDriver
 
     private ChannelSimulationConfig GetChannelConfig(int inputIndex)
     {
-        if (!_config.Channels.TryGetValue(inputIndex, out var channelConfig))
+        string key = inputIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (!_config.Channels.TryGetValue(key, out var channelConfig))
         {
             channelConfig = new ChannelSimulationConfig
             {
@@ -232,7 +240,7 @@ public class SimulatorDriver : IProbeDriver
                 Amplitude = 0.25,
                 FrequencyHz = 0.2 + (inputIndex * 0.1)
             };
-            _config.Channels[inputIndex] = channelConfig;
+            _config.Channels[key] = channelConfig;
         }
         return channelConfig;
     }

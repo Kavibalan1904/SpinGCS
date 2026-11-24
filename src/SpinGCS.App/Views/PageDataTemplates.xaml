@@ -154,32 +154,450 @@
 
   <!-- Calibration View -->
   <DataTemplate DataType="{x:Type vm:CalibrationViewModel}">
-    <Border Background="{DynamicResource BrushSurface}"
-            BorderBrush="{DynamicResource BrushBorder}"
-            BorderThickness="1"
-            CornerRadius="6"
-            Padding="24"
-            Margin="16">
-      <StackPanel>
-        <TextBlock Text="CALIBRATION MANAGEMENT"
-                   FontWeight="Bold"
-                   FontSize="{DynamicResource FontSizeCaption}"
-                   Foreground="{DynamicResource BrushTextSecondary}" />
-        <TextBlock Text="Probe Calibration Wizard &amp; Master Blocks"
-                   FontWeight="SemiBold"
-                   FontSize="{DynamicResource FontSizeHeader}"
-                   Foreground="{DynamicResource BrushTextPrimary}"
-                   Margin="0,4,0,16" />
-        <Border Background="{DynamicResource BrushSurfaceSecondary}"
-                CornerRadius="4"
-                Padding="16">
-          <TextBlock Text="Phase 2 will provide the Two-Point Calibration Wizard (Low/High Masters), linearity table, and calibration expiration rules."
-                     FontSize="{DynamicResource FontSizeBody}"
-                     Foreground="{DynamicResource BrushTextSecondary}" />
+    <Grid Margin="16">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <!-- Header Banner & Quick Controls -->
+      <Border Grid.Row="0"
+              Background="{DynamicResource BrushSurface}"
+              BorderBrush="{DynamicResource BrushBorder}"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="16"
+              Margin="0,0,0,16">
+        <DockPanel LastChildFill="False">
+          <StackPanel DockPanel.Dock="Left">
+            <TextBlock Text="SENSOR &amp; PROBE CALIBRATION WIZARD"
+                       FontWeight="Bold"
+                       FontSize="{DynamicResource FontSizeCaption}"
+                       Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="Two-Point Masters, Linearity Tables &amp; Expiry Enforcement"
+                       FontWeight="SemiBold"
+                       FontSize="{DynamicResource FontSizeHeader}"
+                       Foreground="{DynamicResource BrushTextPrimary}"
+                       Margin="0,4,0,0" />
+          </StackPanel>
+
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Command="{Binding RefreshChannelsCommand}"
+                    Style="{DynamicResource IndustrialSecondaryButtonStyle}"
+                    MinHeight="38"
+                    Padding="14,6"
+                    Content="Refresh Channels"
+                    Margin="0,0,8,0" />
+            <Button Command="{Binding StartWizardCommand}"
+                    Style="{DynamicResource IndustrialPrimaryButtonStyle}"
+                    MinHeight="38"
+                    Padding="16,6"
+                    Content="Start Calibration Wizard" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Main Workspace: Split between Channel Status Overview and Wizard / Quick Zero -->
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="460" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Column: Channels & Expiry Overview Table -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource BrushSurface}"
+                BorderBrush="{DynamicResource BrushBorder}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="16"
+                Margin="0,0,16,0">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0"
+                       Text="PROBE CHANNELS &amp; DUE DATES"
+                       FontWeight="Bold"
+                       FontSize="{DynamicResource FontSizeSubtitle}"
+                       Foreground="{DynamicResource BrushTextPrimary}"
+                       Margin="0,0,0,12" />
+
+            <DataGrid Grid.Row="1"
+                      ItemsSource="{Binding ChannelStatuses}"
+                      SelectedItem="{Binding SelectedChannelItem}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      SelectionMode="Single"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal"
+                      HorizontalGridLinesBrush="{DynamicResource BrushBorder}"
+                      Background="{DynamicResource BrushSurface}"
+                      RowBackground="{DynamicResource BrushSurface}"
+                      AlternatingRowBackground="{DynamicResource BrushSurfaceSecondary}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="CH"
+                                    Binding="{Binding ChannelName}"
+                                    FontWeight="Bold"
+                                    Width="90" />
+                <DataGridTextColumn Header="STATUS"
+                                    Binding="{Binding StatusBadgeText}"
+                                    FontWeight="SemiBold"
+                                    Width="110" />
+                <DataGridTextColumn Header="GAIN"
+                                    Binding="{Binding GainText}"
+                                    FontFamily="Consolas"
+                                    Width="85" />
+                <DataGridTextColumn Header="EXPIRES"
+                                    Binding="{Binding ExpiresText}"
+                                    FontFamily="Consolas"
+                                    Width="*" />
+              </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Supervisor Override Panel -->
+            <Border Grid.Row="2"
+                    Background="{DynamicResource BrushSurfaceSecondary}"
+                    CornerRadius="4"
+                    Padding="12"
+                    Margin="0,12,0,0">
+              <StackPanel>
+                <TextBlock Text="SUPERVISOR EXPIRY OVERRIDE"
+                           FontWeight="Bold"
+                           FontSize="{DynamicResource FontSizeCaption}"
+                           Foreground="{DynamicResource BrushTextSecondary}" />
+                <TextBlock Text="Allows measuring with an expired probe under authorized audit trail."
+                           FontSize="{DynamicResource FontSizeCaption}"
+                           Foreground="{DynamicResource BrushTextSecondary}"
+                           Margin="0,2,0,8" />
+                <TextBox Text="{Binding SupervisorOverrideReason, UpdateSourceTrigger=PropertyChanged}"
+                         Height="32"
+                         Padding="6,4"
+                         Margin="0,0,0,8" />
+                <DockPanel LastChildFill="False">
+                  <Button Command="{Binding AuthorizeSupervisorOverrideCommand}"
+                          DockPanel.Dock="Left"
+                          Style="{DynamicResource IndustrialSecondaryButtonStyle}"
+                          MinHeight="32"
+                          Padding="12,4"
+                          Content="Authorize Override" />
+                  <TextBlock DockPanel.Dock="Right"
+                             Text="{Binding OverrideStatusMessage}"
+                             FontSize="{DynamicResource FontSizeCaption}"
+                             Foreground="{DynamicResource BrushStatusWarning}"
+                             VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis"
+                             MaxWidth="220" />
+                </DockPanel>
+              </StackPanel>
+            </Border>
+          </Grid>
         </Border>
-      </StackPanel>
-    </Border>
+
+        <!-- Right Column: Interactive Calibration Wizard & Quick Zero Tabs -->
+        <Border Grid.Column="1"
+                Background="{DynamicResource BrushSurface}"
+                BorderBrush="{DynamicResource BrushBorder}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="20">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Wizard Step Title Header -->
+            <DockPanel Grid.Row="0" Margin="0,0,0,16">
+              <TextBlock Text="{Binding WizardStepTitle}"
+                         FontWeight="Bold"
+                         FontSize="{DynamicResource FontSizeSubtitle}"
+                         Foreground="{DynamicResource BrushTextPrimary}" />
+              <TextBlock DockPanel.Dock="Right"
+                         Text="Marposs H10 Half-Bridge / LVDT Core"
+                         FontSize="{DynamicResource FontSizeCaption}"
+                         Foreground="{DynamicResource BrushTextSecondary}" />
+            </DockPanel>
+
+            <!-- Quick Zero / Preset Strip -->
+            <Border Grid.Row="1"
+                    Background="{DynamicResource BrushSurfaceSecondary}"
+                    CornerRadius="4"
+                    Padding="12"
+                    Margin="0,0,0,16">
+              <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Text="Quick Zero / Preset Target:"
+                             FontWeight="SemiBold"
+                             Foreground="{DynamicResource BrushTextPrimary}"
+                             VerticalAlignment="Center"
+                             Margin="0,0,8,0" />
+                  <TextBox Text="{Binding QuickZeroTargetValue, UpdateSourceTrigger=PropertyChanged}"
+                           Width="80"
+                           Height="32"
+                           Padding="6,4"
+                           FontFamily="Consolas"
+                           VerticalAlignment="Center"
+                           Margin="0,0,12,0" />
+                  <Button Command="{Binding PerformQuickZeroCommand}"
+                          Style="{DynamicResource IndustrialSecondaryButtonStyle}"
+                          MinHeight="32"
+                          Padding="12,4"
+                          Content="Apply Quick Zero" />
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding QuickZeroStatusMessage}"
+                           FontSize="{DynamicResource FontSizeCaption}"
+                           Foreground="{DynamicResource BrushStatusOk}"
+                           VerticalAlignment="Center" />
+              </DockPanel>
+            </Border>
+
+            <!-- Wizard Dynamic Content Area -->
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+              <StackPanel>
+                <!-- Step 1: Channel Selected Info -->
+                <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                        CornerRadius="4"
+                        Padding="16"
+                        Margin="0,0,0,16">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                      <TextBlock Text="SELECTED PROBE CHANNEL"
+                                 FontWeight="Bold"
+                                 FontSize="{DynamicResource FontSizeCaption}"
+                                 Foreground="{DynamicResource BrushTextSecondary}" />
+                      <TextBlock Text="{Binding SelectedChannelItem.ChannelName, FallbackValue='None Selected'}"
+                                 FontWeight="Bold"
+                                 FontSize="{DynamicResource FontSizeHeader}"
+                                 Foreground="{DynamicResource BrushTextPrimary}"
+                                 Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="CALIBRATION DUE DATE"
+                                 FontWeight="Bold"
+                                 FontSize="{DynamicResource FontSizeCaption}"
+                                 Foreground="{DynamicResource BrushTextSecondary}" />
+                      <TextBlock Text="{Binding SelectedChannelItem.ExpiresText, FallbackValue='N/A'}"
+                                 FontWeight="SemiBold"
+                                 FontSize="{DynamicResource FontSizeSubtitle}"
+                                 Foreground="{DynamicResource BrushTextPrimary}"
+                                 Margin="0,4,0,0" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+
+                <!-- Step 2: Low Master Section -->
+                <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                        CornerRadius="4"
+                        Padding="16"
+                        Margin="0,0,0,16">
+                  <StackPanel>
+                    <TextBlock Text="STEP 2: LOW MASTER (DATUM ZERO)"
+                               FontWeight="Bold"
+                               FontSize="{DynamicResource FontSizeBody}"
+                               Foreground="{DynamicResource BrushTextPrimary}" />
+                    <TextBlock Text="Insert Low Reference Setting Master (e.g. 0.0000 mm) into probe station and capture."
+                               FontSize="{DynamicResource FontSizeCaption}"
+                               Foreground="{DynamicResource BrushTextSecondary}"
+                               Margin="0,2,0,12" />
+
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+
+                      <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="Low Master True Value (mm):"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource BrushTextSecondary}" />
+                        <TextBox Text="{Binding LowMasterTrueValue, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="34"
+                                 Padding="8,4"
+                                 FontFamily="Consolas"
+                                 Margin="0,4,0,0" />
+                      </StackPanel>
+
+                      <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="Captured Raw (Average N):"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource BrushTextSecondary}" />
+                        <TextBlock Text="{Binding LowMasterCapturedRaw, StringFormat='F6'}"
+                                   FontFamily="Consolas"
+                                   FontWeight="Bold"
+                                   FontSize="{DynamicResource FontSizeBody}"
+                                   Foreground="{DynamicResource BrushTextPrimary}"
+                                   Margin="0,10,0,0" />
+                      </StackPanel>
+
+                      <Button Grid.Column="2"
+                              Command="{Binding CaptureLowMasterCommand}"
+                              Style="{DynamicResource IndustrialPrimaryButtonStyle}"
+                              MinHeight="34"
+                              Padding="16,4"
+                              VerticalAlignment="Bottom"
+                              Content="Capture Low Master" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- Step 3: High Master Section -->
+                <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                        CornerRadius="4"
+                        Padding="16"
+                        Margin="0,0,0,16">
+                  <StackPanel>
+                    <TextBlock Text="STEP 3: HIGH MASTER (SPAN REFERENCE)"
+                               FontWeight="Bold"
+                               FontSize="{DynamicResource FontSizeBody}"
+                               Foreground="{DynamicResource BrushTextPrimary}" />
+                    <TextBlock Text="Insert High Setting Master (e.g. +2.0000 mm) into probe station and capture."
+                               FontSize="{DynamicResource FontSizeCaption}"
+                               Foreground="{DynamicResource BrushTextSecondary}"
+                               Margin="0,2,0,12" />
+
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+
+                      <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="High Master True Value (mm):"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource BrushTextSecondary}" />
+                        <TextBox Text="{Binding HighMasterTrueValue, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="34"
+                                 Padding="8,4"
+                                 FontFamily="Consolas"
+                                 Margin="0,4,0,0" />
+                      </StackPanel>
+
+                      <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="Captured Raw (Average N):"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource BrushTextSecondary}" />
+                        <TextBlock Text="{Binding HighMasterCapturedRaw, StringFormat='F6'}"
+                                   FontFamily="Consolas"
+                                   FontWeight="Bold"
+                                   FontSize="{DynamicResource FontSizeBody}"
+                                   Foreground="{DynamicResource BrushTextPrimary}"
+                                   Margin="0,10,0,0" />
+                      </StackPanel>
+
+                      <Button Grid.Column="2"
+                              Command="{Binding CaptureHighMasterCommand}"
+                              Style="{DynamicResource IndustrialPrimaryButtonStyle}"
+                              MinHeight="34"
+                              Padding="16,4"
+                              VerticalAlignment="Bottom"
+                              Content="Capture High &amp; Compute" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- Step 4: Review Calibration & Sensitivity Validation -->
+                <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                        CornerRadius="4"
+                        Padding="16">
+                  <StackPanel>
+                    <TextBlock Text="STEP 4: COMPUTED CALIBRATION &amp; SENSITIVITY REVIEW"
+                               FontWeight="Bold"
+                               FontSize="{DynamicResource FontSizeBody}"
+                               Foreground="{DynamicResource BrushTextPrimary}" />
+
+                    <Grid Margin="0,12,0,12">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+
+                      <StackPanel Grid.Column="0">
+                        <TextBlock Text="Computed Gain (Scale):"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource BrushTextSecondary}" />
+                        <TextBlock Text="{Binding ComputedGain, StringFormat='F6'}"
+                                   FontFamily="Consolas"
+                                   FontWeight="Bold"
+                                   FontSize="{DynamicResource FontSizeSubtitle}"
+                                   Foreground="{DynamicResource BrushTextPrimary}" />
+                      </StackPanel>
+
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="Computed Offset:"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource BrushTextSecondary}" />
+                        <TextBlock Text="{Binding ComputedOffset, StringFormat='F6'}"
+                                   FontFamily="Consolas"
+                                   FontWeight="Bold"
+                                   FontSize="{DynamicResource FontSizeSubtitle}"
+                                   Foreground="{DynamicResource BrushTextPrimary}" />
+                      </StackPanel>
+
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Text="Sensitivity Deviation:"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource BrushTextSecondary}" />
+                        <TextBlock Text="{Binding SensitivityDeviationPercent, StringFormat='{}{0:F2}%'}"
+                                   FontFamily="Consolas"
+                                   FontWeight="Bold"
+                                   FontSize="{DynamicResource FontSizeSubtitle}"
+                                   Foreground="{DynamicResource BrushStatusOk}" />
+                      </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="{Binding ValidationMessage}"
+                               FontWeight="SemiBold"
+                               FontSize="{DynamicResource FontSizeBody}"
+                               Foreground="{DynamicResource BrushTextPrimary}"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,12" />
+
+                    <DockPanel LastChildFill="False">
+                      <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Validity Period (Days):"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource BrushTextSecondary}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0" />
+                        <TextBox Text="{Binding ValidityDays, UpdateSourceTrigger=PropertyChanged}"
+                                 Width="60"
+                                 Height="32"
+                                 Padding="6,4"
+                                 FontFamily="Consolas" />
+                      </StackPanel>
+
+                      <Button DockPanel.Dock="Right"
+                              Command="{Binding AcceptCalibrationCommand}"
+                              IsEnabled="{Binding IsSensitivityWithinTolerance}"
+                              Style="{DynamicResource IndustrialPrimaryButtonStyle}"
+                              MinHeight="38"
+                              Padding="20,6"
+                              Content="Accept &amp; Save Calibration" />
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
   </DataTemplate>
+
 
   <!-- Devices & Protocol Analyser View -->
   <DataTemplate DataType="{x:Type vm:DevicesViewModel}">

@@ -5,7 +5,7 @@ using System.Text;
 
 namespace SpinGCS.Drivers.InterfaceBox;
 
-public class MockInterfaceBox : IAsyncDisposable
+public class MockInterfaceBox : IAsyncDisposable, IDisposable
 {
     private readonly InterfaceBoxProfile _profile;
     private TcpListener? _listener;
@@ -124,6 +124,12 @@ public class MockInterfaceBox : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await StopAsync();
+        GC.SuppressFinalize(this);
+    }
+
+    public void Dispose()
+    {
+        StopAsync().GetAwaiter().GetResult();
         GC.SuppressFinalize(this);
     }
 }

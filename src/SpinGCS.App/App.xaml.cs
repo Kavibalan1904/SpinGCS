@@ -1,12 +1,21 @@
+using System.IO;
 using System.Windows;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
 using SpinGCS.App.ViewModels;
 using SpinGCS.App.ViewModels.Pages;
 using SpinGCS.App.Views;
+using SpinGCS.Application.Acquisition;
+using SpinGCS.Application.Calibrations;
+using SpinGCS.Application.Common.Interfaces;
+using SpinGCS.Application.Devices;
 using SpinGCS.Application.Services;
+using SpinGCS.Infrastructure.Drivers;
 using SpinGCS.Infrastructure.Logging;
+using SpinGCS.Infrastructure.Persistence;
+using SpinGCS.Infrastructure.Repositories;
 
 namespace SpinGCS.App;
 
@@ -21,20 +30,33 @@ public partial class App : System.Windows.Application
         Log.Logger = SerilogConfiguration.CreateLogger(AppDomain.CurrentDomain.BaseDirectory);
         Log.Information("Starting Spin GCS Application...");
 
+        string dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "spingcs.db");
+
         _host = Host.CreateDefaultBuilder()
             .UseSerilog()
             .ConfigureServices((_, services) =>
             {
+                // Persistence
+                services.AddDbContext<SpinGcsDbContext>(options =>
+                    options.UseSqlite($"Data Source={dbPath}"));
+                services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+                // Driver Factory & Acquisition
+                services.AddSingleton<IProbeDriverFactory, ProbeDriverFactory>();
+                services.AddSingleton<IAcquisitionEngine, AcquisitionEngine>();
+
                 // Core Application Services
                 services.AddSingleton<IAppSessionService, AppSessionService>();
+                services.AddScoped<ICalibrationService, CalibrationService>();
+                services.AddScoped<IDeviceManagementService, DeviceManagementService>();
 
                 // ViewModels
                 services.AddSingleton<ShellViewModel>();
                 services.AddSingleton<MeasureViewModel>();
                 services.AddSingleton<ChartsViewModel>();
                 services.AddSingleton<PartsViewModel>();
-                services.AddSingleton<CalibrationViewModel>();
-                services.AddSingleton<DevicesViewModel>();
+                services.AddTransient<CalibrationViewModel>();
+                services.AddTransient<DevicesViewModel>();
                 services.AddSingleton<ReportsViewModel>();
                 services.AddSingleton<AuditViewModel>();
                 services.AddSingleton<SettingsViewModel>();
@@ -45,6 +67,13 @@ public partial class App : System.Windows.Application
             .Build();
 
         await _host.StartAsync();
+
+        // Ensure database is initialized with default admin and simulator device
+        using (var scope = _host.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SpinGcsDbContext>();
+            await DatabaseInitializer.InitializeAsync(db);
+        }
 
         var mainWindow = _host.Services.GetRequiredService<MainWindow>();
         mainWindow.Show();

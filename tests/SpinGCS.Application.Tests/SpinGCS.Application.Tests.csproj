@@ -7,10 +7,12 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\SpinGCS.Domain\SpinGCS.Domain.csproj" />
     <ProjectReference Include="..\..\src\SpinGCS.Application\SpinGCS.Application.csproj" />
+    <ProjectReference Include="..\..\src\SpinGCS.Infrastructure\SpinGCS.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\SpinGCS.Spc\SpinGCS.Spc.csproj" />
     <ProjectReference Include="..\..\src\SpinGCS.Drivers.Abstractions\SpinGCS.Drivers.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.11" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />

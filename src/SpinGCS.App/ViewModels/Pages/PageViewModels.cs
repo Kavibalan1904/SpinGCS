@@ -15,10 +15,7 @@ public class PartsViewModel : ViewModelBase
     public override string Title => "Part Programs & Characteristics";
 }
 
-public class CalibrationViewModel : ViewModelBase
-{
-    public override string Title => "Sensor & Channel Calibration";
-}
+// Note: CalibrationViewModel and DevicesViewModel have been moved to their own dedicated files.
 
 public class ReportsViewModel : ViewModelBase
 {

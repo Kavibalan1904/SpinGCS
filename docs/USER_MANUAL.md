@@ -24,3 +24,43 @@ The application interface is organized into a quiet, high-contrast left navigati
 * `Alt + 7`: Navigate to Audit
 * `Alt + 8`: Navigate to Settings
 * `Space / Enter`: Capture measurement trigger in Measure view
+
+
+## 4. Calibration Management & Wizard (Phase 2)
+Spin GCS features a guided calibration wizard and strict due-date enforcement to ensure dimensional measurement integrity:
+
+### 4.1 Two-Point Master Calibration Wizard
+1. **Select Channel**: Navigate to `Calibration` (or press `Alt + 4`) and select the probe channel to calibrate.
+2. **Low Master Capture**:
+   - Insert the Low Setting Master standard (e.g., `0.0000 mm` datum ring or block) into the fixture.
+   - Enter the known certified true master value.
+   - Click **Capture Low Master**. The system captures an average of $N$ consecutive raw samples (default 20 samples) to eliminate high-frequency noise.
+3. **High Master Capture**:
+   - Insert the High Setting Master standard (e.g., `+2.0000 mm` or full-span master block).
+   - Enter the certified master dimension.
+   - Click **Capture High & Compute**.
+4. **Validation & Review**:
+   - The wizard computes:
+     $$\text{Gain} = \frac{t_{\text{high}} - t_{\text{low}}}{r_{\text{high}} - r_{\text{low}}}$$
+     $$\text{Offset} = r_{\text{low}} - \frac{t_{\text{low}}}{\text{Gain}}$$
+   - **Nominal Sensitivity Check**: The calculated Gain is verified against the probe's nominal sensitivity. If deviation exceeds the configured limit (e.g., $\pm 10\%$), calibration is rejected with a clear explanation.
+   - Set the validity period (default 90 days) and click **Accept & Save Calibration**.
+
+### 4.2 Quick Zero / Preset
+For daily setup without full two-point span calibration:
+- Place the probe on the setting master.
+- Enter the reference dimension (e.g. `0.0000 mm`) in the **Quick Zero / Preset Target** box.
+- Click **Apply Quick Zero**.
+- The system adjusts the offset:
+  $$\text{Offset}_{\text{new}} = r_{\text{current}} - \frac{t_{\text{target}}}{\text{Gain}}$$
+- Every Quick Zero event is permanently logged with user ID and timestamp to the tamper-evident audit trail.
+
+### 4.3 Due-Date Enforcement & Supervisor Override
+- Probes with active calibrations display green status badges.
+- Probes within 7 days of expiration display warning badges (**EXPIRING SOON**).
+- Probes whose calibration has expired display red badges (**EXPIRED**). Measurements are blocked by default.
+- If an urgent production run must continue before recalibration, a user with **Supervisor** or **Admin** role can authorize an override by providing a mandatory engineering reason. The override is stamped into the audit log.
+
+## 5. Hardware Device & Channel Setup
+- **Live Signal Test**: Verify probe signal wiring and raw readings directly in the UI before saving channel parameters.
+- **Protocol Analyser**: Inspect live ASCII and hexadecimal traffic from interface boxes and verify JSON profiles with live parsing tests.

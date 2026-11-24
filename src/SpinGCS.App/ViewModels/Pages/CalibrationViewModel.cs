@@ -1,0 +1,329 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SpinGCS.Application.Acquisition;
+using SpinGCS.Application.Calibrations;
+using SpinGCS.Application.Services;
+using SpinGCS.Domain.Entities;
+using DomainCalibration = SpinGCS.Domain.Entities.Calibration;
+
+namespace SpinGCS.App.ViewModels.Pages;
+
+public partial class CalibrationViewModel : ViewModelBase
+{
+    private readonly ICalibrationService _calibrationService;
+    private readonly IAcquisitionEngine _acquisitionEngine;
+    private readonly IAppSessionService _sessionService;
+
+    public override string Title => "Sensor & Channel Calibration Wizard";
+
+    // Channels list
+    public ObservableCollection<ChannelCalibrationStatusItem> ChannelStatuses { get; } = [];
+
+    [ObservableProperty]
+    private ChannelCalibrationStatusItem? _selectedChannelItem;
+
+    // Wizard State
+    [ObservableProperty]
+    private int _wizardStep = 1; // 1: Select Channel, 2: Low Master, 3: High Master, 4: Review & Accept
+
+    [ObservableProperty]
+    private string _wizardStepTitle = "Step 1 of 4: Select Channel";
+
+    // Step 2: Low Master Capture
+    [ObservableProperty]
+    private double _lowMasterTrueValue = 0.0;
+
+    [ObservableProperty]
+    private double _lowMasterCapturedRaw = 0.0;
+
+    [ObservableProperty]
+    private bool _hasLowMasterCaptured;
+
+    [ObservableProperty]
+    private int _sampleAverageCount = 20;
+
+    // Step 3: High Master Capture
+    [ObservableProperty]
+    private double _highMasterTrueValue = 2.0;
+
+    [ObservableProperty]
+    private double _highMasterCapturedRaw = 2.0;
+
+    [ObservableProperty]
+    private bool _hasHighMasterCaptured;
+
+    // Step 4: Computed Results & Review
+    [ObservableProperty]
+    private double _computedGain = 1.0;
+
+    [ObservableProperty]
+    private double _computedOffset = 0.0;
+
+    [ObservableProperty]
+    private double _sensitivityDeviationPercent = 0.0;
+
+    [ObservableProperty]
+    private bool _isSensitivityWithinTolerance = true;
+
+    [ObservableProperty]
+    private string _validationMessage = string.Empty;
+
+    [ObservableProperty]
+    private int _validityDays = 90;
+
+    // Quick Zero / Preset
+    [ObservableProperty]
+    private double _quickZeroTargetValue = 0.0;
+
+    [ObservableProperty]
+    private string _quickZeroStatusMessage = string.Empty;
+
+    // Supervisor Override
+    [ObservableProperty]
+    private string _supervisorOverrideReason = string.Empty;
+
+    [ObservableProperty]
+    private string _overrideStatusMessage = string.Empty;
+
+    public CalibrationViewModel(
+        ICalibrationService calibrationService,
+        IAcquisitionEngine acquisitionEngine,
+        IAppSessionService sessionService)
+    {
+        _calibrationService = calibrationService;
+        _acquisitionEngine = acquisitionEngine;
+        _sessionService = sessionService;
+
+        _ = RefreshChannelsAsync();
+    }
+
+    [RelayCommand]
+    public async Task RefreshChannelsAsync()
+    {
+        try
+        {
+            var statuses = await _calibrationService.GetAllChannelStatusesAsync();
+            ChannelStatuses.Clear();
+            foreach (var s in statuses)
+            {
+                ChannelStatuses.Add(new ChannelCalibrationStatusItem(s));
+            }
+
+            if (SelectedChannelItem == null && ChannelStatuses.Count > 0)
+            {
+                SelectedChannelItem = ChannelStatuses[0];
+            }
+        }
+        catch (Exception ex)
+        {
+            ValidationMessage = $"Failed to load channel statuses: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    public void GoToStep(int step)
+    {
+        if (step < 1) step = 1;
+        if (step > 4) step = 4;
+        WizardStep = step;
+
+        WizardStepTitle = step switch
+        {
+            1 => "Step 1 of 4: Select Probe Channel",
+            2 => $"Step 2 of 4: Low Master Capture (Channel {SelectedChannelItem?.ChannelName ?? "N/A"})",
+            3 => $"Step 3 of 4: High Master Capture (Channel {SelectedChannelItem?.ChannelName ?? "N/A"})",
+            4 => "Step 4 of 4: Review Calibration & Sensitivity Validation",
+            _ => "Calibration Wizard"
+        };
+    }
+
+    [RelayCommand]
+    public void StartWizard()
+    {
+        if (SelectedChannelItem == null) return;
+        HasLowMasterCaptured = false;
+        HasHighMasterCaptured = false;
+        LowMasterCapturedRaw = 0.0;
+        HighMasterCapturedRaw = 0.0;
+        ValidationMessage = string.Empty;
+        GoToStep(2);
+    }
+
+    [RelayCommand]
+    public async Task CaptureLowMasterAsync()
+    {
+        if (SelectedChannelItem == null) return;
+
+        double sum = 0.0;
+        int count = Math.Max(1, SampleAverageCount);
+
+        for (int i = 0; i < count; i++)
+        {
+            var reading = _acquisitionEngine.GetLatestReading(SelectedChannelItem.ChannelId);
+            sum += reading.RawValue;
+            await Task.Delay(15);
+        }
+
+        LowMasterCapturedRaw = sum / count;
+        HasLowMasterCaptured = true;
+    }
+
+    [RelayCommand]
+    public async Task CaptureHighMasterAsync()
+    {
+        if (SelectedChannelItem == null) return;
+
+        double sum = 0.0;
+        int count = Math.Max(1, SampleAverageCount);
+
+        for (int i = 0; i < count; i++)
+        {
+            var reading = _acquisitionEngine.GetLatestReading(SelectedChannelItem.ChannelId);
+            sum += reading.RawValue;
+            await Task.Delay(15);
+        }
+
+        HighMasterCapturedRaw = sum / count;
+        HasHighMasterCaptured = true;
+
+        // Perform calculation for Step 4
+        var result = _calibrationService.ComputeTwoPoint(
+            LowMasterCapturedRaw, LowMasterTrueValue,
+            HighMasterCapturedRaw, HighMasterTrueValue,
+            nominalSensitivity: 1.0,
+            maxDeviationPercent: 10.0);
+
+        ComputedGain = result.Gain;
+        ComputedOffset = result.Offset;
+        SensitivityDeviationPercent = result.SensitivityDeviationPercent;
+        IsSensitivityWithinTolerance = result.Success;
+        ValidationMessage = result.Success
+            ? $"Calibration Validated: Gain={result.Gain:F6}, Offset={result.Offset:F6}, Sensitivity Deviation={result.SensitivityDeviationPercent:F2}% (Within ±10%)."
+            : $"Validation Rejected: {result.ErrorMessage}";
+
+        GoToStep(4);
+    }
+
+    [RelayCommand]
+    public async Task AcceptCalibrationAsync()
+    {
+        if (SelectedChannelItem == null || !IsSensitivityWithinTolerance) return;
+
+        int userId = _sessionService.CurrentUser?.Id ?? 1;
+        var points = new List<CalibrationPoint>
+        {
+            new() { RawValue = LowMasterCapturedRaw, TrueValue = LowMasterTrueValue },
+            new() { RawValue = HighMasterCapturedRaw, TrueValue = HighMasterTrueValue }
+        };
+
+        var expiresUtc = DateTime.UtcNow.AddDays(ValidityDays);
+
+        await _calibrationService.SaveCalibrationAsync(
+            SelectedChannelItem.ChannelId,
+            userId,
+            points,
+            ComputedGain,
+            ComputedOffset,
+            linearityTableJson: null,
+            expiresUtc: expiresUtc);
+
+        ValidationMessage = $"Calibration saved successfully! Channel {SelectedChannelItem.ChannelName} calibrated until {expiresUtc:yyyy-MM-dd}.";
+        await RefreshChannelsAsync();
+        GoToStep(1);
+    }
+
+    [RelayCommand]
+    public async Task PerformQuickZeroAsync()
+    {
+        if (SelectedChannelItem == null) return;
+
+        int userId = _sessionService.CurrentUser?.Id ?? 1;
+        var reading = _acquisitionEngine.GetLatestReading(SelectedChannelItem.ChannelId);
+
+        await _calibrationService.QuickZeroAsync(
+            SelectedChannelItem.ChannelId,
+            userId,
+            reading.RawValue,
+            QuickZeroTargetValue);
+
+        QuickZeroStatusMessage = $"Quick Zero preset applied at {DateTime.UtcNow:HH:mm:ss} UTC (Target: {QuickZeroTargetValue:F4}).";
+        await RefreshChannelsAsync();
+    }
+
+    [RelayCommand]
+    public async Task AuthorizeSupervisorOverrideAsync()
+    {
+        if (SelectedChannelItem == null) return;
+        int supervisorId = _sessionService.CurrentUser?.Id ?? 1;
+
+        if (string.IsNullOrWhiteSpace(SupervisorOverrideReason))
+        {
+            OverrideStatusMessage = "Please provide an engineering reason for the supervisor override.";
+            return;
+        }
+
+        bool success = await _calibrationService.AuthorizeSupervisorOverrideAsync(
+            SelectedChannelItem.ChannelId,
+            supervisorId,
+            SupervisorOverrideReason);
+
+        if (success)
+        {
+            OverrideStatusMessage = "Supervisor override authorized and recorded in tamper-evident audit trail.";
+            SupervisorOverrideReason = string.Empty;
+            await RefreshChannelsAsync();
+        }
+        else
+        {
+            OverrideStatusMessage = "Override rejected: current user does not have Supervisor or Admin role.";
+        }
+    }
+}
+
+public class ChannelCalibrationStatusItem
+{
+    public int ChannelId { get; }
+    public string ChannelName { get; }
+    public int DeviceId { get; }
+    public bool HasCalibration { get; }
+    public string CalibratedAtText { get; }
+    public string ExpiresText { get; }
+    public string GainText { get; }
+    public string OffsetText { get; }
+    public bool IsExpired { get; }
+    public bool IsExpiringSoon { get; }
+    public string StatusBadgeText { get; }
+    public string StatusBadgeColorKey { get; }
+
+    public ChannelCalibrationStatusItem(ChannelCalibrationStatus status)
+    {
+        ChannelId = status.ChannelId;
+        ChannelName = status.ChannelName;
+        DeviceId = status.DeviceId;
+        HasCalibration = status.HasCalibration;
+        CalibratedAtText = status.CalibratedAtUtc.HasValue ? status.CalibratedAtUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "Never";
+        ExpiresText = status.ExpiresUtc.HasValue ? status.ExpiresUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "N/A";
+        GainText = status.Gain.ToString("F6", CultureInfo.InvariantCulture);
+        OffsetText = status.Offset.ToString("F6", CultureInfo.InvariantCulture);
+        IsExpired = status.IsExpired;
+        IsExpiringSoon = status.IsExpiringSoon;
+
+        if (status.IsExpired)
+        {
+            StatusBadgeText = "EXPIRED";
+            StatusBadgeColorKey = "BrushStatusReject";
+        }
+        else if (status.IsExpiringSoon)
+        {
+            StatusBadgeText = "EXPIRING SOON";
+            StatusBadgeColorKey = "BrushStatusWarning";
+        }
+        else
+        {
+            StatusBadgeText = "ACTIVE";
+            StatusBadgeColorKey = "BrushStatusOk";
+        }
+    }
+}
