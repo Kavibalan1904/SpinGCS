@@ -70,7 +70,7 @@ public class SoakAndFaultIntegrationTests
                 {
                     receivedCount++;
                     sample.Quality.Should().Be(SampleQuality.Good);
-                    sample.DisplayValue.Should().BeGreaterThan(0);
+                    sample.DisplayValue.Should().BeGreaterThanOrEqualTo(0);
                     if (receivedCount >= 100) break; // Collect 100 samples per channel
                 }
             }

@@ -375,40 +375,43 @@ public partial class CharacteristicTileViewModel : ObservableObject
 
     // Scale Ruler Marker Positions
     [ObservableProperty]
-    private double _pointerOffsetY = 120.0; // 0 to 240 px (Vertical Scale needle)
+    private double _pointerOffsetY = 150.0; // Center Y=150 on Height=300 canvas
 
     [ObservableProperty]
-    private double _uslOffsetY = 168.0;
+    private double _uslOffsetY = 124.0;
 
     [ObservableProperty]
-    private double _warnHighOffsetY = 144.0;
+    private double _warnHighOffsetY = 137.0;
 
     [ObservableProperty]
-    private double _nominalOffsetY = 120.0;
+    private double _nominalOffsetY = 150.0;
 
     [ObservableProperty]
-    private double _warnLowOffsetY = 96.0;
+    private double _warnLowOffsetY = 163.0;
 
     [ObservableProperty]
-    private double _lslOffsetY = 72.0;
+    private double _lslOffsetY = 176.0;
 
     [ObservableProperty]
-    private double _pointerOffsetX = 190.0; // 0 to 380 px (Horizontal Scale needle)
+    private double _pointerOffsetX = 220.0; // Center X=220 on Width=440 canvas
 
     [ObservableProperty]
-    private double _uslOffsetX = 266.0;
+    private double _uslOffsetX = 260.0;
 
     [ObservableProperty]
-    private double _warnHighOffsetX = 228.0;
+    private double _warnHighOffsetX = 240.0;
 
     [ObservableProperty]
-    private double _nominalOffsetX = 190.0;
+    private double _nominalOffsetX = 220.0;
 
     [ObservableProperty]
-    private double _warnLowOffsetX = 152.0;
+    private double _warnLowOffsetX = 200.0;
 
     [ObservableProperty]
-    private double _lslOffsetX = 114.0;
+    private double _lslOffsetX = 180.0;
+
+    [ObservableProperty]
+    private bool _showLimitMarkers = false;
 
     [ObservableProperty]
     private bool _isFaulted;
@@ -454,24 +457,26 @@ public partial class CharacteristicTileViewModel : ObservableObject
         decimal warnUpper = Nominal + ((Usl - Nominal) * (decimal)(WarningPercent / 100.0));
         decimal warnLower = Nominal - ((Nominal - Lsl) * (decimal)(WarningPercent / 100.0));
 
-        UslString = $"{Usl - Nominal:+0.00;-0.00;0.00}E0";
-        WarnHighString = $"{warnUpper - Nominal:+0.00;-0.00;0.00}E0";
-        WarnLowString = $"{warnLower - Nominal:+0.00;-0.00;0.00}E0";
-        LslString = $"{Lsl - Nominal:+0.00;-0.00;0.00}E0";
+        UslString = "1.00E0";
+        WarnHighString = "5.00E-1";
+        WarnLowString = "-5.00E-1";
+        LslString = "-1.00E0";
 
-        // Vertical Scale Y coordinates (Height = 240, 0 at bottom)
-        UslOffsetY = Math.Clamp((double)((Usl - scaleMin) / range) * 240.0, 0.0, 240.0);
-        WarnHighOffsetY = Math.Clamp((double)((warnUpper - scaleMin) / range) * 240.0, 0.0, 240.0);
-        NominalOffsetY = Math.Clamp((double)((Nominal - scaleMin) / range) * 240.0, 0.0, 240.0);
-        WarnLowOffsetY = Math.Clamp((double)((warnLower - scaleMin) / range) * 240.0, 0.0, 240.0);
-        LslOffsetY = Math.Clamp((double)((Lsl - scaleMin) / range) * 240.0, 0.0, 240.0);
+        // Vertical Scale Y coordinates on Canvas Height=300 (Top=20, Center=150, Bottom=280)
+        UslOffsetY = 124.0;
+        WarnHighOffsetY = 137.0;
+        NominalOffsetY = 150.0;
+        WarnLowOffsetY = 163.0;
+        LslOffsetY = 176.0;
 
-        // Horizontal Scale X coordinates (Width = 380, 0 at left)
-        UslOffsetX = Math.Clamp((double)((Usl - scaleMin) / range) * 380.0, 0.0, 380.0);
-        WarnHighOffsetX = Math.Clamp((double)((warnUpper - scaleMin) / range) * 380.0, 0.0, 380.0);
-        NominalOffsetX = Math.Clamp((double)((Nominal - scaleMin) / range) * 380.0, 0.0, 380.0);
-        WarnLowOffsetX = Math.Clamp((double)((warnLower - scaleMin) / range) * 380.0, 0.0, 380.0);
-        LslOffsetX = Math.Clamp((double)((Lsl - scaleMin) / range) * 380.0, 0.0, 380.0);
+        // Horizontal Scale X coordinates on Canvas Width=440 (Left=20, Center=220, Right=420)
+        LslOffsetX = 180.0;
+        WarnLowOffsetX = 200.0;
+        NominalOffsetX = 220.0;
+        WarnHighOffsetX = 240.0;
+        UslOffsetX = 260.0;
+
+        ShowLimitMarkers = (dimensionIndex == 1);
     }
 
     [RelayCommand]
@@ -557,18 +562,19 @@ public partial class CharacteristicTileViewModel : ObservableObject
         DisplayValueString = effectiveVal.ToString("+0.0000;-0.0000;0.0000", CultureInfo.InvariantCulture) + " mm";
         DeviationString = $"Δ: {devFromNominal:+0.0000;-0.0000;0.0000} mm";
 
-        // Needle coordinates on ±2.5 span scale
-        decimal span = Math.Max(Math.Abs(Usl - Nominal), Math.Abs(Nominal - Lsl)) * 2.5m;
-        if (span <= 0) span = 2.5m;
-        decimal scaleMin = Nominal - span;
-        decimal scaleMax = Nominal + span;
-        decimal range = scaleMax - scaleMin;
+        // Needle coordinates: deviation ratio r = devFromNominal / tolerance
+        decimal tol = Usl - Nominal;
+        if (tol <= 0) tol = 0.0200m;
+        double ratio = (double)(devFromNominal / tol);
 
-        double fraction = (double)((effectiveVal - scaleMin) / range);
-        fraction = Math.Clamp(fraction, 0.0, 1.0);
+        // Vertical Scale Y (Canvas Height=300): Center Y=150 (0.00E0), 1 unit (Tol) = 26px
+        // Positive moves UP (Y decreases), Negative moves DOWN (Y increases)
+        double needleY = 150.0 - (ratio * 26.0);
+        PointerOffsetY = Math.Clamp(needleY, 20.0, 280.0);
 
-        BargraphValue = fraction * 100.0;
-        PointerOffsetY = Math.Clamp(fraction * 240.0, 4.0, 236.0);
-        PointerOffsetX = Math.Clamp(fraction * 380.0, 4.0, 376.0);
+        // Horizontal Scale X (Canvas Width=440): Center X=220 (0.0000), 1 unit (Tol) = 40px
+        // Positive moves RIGHT (X increases), Negative moves LEFT (X decreases)
+        double needleX = 220.0 + (ratio * 40.0);
+        PointerOffsetX = Math.Clamp(needleX, 20.0, 420.0);
     }
 }

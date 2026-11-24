@@ -24,13 +24,13 @@ public enum FaultType
 
 public class ChannelSimulationConfig
 {
-    public WaveformType Waveform { get; set; } = WaveformType.Sine;
-    public double Amplitude { get; set; } = 0.5; // mm
-    public double FrequencyHz { get; set; } = 0.5; // Hz
-    public double Offset { get; set; } = 12.5; // Nominal base
-    public double NoiseAmplitude { get; set; } = 0.0005; // 0.5 um noise
-    public double DriftRatePerSec { get; set; } // mm/s
-    public FaultType ActiveFault { get; set; } = FaultType.None;
+    public WaveformType Waveform { get; set; } = WaveformType.Constant;
+    public double Amplitude { get; set; } // Steady resting probe
+    public double FrequencyHz { get; set; }
+    public double Offset { get; set; } // Default 0.0000 mm for stable gauging
+    public double NoiseAmplitude { get; set; }
+    public double DriftRatePerSec { get; set; }
+    public FaultType ActiveFault { get; set; }
 }
 
 public class SimulatorConfig
@@ -233,13 +233,7 @@ public class SimulatorDriver : IProbeDriver
         string key = inputIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (!_config.Channels.TryGetValue(key, out var channelConfig))
         {
-            channelConfig = new ChannelSimulationConfig
-            {
-                Waveform = WaveformType.Sine,
-                Offset = 10.0 + inputIndex * 2.0,
-                Amplitude = 0.25,
-                FrequencyHz = 0.2 + (inputIndex * 0.1)
-            };
+            channelConfig = new ChannelSimulationConfig();
             _config.Channels[key] = channelConfig;
         }
         return channelConfig;
