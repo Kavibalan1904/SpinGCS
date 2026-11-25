@@ -37,14 +37,14 @@
             <ComboBox ItemsSource="{Binding AvailableParts}"
                       SelectedItem="{Binding SelectedPart}"
                       DisplayMemberPath="Name"
-                      Width="230"
+                      Width="210"
                       Height="26"
                       FontSize="11"
-                      Margin="0,0,12,0" />
+                      Margin="0,0,10,0" />
 
             <TextBlock Text="Lot:" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#212121" />
             <TextBox Text="{Binding LotInput, UpdateSourceTrigger=PropertyChanged}"
-                     Width="90"
+                     Width="75"
                      Height="24"
                      FontFamily="Consolas"
                      FontSize="11"
@@ -53,27 +53,29 @@
 
             <TextBlock Text="Shift:" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#212121" />
             <TextBox Text="{Binding ShiftInput, UpdateSourceTrigger=PropertyChanged}"
-                     Width="70"
+                     Width="65"
                      Height="24"
                      FontSize="11"
-                     Margin="0,0,14,0"
+                     Margin="0,0,10,0"
                      Padding="4,1" />
           </StackPanel>
 
-          <!-- Right: Live Inspection Status & Latch Feedback -->
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <!-- Right: Clean Compact Inspection Stats Badge -->
+          <Border DockPanel.Dock="Right"
+                  Background="#F1F5F9"
+                  BorderBrush="#CBD5E1"
+                  BorderThickness="1"
+                  CornerRadius="4"
+                  Padding="8,3"
+                  Margin="12,0,0,0"
+                  VerticalAlignment="Center">
             <TextBlock Text="{Binding LastSubgroupStats}"
-                       FontFamily="Consolas"
+                       FontFamily="Consolas, Segoe UI"
                        FontWeight="SemiBold"
                        FontSize="11"
-                       Foreground="#1565C0"
-                       VerticalAlignment="Center"
-                       Margin="0,0,12,0" />
-            <TextBlock Text="{Binding StatusBannerMessage}"
-                       FontSize="11"
-                       Foreground="#616161"
+                       Foreground="#0284C7"
                        VerticalAlignment="Center" />
-          </StackPanel>
+          </Border>
 
           <!-- Center: Viewing Mode Indicator / Pill Switcher -->
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
