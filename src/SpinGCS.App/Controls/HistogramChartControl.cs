@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using SpinGCS.Spc;
 
@@ -103,6 +104,73 @@ public class HistogramChartControl : FrameworkElement
     private static readonly Typeface MonoTypeface = new("Consolas");
     private static readonly Typeface MonoBoldTypeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
+    private readonly List<(Rect Bounds, int Index, HistogramBin Bin)> _cachedBins = new();
+    private int _hoveredBinIndex = -1;
+    private double _lastLeftMargin;
+    private double _lastTopMargin;
+    private double _lastPlotW;
+    private double _lastPlotH;
+
+    public HistogramChartControl()
+    {
+        ClipToBounds = true;
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        Point mousePos = e.GetPosition(this);
+        UpdateHover(mousePos);
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        if (_hoveredBinIndex != -1)
+        {
+            _hoveredBinIndex = -1;
+            InvalidateVisual();
+        }
+    }
+
+    private void UpdateHover(Point mousePos)
+    {
+        if (_cachedBins.Count == 0)
+        {
+            if (_hoveredBinIndex != -1)
+            {
+                _hoveredBinIndex = -1;
+                InvalidateVisual();
+            }
+            return;
+        }
+
+        bool insidePlot = mousePos.X >= _lastLeftMargin - 4 &&
+                          mousePos.X <= _lastLeftMargin + _lastPlotW + 4 &&
+                          mousePos.Y >= _lastTopMargin - 4 &&
+                          mousePos.Y <= _lastTopMargin + _lastPlotH + 4;
+
+        int newIdx = -1;
+        if (insidePlot)
+        {
+            for (int i = 0; i < _cachedBins.Count; i++)
+            {
+                var (bounds, idx, _) = _cachedBins[i];
+                if (mousePos.X >= bounds.Left && mousePos.X <= bounds.Right)
+                {
+                    newIdx = idx;
+                    break;
+                }
+            }
+        }
+
+        if (newIdx != _hoveredBinIndex)
+        {
+            _hoveredBinIndex = newIdx;
+            InvalidateVisual();
+        }
+    }
+
     protected override void OnRender(DrawingContext drawingContext)
     {
         base.OnRender(drawingContext);
@@ -141,6 +209,12 @@ public class HistogramChartControl : FrameworkElement
 
         double plotW = Math.Max(20, w - leftMargin - rightMargin);
         double plotH = Math.Max(20, h - topMargin - bottomMargin);
+
+        _lastLeftMargin = leftMargin;
+        _lastTopMargin = topMargin;
+        _lastPlotW = plotW;
+        _lastPlotH = plotH;
+        _cachedBins.Clear();
 
         // Determine X-axis range across bins and spec limits
         double minX = Math.Min(Capability.Lsl, bins.Min(b => b.LowerBound));
@@ -214,6 +288,11 @@ public class HistogramChartControl : FrameworkElement
 
         string numFmt = $"F{Math.Clamp(DecimalPlaces, 2, 5)}";
 
+        var barHighlightBrush = new SolidColorBrush(Color.FromRgb(33, 150, 243)); // Vibrant Blue
+        barHighlightBrush.Freeze();
+        var barHighlightPen = new Pen(new SolidColorBrush(Color.FromRgb(13, 71, 161)), 2.0);
+        barHighlightPen.Freeze();
+
         for (int i = 0; i < bins.Count; i++)
         {
             var bin = bins[i];
@@ -223,7 +302,11 @@ public class HistogramChartControl : FrameworkElement
             double barH = (bin.Count / maxCountY) * plotH;
             double by = topMargin + plotH - barH;
 
-            drawingContext.DrawRectangle(barFillBrush, barStrokePen, new Rect(bx1 + 0.75, by, barWidth, barH));
+            var barRect = new Rect(bx1 + 0.75, by, barWidth, barH);
+            _cachedBins.Add((new Rect(bx1 + 0.75, topMargin, barWidth, plotH), i, bin));
+
+            bool isHovered = (_hoveredBinIndex == i);
+            drawingContext.DrawRectangle(isHovered ? barHighlightBrush : barFillBrush, isHovered ? barHighlightPen : barStrokePen, barRect);
 
             // Count label on top of bar
             if (bin.Count > 0)
@@ -390,6 +473,55 @@ public class HistogramChartControl : FrameworkElement
             new SolidColorBrush(Color.FromRgb(100, 100, 100)),
             dpi);
         drawingContext.DrawText(stat3, new Point(badgeX + 8, badgeY + 34));
+
+        // ---------------------------------------------------------
+        // Draw Interactive Hover Overlay (Exact Bin Details)
+        // ---------------------------------------------------------
+        if (_hoveredBinIndex >= 0 && _hoveredBinIndex < bins.Count)
+        {
+            var bin = bins[_hoveredBinIndex];
+            double pct = totalN > 0 ? ((double)bin.Count / totalN) * 100.0 : 0.0;
+            double bx1 = MapX(bin.LowerBound);
+            double bx2 = MapX(bin.UpperBound);
+            double midX = (bx1 + bx2) / 2.0;
+
+            string headerText = $"Histogram Bin #{_hoveredBinIndex + 1}";
+            string rangeText = $"Interval: [{bin.LowerBound.ToString(numFmt, CultureInfo.InvariantCulture)} - {bin.UpperBound.ToString(numFmt, CultureInfo.InvariantCulture)} {Units}]";
+            string countText = $"Count: {bin.Count} parts ({pct:F1}% of N={totalN})";
+            string midText = $"Midpoint: {bin.Midpoint.ToString(numFmt, CultureInfo.InvariantCulture)} {Units}";
+
+            var hFmt = new FormattedText(headerText, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, BoldTypeface, 11.0, new SolidColorBrush(Color.FromRgb(226, 232, 240)), dpi);
+            var rFmt = new FormattedText(rangeText, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, MonoBoldTypeface, 12.0, new SolidColorBrush(Color.FromRgb(56, 189, 248)), dpi);
+            var cFmt = new FormattedText(countText, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, BoldTypeface, 10.0, new SolidColorBrush(Color.FromRgb(74, 222, 128)), dpi);
+            var mFmt = new FormattedText(midText, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, MonoTypeface, 9.5, new SolidColorBrush(Color.FromRgb(203, 213, 225)), dpi);
+
+            double pad = 10.0;
+            double cw = Math.Max(hFmt.Width, Math.Max(rFmt.Width, Math.Max(cFmt.Width, mFmt.Width))) + (pad * 2) + 12;
+            double ch = hFmt.Height + rFmt.Height + cFmt.Height + mFmt.Height + (pad * 2) + 8;
+
+            double cx = (midX + 14 + cw <= leftMargin + plotW + 15) ? (midX + 14) : (midX - 14 - cw);
+            double cy = topMargin + 10;
+
+            var cardRect = new Rect(cx, cy, cw, ch);
+            var shadowBrush = new SolidColorBrush(Color.FromArgb(45, 0, 0, 0));
+            shadowBrush.Freeze();
+            drawingContext.DrawRoundedRectangle(shadowBrush, null, new Rect(cx + 2, cy + 2, cw, ch), 5, 5);
+
+            var cardBg = new SolidColorBrush(Color.FromRgb(30, 41, 59));
+            cardBg.Freeze();
+            var cardBorder = new Pen(new SolidColorBrush(Color.FromRgb(56, 189, 248)), 1.2);
+            cardBorder.Freeze();
+            drawingContext.DrawRoundedRectangle(cardBg, cardBorder, cardRect, 5, 5);
+
+            double ty = cy + pad;
+            drawingContext.DrawText(hFmt, new Point(cx + pad, ty));
+            ty += hFmt.Height + 2;
+            drawingContext.DrawText(rFmt, new Point(cx + pad, ty));
+            ty += rFmt.Height + 2;
+            drawingContext.DrawText(cFmt, new Point(cx + pad, ty));
+            ty += cFmt.Height + 2;
+            drawingContext.DrawText(mFmt, new Point(cx + pad, ty));
+        }
     }
 
     private static void DrawEmptyState(DrawingContext drawingContext, double w, double h, double dpi, string chartTitle)

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using SpinGCS.Spc;
 
@@ -75,6 +76,75 @@ public class RangeChartControl : FrameworkElement
     private static readonly Typeface DefaultTypeface = new("Segoe UI");
     private static readonly Typeface BoldTypeface = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
     private static readonly Typeface MonoTypeface = new("Consolas");
+    private static readonly Typeface MonoBoldTypeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+
+    private readonly List<(Point ScreenPos, int Index, double Value)> _cachedPoints = new();
+    private int _hoveredIndex = -1;
+    private double _lastLeftMargin;
+    private double _lastTopMargin;
+    private double _lastPlotW;
+    private double _lastPlotH;
+
+    public RangeChartControl()
+    {
+        ClipToBounds = true;
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        Point mousePos = e.GetPosition(this);
+        UpdateHover(mousePos);
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        if (_hoveredIndex != -1)
+        {
+            _hoveredIndex = -1;
+            InvalidateVisual();
+        }
+    }
+
+    private void UpdateHover(Point mousePos)
+    {
+        if (_cachedPoints.Count == 0)
+        {
+            if (_hoveredIndex != -1)
+            {
+                _hoveredIndex = -1;
+                InvalidateVisual();
+            }
+            return;
+        }
+
+        bool insidePlot = mousePos.X >= _lastLeftMargin - 6 &&
+                          mousePos.X <= _lastLeftMargin + _lastPlotW + 6 &&
+                          mousePos.Y >= _lastTopMargin - 6 &&
+                          mousePos.Y <= _lastTopMargin + _lastPlotH + 6;
+
+        int newIdx = -1;
+        if (insidePlot)
+        {
+            double minDx = double.MaxValue;
+            for (int i = 0; i < _cachedPoints.Count; i++)
+            {
+                double dx = Math.Abs(mousePos.X - _cachedPoints[i].ScreenPos.X);
+                if (dx < minDx)
+                {
+                    minDx = dx;
+                    newIdx = _cachedPoints[i].Index;
+                }
+            }
+        }
+
+        if (newIdx != _hoveredIndex)
+        {
+            _hoveredIndex = newIdx;
+            InvalidateVisual();
+        }
+    }
 
     protected override void OnRender(DrawingContext drawingContext)
     {
@@ -129,6 +199,12 @@ public class RangeChartControl : FrameworkElement
 
         double plotW = Math.Max(20, w - leftMargin - rightMargin);
         double plotH = Math.Max(20, h - topMargin - bottomMargin);
+
+        _lastLeftMargin = leftMargin;
+        _lastTopMargin = topMargin;
+        _lastPlotW = plotW;
+        _lastPlotH = plotH;
+        _cachedPoints.Clear();
 
         double minY = Math.Min(0.0, rlcl);
         double maxY = Math.Max(rucl * 1.15, points.Max() * 1.15);
@@ -244,6 +320,7 @@ public class RangeChartControl : FrameworkElement
         {
             double px = MapX(i, points.Count);
             double py = MapY(points[i]);
+            _cachedPoints.Add((new Point(px, py), i, points[i]));
             drawingContext.DrawEllipse(nodeBrush, nodeBorderPen, new Point(px, py), 4.0, 4.0);
 
             // X-Axis Subgroup Number Labels
@@ -262,6 +339,116 @@ public class RangeChartControl : FrameworkElement
 
                 drawingContext.DrawLine(plotBorderPen, new Point(px, topMargin + plotH), new Point(px, topMargin + plotH + 3));
             }
+        }
+
+        // ---------------------------------------------------------
+        // Draw Interactive Hover Overlay (Exact Value Tooltip)
+        // ---------------------------------------------------------
+        if (_hoveredIndex >= 0 && _hoveredIndex < points.Count)
+        {
+            int idx = _hoveredIndex;
+            double hx = MapX(idx, points.Count);
+            double hy = MapY(points[idx]);
+            double val = points[idx];
+            bool isViol = val > rucl;
+
+            // 1. Vertical Guideline (Tracking Crosshair)
+            var guidePen = new Pen(new SolidColorBrush(Color.FromArgb(120, 0, 137, 123)), 1.2)
+            {
+                DashStyle = new DashStyle(new double[] { 3, 3 }, 0)
+            };
+            guidePen.Freeze();
+            drawingContext.DrawLine(guidePen, new Point(hx, topMargin), new Point(hx, topMargin + plotH));
+
+            // 2. Highlight Halo on Hovered Data Node
+            var haloBrush = new SolidColorBrush(isViol ? Color.FromArgb(70, 229, 57, 53) : Color.FromArgb(70, 0, 137, 123));
+            haloBrush.Freeze();
+            var haloPen = new Pen(isViol ? new SolidColorBrush(Color.FromRgb(229, 57, 53)) : new SolidColorBrush(Color.FromRgb(0, 137, 123)), 2.5);
+            haloPen.Freeze();
+            drawingContext.DrawEllipse(haloBrush, haloPen, new Point(hx, hy), 9.0, 9.0);
+            drawingContext.DrawEllipse(Brushes.White, new Pen(haloPen.Brush, 2.5), new Point(hx, hy), 4.5, 4.5);
+
+            // 3. Tooltip Card Content
+            string pointLabel = (XBarData != null) ? $"Subgroup #{idx + 1}" : $"Point #{idx + 1}";
+            string valString = $"Range: {val.ToString(numFmt, CultureInfo.InvariantCulture)} {Units}";
+            double deltaRbar = val - rbar;
+            string deltaString = $"Δ from R̄: {(deltaRbar >= 0 ? "+" : "")}{deltaRbar.ToString(numFmt, CultureInfo.InvariantCulture)} {Units}";
+
+            string statusText = isViol
+                ? "⚠ EXCEEDS RANGE LIMIT (UCL_R)"
+                : "✔ Within Dispersion Limits";
+
+            var headerFormatted = new FormattedText(
+                pointLabel,
+                CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                BoldTypeface,
+                11.0,
+                new SolidColorBrush(Color.FromRgb(226, 232, 240)),
+                dpi);
+
+            var valFormatted = new FormattedText(
+                valString,
+                CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                MonoBoldTypeface,
+                12.5,
+                isViol ? new SolidColorBrush(Color.FromRgb(248, 113, 113)) : new SolidColorBrush(Color.FromRgb(45, 212, 191)),
+                dpi);
+
+            var deltaFormatted = new FormattedText(
+                deltaString,
+                CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                MonoTypeface,
+                9.5,
+                new SolidColorBrush(Color.FromRgb(203, 213, 225)),
+                dpi);
+
+            var statusFormatted = new FormattedText(
+                statusText,
+                CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                BoldTypeface,
+                9.5,
+                isViol ? new SolidColorBrush(Color.FromRgb(239, 68, 68)) : new SolidColorBrush(Color.FromRgb(74, 222, 128)),
+                dpi);
+
+            double cardPadding = 10.0;
+            double contentW = Math.Max(headerFormatted.Width, Math.Max(valFormatted.Width, Math.Max(deltaFormatted.Width, statusFormatted.Width)));
+            double cardW = contentW + (cardPadding * 2) + 12;
+            double cardH = headerFormatted.Height + valFormatted.Height + deltaFormatted.Height + statusFormatted.Height + (cardPadding * 2) + 8;
+
+            // Positioning: flip horizontally if close to right edge
+            double cardX = (hx + 14 + cardW <= leftMargin + plotW + 15) ? (hx + 14) : (hx - 14 - cardW);
+            double cardY = Math.Clamp(hy - (cardH / 2.0), topMargin + 4, topMargin + plotH - cardH - 4);
+
+            var cardRect = new Rect(cardX, cardY, cardW, cardH);
+
+            // Card Shadow
+            var shadowBrush = new SolidColorBrush(Color.FromArgb(45, 0, 0, 0));
+            shadowBrush.Freeze();
+            drawingContext.DrawRoundedRectangle(shadowBrush, null, new Rect(cardX + 2, cardY + 2, cardW, cardH), 5, 5);
+
+            // Card Background & Border
+            var cardBg = new SolidColorBrush(Color.FromRgb(30, 41, 59)); // Slate-800
+            cardBg.Freeze();
+            var cardBorder = new Pen(new SolidColorBrush(isViol ? Color.FromRgb(239, 68, 68) : Color.FromRgb(45, 212, 191)), 1.2);
+            cardBorder.Freeze();
+            drawingContext.DrawRoundedRectangle(cardBg, cardBorder, cardRect, 5, 5);
+
+            // Draw Texts
+            double textY = cardY + cardPadding;
+            drawingContext.DrawText(headerFormatted, new Point(cardX + cardPadding, textY));
+            textY += headerFormatted.Height + 2;
+
+            drawingContext.DrawText(valFormatted, new Point(cardX + cardPadding, textY));
+            textY += valFormatted.Height + 2;
+
+            drawingContext.DrawText(deltaFormatted, new Point(cardX + cardPadding, textY));
+            textY += deltaFormatted.Height + 4;
+
+            drawingContext.DrawText(statusFormatted, new Point(cardX + cardPadding, textY));
         }
     }
 
