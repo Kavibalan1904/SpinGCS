@@ -13,6 +13,8 @@ public partial class PartsViewModel : ViewModelBase
     private readonly IPartService _partService;
     private readonly IDeviceManagementService _deviceService;
     private readonly IAppSessionService _sessionService;
+    private readonly IPartScreenLayoutService _screenLayoutService;
+    private readonly IServiceProvider _serviceProvider;
 
     public override string Title => "Part Programs & Characteristics Editor";
 
@@ -72,36 +74,62 @@ public partial class PartsViewModel : ViewModelBase
     public void IncrementVerticalBars()
     {
         VerticalBarsReadoutCount = Math.Min(32, VerticalBarsReadoutCount + 1);
+        SyncScreenLayout();
     }
 
     [RelayCommand]
     public void DecrementVerticalBars()
     {
         VerticalBarsReadoutCount = Math.Max(1, VerticalBarsReadoutCount - 1);
+        SyncScreenLayout();
     }
 
     [RelayCommand]
     public void IncrementHorizontalBars()
     {
         HorizontalBarsReadoutCount = Math.Min(32, HorizontalBarsReadoutCount + 1);
+        SyncScreenLayout();
     }
 
     [RelayCommand]
     public void DecrementHorizontalBars()
     {
         HorizontalBarsReadoutCount = Math.Max(1, HorizontalBarsReadoutCount - 1);
+        SyncScreenLayout();
     }
 
     [RelayCommand]
     public void IncrementNumericReadout()
     {
         NumericReadoutCount = Math.Min(32, NumericReadoutCount + 1);
+        SyncScreenLayout();
     }
 
     [RelayCommand]
     public void DecrementNumericReadout()
     {
         NumericReadoutCount = Math.Max(1, NumericReadoutCount - 1);
+        SyncScreenLayout();
+    }
+
+    private void SyncScreenLayout()
+    {
+        if (SelectedPart != null)
+        {
+            _screenLayoutService.SaveLayout(SelectedPart.Id, new PartScreenLayout
+            {
+                VerticalBarsCount = VerticalBarsReadoutCount,
+                HorizontalBarsCount = HorizontalBarsReadoutCount,
+                NumericReadoutCount = NumericReadoutCount
+            });
+        }
+    }
+
+    [RelayCommand]
+    public void NavigateToGauge()
+    {
+        var shell = _serviceProvider.GetService(typeof(ShellViewModel)) as ShellViewModel;
+        shell?.NavigateToIndex(0);
     }
 
     [RelayCommand]
@@ -149,11 +177,15 @@ public partial class PartsViewModel : ViewModelBase
         IPartService partService,
         IDeviceManagementService deviceService,
         IAppSessionService sessionService,
+        IPartScreenLayoutService screenLayoutService,
+        IServiceProvider serviceProvider,
         DimensionEditorViewModel dimensionEditor)
     {
         _partService = partService;
         _deviceService = deviceService;
         _sessionService = sessionService;
+        _screenLayoutService = screenLayoutService;
+        _serviceProvider = serviceProvider;
         DimensionEditor = dimensionEditor;
 
         _ = LoadInitialDataAsync();
@@ -210,6 +242,12 @@ public partial class PartsViewModel : ViewModelBase
             EditingPartRevision = value.Revision;
             EditingPartDrawingRef = value.DrawingRef;
             EditingPartActive = value.Active;
+
+            var layout = _screenLayoutService.GetLayout(value.Id);
+            VerticalBarsReadoutCount = layout.VerticalBarsCount;
+            HorizontalBarsReadoutCount = layout.HorizontalBarsCount;
+            NumericReadoutCount = layout.NumericReadoutCount;
+
             _ = LoadCharacteristicsForPartAsync(value.Id);
             _ = DimensionEditor.InitializeAsync(value.Id);
         }
@@ -274,6 +312,12 @@ public partial class PartsViewModel : ViewModelBase
 
         // Encode screen layout settings in DrawingRef or part config if needed
         var saved = await _partService.SavePartAsync(part, userId);
+        _screenLayoutService.SaveLayout(saved.Id, new PartScreenLayout
+        {
+            VerticalBarsCount = VerticalBarsReadoutCount,
+            HorizontalBarsCount = HorizontalBarsReadoutCount,
+            NumericReadoutCount = NumericReadoutCount
+        });
         StatusMessage = $"Part '{saved.Name}' saved successfully (Screen Layout: {VerticalBarsReadoutCount} Vert, {HorizontalBarsReadoutCount} Horiz, {NumericReadoutCount} DRO).";
         await LoadPartsAsync();
         SelectedPart = PartsList.FirstOrDefault(p => p.Id == saved.Id);

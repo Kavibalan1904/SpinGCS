@@ -7,6 +7,7 @@
       <conv:IconKeyToGeometryConverter x:Key="IconKeyToGeometryConverter" />
       <conv:InverseBooleanConverter x:Key="InverseBooleanConverter" />
       <conv:EqualStringToBrushConverter x:Key="EqualStringToBrushConverter" />
+      <conv:EqualStringToVisibilityConverter x:Key="EqualStringToVisibilityConverter" />
       <conv:BooleanToBrushConverter x:Key="BooleanToBrushConverter" />
       <conv:UtcToIstConverter x:Key="UtcToIstConverter" />
       <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />

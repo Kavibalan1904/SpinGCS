@@ -22,6 +22,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     private readonly IAcquisitionEngine _acquisitionEngine;
     private readonly IAppSessionService _sessionService;
     private readonly ICalibrationService _calibrationService;
+    private readonly IPartScreenLayoutService _screenLayoutService;
 
     private readonly System.Timers.Timer _refreshTimer;
     private bool _disposed;
@@ -51,6 +52,58 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
 
     // Measurement Tiles
     public ObservableCollection<CharacteristicTileViewModel> CharacteristicTiles { get; } = [];
+
+    // Filtered Tiles for live display based on Orbit GCS Screen Layout limits
+    public ObservableCollection<CharacteristicTileViewModel> DisplayedTiles { get; } = [];
+
+    public void RefreshDisplayedTiles()
+    {
+        if (CharacteristicTiles.Count == 0)
+        {
+            DisplayedTiles.Clear();
+            return;
+        }
+
+        var layout = _screenLayoutService?.GetLayout(SelectedPart?.Id ?? 0)
+            ?? new PartScreenLayout { VerticalBarsCount = 8, HorizontalBarsCount = 8, NumericReadoutCount = 8 };
+
+        int limit = 8;
+        if (IsHorizontalBarsMode)
+        {
+            limit = layout.HorizontalBarsCount;
+        }
+        else if (IsDroMatrixMode)
+        {
+            limit = layout.NumericReadoutCount;
+        }
+        else
+        {
+            // Column gauges or Vertical scales
+            limit = layout.VerticalBarsCount;
+        }
+
+        limit = Math.Clamp(limit, 1, CharacteristicTiles.Count);
+
+        if (DisplayedTiles.Count == limit)
+        {
+            bool identical = true;
+            for (int i = 0; i < limit; i++)
+            {
+                if (DisplayedTiles[i] != CharacteristicTiles[i])
+                {
+                    identical = false;
+                    break;
+                }
+            }
+            if (identical) return;
+        }
+
+        DisplayedTiles.Clear();
+        for (int i = 0; i < limit; i++)
+        {
+            DisplayedTiles.Add(CharacteristicTiles[i]);
+        }
+    }
 
     // Subgroup Stats
     [ObservableProperty]
@@ -86,6 +139,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         IsHorizontalBarsMode = (mode == "Horizontal");
         IsDroMatrixMode = (mode == "Dro");
         IsCardsMode = (mode == "Cards");
+        RefreshDisplayedTiles();
         StatusBannerMessage = $"Viewing mode: {(IsColumnBarsMode ? "Column Gauges" : IsVerticalBarsMode ? "Vertical Scales" : IsDroMatrixMode ? "Big DRO Screen" : IsHorizontalBarsMode ? "Horizontal Analogue Scales" : "Card Tiles")}";
     }
 
@@ -151,6 +205,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         IAcquisitionEngine acquisitionEngine,
         IAppSessionService sessionService,
         ICalibrationService calibrationService,
+        IPartScreenLayoutService screenLayoutService,
         DimensionEditorViewModel dimensionEditor)
     {
         _measurementService = measurementService;
@@ -158,7 +213,16 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         _acquisitionEngine = acquisitionEngine;
         _sessionService = sessionService;
         _calibrationService = calibrationService;
+        _screenLayoutService = screenLayoutService;
         _dimensionEditor = dimensionEditor;
+
+        _screenLayoutService.LayoutChanged += (partId, layout) =>
+        {
+            if (SelectedPart == null || SelectedPart.Id == partId || partId == 0)
+            {
+                System.Windows.Application.Current?.Dispatcher?.Invoke(RefreshDisplayedTiles);
+            }
+        };
 
         _refreshTimer = new System.Timers.Timer(50); // 20 Hz UI refresh rate
         _refreshTimer.Elapsed += (_, _) => UpdateLiveTileReadings();
@@ -277,6 +341,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
                 CharacteristicTiles.Add(new CharacteristicTileViewModel(dummyChar, i, $"Dimension {i}", "None"));
             }
         }
+        RefreshDisplayedTiles();
     }
 
     private void UpdateLiveTileReadings()

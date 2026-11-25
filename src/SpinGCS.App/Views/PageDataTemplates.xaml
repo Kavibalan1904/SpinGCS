@@ -6,6 +6,7 @@
   <conv:InverseBooleanConverter x:Key="InverseBooleanConverter" />
   <conv:IconKeyToGeometryConverter x:Key="IconKeyToGeometryConverter" />
   <conv:EqualStringToBrushConverter x:Key="EqualStringToBrushConverter" />
+  <conv:EqualStringToVisibilityConverter x:Key="EqualStringToVisibilityConverter" />
   <conv:BooleanToBrushConverter x:Key="BooleanToBrushConverter" />
   <conv:UtcToIstConverter x:Key="UtcToIstConverter" />
   <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
@@ -134,10 +135,10 @@
 
             <!-- VIEW 0: COLUMN GAUGES (Dynamic Filled Bar & Tolerance Threshold Representation from Orbit GCS) -->
             <Grid Visibility="{Binding IsColumnBarsMode, Converter={StaticResource BooleanToVisibilityConverter}}">
-              <ItemsControl ItemsSource="{Binding CharacteristicTiles}">
+              <ItemsControl ItemsSource="{Binding DisplayedTiles}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <UniformGrid Rows="1" Columns="8" />
+                    <UniformGrid Rows="1" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -306,10 +307,10 @@
 
             <!-- VIEW 1: VERTICAL ANALOGUE SCALES & DRO (Exact Image 1) -->
             <Grid Visibility="{Binding IsVerticalBarsMode, Converter={StaticResource BooleanToVisibilityConverter}}">
-              <ItemsControl ItemsSource="{Binding CharacteristicTiles}">
+              <ItemsControl ItemsSource="{Binding DisplayedTiles}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <UniformGrid Rows="1" Columns="8" />
+                    <UniformGrid Rows="1" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -482,7 +483,7 @@
 
             <!-- VIEW 2: BIG PURE DRO SCREEN (Exact Image 2) -->
             <Grid Visibility="{Binding IsDroMatrixMode, Converter={StaticResource BooleanToVisibilityConverter}}">
-              <ItemsControl ItemsSource="{Binding CharacteristicTiles}">
+              <ItemsControl ItemsSource="{Binding DisplayedTiles}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
                     <Border BorderBrush="#E0E0E0" BorderThickness="0,0,0,1" Background="#FFFFFF" Padding="8,2">
@@ -564,7 +565,7 @@
 
             <!-- VIEW 3: HORIZONTAL ANALOGUE SCALES & DRO (Exact Image 3) -->
             <Grid Visibility="{Binding IsHorizontalBarsMode, Converter={StaticResource BooleanToVisibilityConverter}}">
-              <ItemsControl ItemsSource="{Binding CharacteristicTiles}">
+              <ItemsControl ItemsSource="{Binding DisplayedTiles}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
                     <Border BorderBrush="#E0E0E0" BorderThickness="0,0,0,1" Background="#FFFFFF" Padding="6,2">
@@ -2435,7 +2436,7 @@
           <Border Grid.Column="1" Background="#FAFAFA" BorderBrush="#CFD8DC" BorderThickness="1" Padding="20">
             <Grid>
               <!-- TAB 1: SCREEN LAYOUT (Exact Inspiration from User's Uploaded Screenshot) -->
-              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Screen'}">
+              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToVisibilityConverter}, ConverterParameter='Screen'}">
                 <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
                   <StackPanel>
                     <TextBlock Text="Screen Layout" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,8" />
@@ -2528,8 +2529,8 @@
                 </Border>
               </Grid>
 
-              <!-- TAB 2: CONTROLS & LOGGING OVERVIEW -->
-              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='Controls'}">
+              <!-- TAB 2: CONTROLS OVERVIEW -->
+              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToVisibilityConverter}, ConverterParameter='Controls'}">
                 <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
                   <StackPanel>
                     <TextBlock Text="Part Controls Configuration" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,12" />
@@ -2541,8 +2542,50 @@
                 </Border>
               </Grid>
 
+              <!-- TAB: LOGGING -->
+              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToVisibilityConverter}, ConverterParameter='Logging'}">
+                <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
+                  <StackPanel>
+                    <TextBlock Text="Data Logging Configuration" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,12" />
+                    <CheckBox Content="Auto-log every measurement to database on trigger" IsChecked="True" FontSize="11" Margin="0,0,0,10" />
+                    <CheckBox Content="Save batch CSV report on batch completion" IsChecked="True" FontSize="11" Margin="0,0,0,10" />
+                    <CheckBox Content="Enable continuous stream capture (100 Hz / buffer)" IsChecked="False" FontSize="11" Margin="0,0,0,10" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+
+              <!-- TAB: VIEW LOGS -->
+              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToVisibilityConverter}, ConverterParameter='View Logs'}">
+                <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
+                  <StackPanel>
+                    <TextBlock Text="Inspection Data Logs" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,12" />
+                    <TextBlock Text="All part inspection logs and batch runs are indexed in the Reports and Audit modules." FontSize="11" Foreground="#616161" Margin="0,0,0,10" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+
+              <!-- TAB: MASTERING -->
+              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToVisibilityConverter}, ConverterParameter='Mastering'}">
+                <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
+                  <StackPanel>
+                    <TextBlock Text="Mastering &amp; Preset Calibration" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,12" />
+                    <TextBlock Text="Set master gauge block / ring standard values for nominal dimension mastering." FontSize="11" Foreground="#616161" Margin="0,0,0,10" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+
+              <!-- TAB: CLEAR MASTERING -->
+              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToVisibilityConverter}, ConverterParameter='Clear Mastering'}">
+                <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
+                  <StackPanel>
+                    <TextBlock Text="Clear Mastering Offsets" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,12" />
+                    <TextBlock Text="Reset all transducers and dimensions back to factory raw calibration values." FontSize="11" Foreground="#616161" Margin="0,0,0,10" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+
               <!-- TAB 3: SPC CONFIGURATION -->
-              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToBrushConverter}, ConverterParameter='SPC'}">
+              <Grid Visibility="{Binding SelectedPartSettingsTab, Converter={StaticResource EqualStringToVisibilityConverter}, ConverterParameter='SPC'}">
                 <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
                   <StackPanel>
                     <TextBlock Text="Statistical Process Control (SPC) Settings" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,12" />
@@ -2574,7 +2617,7 @@
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock Text="{Binding StatusMessage}" FontSize="11" Foreground="#1565C0" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" />
             <Button Command="{Binding SavePartCommand}" Content="Save" Width="80" Height="30" FontSize="11" Background="#FFFFFF" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,8,0" />
-            <Button Content="Gauge" Width="80" Height="30" FontSize="11" Background="#1976D2" Foreground="#FFFFFF" FontWeight="Bold" BorderThickness="0" />
+            <Button Command="{Binding NavigateToGaugeCommand}" Content="Gauge" Width="80" Height="30" FontSize="11" Background="#1976D2" Foreground="#FFFFFF" FontWeight="Bold" BorderThickness="0" />
           </StackPanel>
         </DockPanel>
       </Border>
