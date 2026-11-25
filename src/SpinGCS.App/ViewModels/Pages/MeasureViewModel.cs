@@ -77,6 +77,12 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private bool _hasMultiplePages;
 
+    [ObservableProperty]
+    private string _nextButtonText = "Next 3 ▶";
+
+    [ObservableProperty]
+    private string _prevButtonText = "◀ Prev 3";
+
     [RelayCommand]
     public void NextPage()
     {
@@ -134,6 +140,9 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         {
             // Lock visible window to 3 bars so columns always remain at full readable width
             BarsPerPage = 3;
+            NextButtonText = "Next 3 ▶";
+            PrevButtonText = "◀ Prev 3";
+
             int maxPages = Math.Max(1, (int)Math.Ceiling((double)TotalBarsCount / BarsPerPage));
             if (CurrentPageIndex >= maxPages)
             {
@@ -154,6 +163,43 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
             int endChannel = Math.Min(startIndex + count, TotalBarsCount);
             PageInfoText = TotalBarsCount > BarsPerPage
                 ? $"Channels {startIndex + 1}–{endChannel} of {TotalBarsCount}"
+                : $"Channels 1–{TotalBarsCount}";
+
+            DisplayedTiles.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                DisplayedTiles.Add(CharacteristicTiles[startIndex + i]);
+            }
+        }
+        else if (IsHorizontalBarsMode)
+        {
+            // Horizontal scales: 7 rows fit comfortably per screen
+            BarsPerPage = 7;
+            int maxPages = TotalBarsCount > BarsPerPage ? (TotalBarsCount - BarsPerPage + 1) : 1;
+
+            if (CurrentPageIndex >= maxPages)
+            {
+                CurrentPageIndex = maxPages - 1;
+            }
+            if (CurrentPageIndex < 0)
+            {
+                CurrentPageIndex = 0;
+            }
+
+            int startIndex = CurrentPageIndex; // sliding offset: page 0 -> bars 1-7, page 1 -> bars 2-8
+            int count = Math.Min(BarsPerPage, TotalBarsCount - startIndex);
+
+            HasMultiplePages = TotalBarsCount > BarsPerPage;
+            CanGoPreviousPage = CurrentPageIndex > 0;
+            CanGoNextPage = CurrentPageIndex < maxPages - 1;
+
+            NextButtonText = CurrentPageIndex == 0 ? "See 8th Bar ▶" : "Next ▶";
+            PrevButtonText = "◀ See 1st Bar";
+
+            int startChan = startIndex + 1;
+            int endChan = startIndex + count;
+            PageInfoText = TotalBarsCount > BarsPerPage
+                ? (CurrentPageIndex == 0 ? $"Channels 1–7 of {TotalBarsCount}" : $"Channels {startChan}–{endChan} (8th Bar)")
                 : $"Channels 1–{TotalBarsCount}";
 
             DisplayedTiles.Clear();
@@ -211,6 +257,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         IsHorizontalBarsMode = (mode == "Horizontal");
         IsDroMatrixMode = (mode == "Dro");
         IsCardsMode = (mode == "Cards");
+        CurrentPageIndex = 0;
         RefreshDisplayedTiles();
         StatusBannerMessage = $"Viewing mode: {(IsColumnBarsMode ? "Column Gauges" : IsVerticalBarsMode ? "Vertical Scales" : IsDroMatrixMode ? "Big DRO Screen" : IsHorizontalBarsMode ? "Horizontal Analogue Scales" : "Card Tiles")}";
     }
