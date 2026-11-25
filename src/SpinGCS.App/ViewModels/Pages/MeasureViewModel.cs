@@ -143,6 +143,149 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         StatusBannerMessage = $"Viewing mode: {(IsColumnBarsMode ? "Column Gauges" : IsVerticalBarsMode ? "Vertical Scales" : IsDroMatrixMode ? "Big DRO Screen" : IsHorizontalBarsMode ? "Horizontal Analogue Scales" : "Card Tiles")}";
     }
 
+    [ObservableProperty]
+    private bool _isDisplaySettingsOpen;
+
+    [ObservableProperty]
+    private int _verticalBarsReadoutCount = 8;
+
+    [ObservableProperty]
+    private int _horizontalBarsReadoutCount = 8;
+
+    [ObservableProperty]
+    private int _numericReadoutCount = 8;
+
+    private bool _isSyncingLayout;
+
+    partial void OnVerticalBarsReadoutCountChanged(int value)
+    {
+        if (_isSyncingLayout) return;
+        SyncScreenLayout();
+    }
+
+    partial void OnHorizontalBarsReadoutCountChanged(int value)
+    {
+        if (_isSyncingLayout) return;
+        SyncScreenLayout();
+    }
+
+    partial void OnNumericReadoutCountChanged(int value)
+    {
+        if (_isSyncingLayout) return;
+        SyncScreenLayout();
+    }
+
+    [RelayCommand]
+    public void OpenDisplaySettings()
+    {
+        _isSyncingLayout = true;
+        try
+        {
+            int partId = SelectedPart?.Id ?? 0;
+            var layout = _screenLayoutService?.GetLayout(partId)
+                ?? new PartScreenLayout { VerticalBarsCount = 8, HorizontalBarsCount = 8, NumericReadoutCount = 8 };
+
+            VerticalBarsReadoutCount = layout.VerticalBarsCount;
+            HorizontalBarsReadoutCount = layout.HorizontalBarsCount;
+            NumericReadoutCount = layout.NumericReadoutCount;
+        }
+        finally
+        {
+            _isSyncingLayout = false;
+        }
+        IsDisplaySettingsOpen = true;
+    }
+
+    [RelayCommand]
+    public void CloseDisplaySettings()
+    {
+        IsDisplaySettingsOpen = false;
+    }
+
+    [RelayCommand]
+    public void IncrementVerticalBars()
+    {
+        VerticalBarsReadoutCount = Math.Min(32, VerticalBarsReadoutCount + 1);
+        SyncScreenLayout();
+    }
+
+    [RelayCommand]
+    public void DecrementVerticalBars()
+    {
+        VerticalBarsReadoutCount = Math.Max(1, VerticalBarsReadoutCount - 1);
+        SyncScreenLayout();
+    }
+
+    [RelayCommand]
+    public void IncrementHorizontalBars()
+    {
+        HorizontalBarsReadoutCount = Math.Min(32, HorizontalBarsReadoutCount + 1);
+        SyncScreenLayout();
+    }
+
+    [RelayCommand]
+    public void DecrementHorizontalBars()
+    {
+        HorizontalBarsReadoutCount = Math.Max(1, HorizontalBarsReadoutCount - 1);
+        SyncScreenLayout();
+    }
+
+    [RelayCommand]
+    public void IncrementNumericReadout()
+    {
+        NumericReadoutCount = Math.Min(32, NumericReadoutCount + 1);
+        SyncScreenLayout();
+    }
+
+    [RelayCommand]
+    public void DecrementNumericReadout()
+    {
+        NumericReadoutCount = Math.Max(1, NumericReadoutCount - 1);
+        SyncScreenLayout();
+    }
+
+    [RelayCommand]
+    public void SetQuickChannelsCount(object? param)
+    {
+        int count = 4;
+        if (param is int iVal) count = iVal;
+        else if (param is string strVal && int.TryParse(strVal, out int parsed)) count = parsed;
+
+        if (count <= 0)
+        {
+            count = Math.Max(1, CharacteristicTiles.Count);
+        }
+
+        if (IsHorizontalBarsMode)
+        {
+            HorizontalBarsReadoutCount = Math.Clamp(count, 1, 32);
+        }
+        else if (IsDroMatrixMode)
+        {
+            NumericReadoutCount = Math.Clamp(count, 1, 32);
+        }
+        else
+        {
+            VerticalBarsReadoutCount = Math.Clamp(count, 1, 32);
+        }
+        SyncScreenLayout();
+    }
+
+    private void SyncScreenLayout()
+    {
+        if (_isSyncingLayout) return;
+        if (SelectedPart != null && _screenLayoutService != null)
+        {
+            _screenLayoutService.SaveLayout(SelectedPart.Id, new PartScreenLayout
+            {
+                VerticalBarsCount = Math.Clamp(VerticalBarsReadoutCount, 1, 32),
+                HorizontalBarsCount = Math.Clamp(HorizontalBarsReadoutCount, 1, 32),
+                NumericReadoutCount = Math.Clamp(NumericReadoutCount, 1, 32)
+            });
+        }
+        RefreshDisplayedTiles();
+    }
+
     [RelayCommand]
     public void CycleDisplayMode()
     {
