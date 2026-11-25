@@ -56,11 +56,56 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     // Filtered Tiles for live display based on Orbit GCS Screen Layout limits
     public ObservableCollection<CharacteristicTileViewModel> DisplayedTiles { get; } = [];
 
+    [ObservableProperty]
+    private int _currentPageIndex = 0;
+
+    [ObservableProperty]
+    private int _totalBarsCount = 8;
+
+    [ObservableProperty]
+    private int _barsPerPage = 3;
+
+    [ObservableProperty]
+    private string _pageInfoText = "Channels 1–3 of 8";
+
+    [ObservableProperty]
+    private bool _canGoPreviousPage;
+
+    [ObservableProperty]
+    private bool _canGoNextPage;
+
+    [ObservableProperty]
+    private bool _hasMultiplePages;
+
+    [RelayCommand]
+    public void NextPage()
+    {
+        if (CanGoNextPage)
+        {
+            CurrentPageIndex++;
+            RefreshDisplayedTiles();
+        }
+    }
+
+    [RelayCommand]
+    public void PreviousPage()
+    {
+        if (CanGoPreviousPage)
+        {
+            CurrentPageIndex--;
+            RefreshDisplayedTiles();
+        }
+    }
+
     public void RefreshDisplayedTiles()
     {
         if (CharacteristicTiles.Count == 0)
         {
             DisplayedTiles.Clear();
+            HasMultiplePages = false;
+            CanGoPreviousPage = false;
+            CanGoNextPage = false;
+            PageInfoText = string.Empty;
             return;
         }
 
@@ -83,25 +128,52 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         }
 
         limit = Math.Clamp(limit, 1, CharacteristicTiles.Count);
+        TotalBarsCount = limit;
 
-        if (DisplayedTiles.Count == limit)
+        if (IsColumnBarsMode || IsVerticalBarsMode)
         {
-            bool identical = true;
+            // Lock visible window to 3 bars so columns always remain at full readable width
+            BarsPerPage = 3;
+            int maxPages = Math.Max(1, (int)Math.Ceiling((double)TotalBarsCount / BarsPerPage));
+            if (CurrentPageIndex >= maxPages)
+            {
+                CurrentPageIndex = maxPages - 1;
+            }
+            if (CurrentPageIndex < 0)
+            {
+                CurrentPageIndex = 0;
+            }
+
+            int startIndex = CurrentPageIndex * BarsPerPage;
+            int count = Math.Min(BarsPerPage, TotalBarsCount - startIndex);
+
+            HasMultiplePages = TotalBarsCount > BarsPerPage;
+            CanGoPreviousPage = CurrentPageIndex > 0;
+            CanGoNextPage = (CurrentPageIndex + 1) * BarsPerPage < TotalBarsCount;
+
+            int endChannel = Math.Min(startIndex + count, TotalBarsCount);
+            PageInfoText = TotalBarsCount > BarsPerPage
+                ? $"Channels {startIndex + 1}–{endChannel} of {TotalBarsCount}"
+                : $"Channels 1–{TotalBarsCount}";
+
+            DisplayedTiles.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                DisplayedTiles.Add(CharacteristicTiles[startIndex + i]);
+            }
+        }
+        else
+        {
+            HasMultiplePages = false;
+            CanGoPreviousPage = false;
+            CanGoNextPage = false;
+            PageInfoText = $"Channels 1–{limit}";
+
+            DisplayedTiles.Clear();
             for (int i = 0; i < limit; i++)
             {
-                if (DisplayedTiles[i] != CharacteristicTiles[i])
-                {
-                    identical = false;
-                    break;
-                }
+                DisplayedTiles.Add(CharacteristicTiles[i]);
             }
-            if (identical) return;
-        }
-
-        DisplayedTiles.Clear();
-        for (int i = 0; i < limit; i++)
-        {
-            DisplayedTiles.Add(CharacteristicTiles[i]);
         }
     }
 
@@ -526,6 +598,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     private async Task LoadCharacteristicsForPartAsync(Part? part)
     {
         CharacteristicTiles.Clear();
+        CurrentPageIndex = 0;
         if (part == null) return;
 
         var fullPart = await _partService.GetPartWithCharacteristicsAsync(part.Id);

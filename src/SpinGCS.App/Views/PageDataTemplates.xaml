@@ -126,6 +126,52 @@
                         Background="#F5F5F5"
                         Foreground="#1565C0"
                         Margin="4,0,1,0" />
+
+                <!-- Channel Pagination Pill (active when multiple 3-bar pages exist) -->
+                <Border Visibility="{Binding HasMultiplePages, Converter={StaticResource BooleanToVisibilityConverter}}"
+                        Background="#E3F2FD"
+                        BorderBrush="#90CAF9"
+                        BorderThickness="1"
+                        CornerRadius="3"
+                        Padding="3,1"
+                        Margin="6,0,1,0">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Command="{Binding PreviousPageCommand}"
+                            IsEnabled="{Binding CanGoPreviousPage}"
+                            Content="◀"
+                            Width="22"
+                            Height="20"
+                            Padding="0"
+                            FontSize="10"
+                            FontWeight="Bold"
+                            Background="#FFFFFF"
+                            BorderBrush="#90CAF9"
+                            BorderThickness="1"
+                            Foreground="#1565C0"
+                            ToolTip="Previous 3 Bars" />
+
+                    <TextBlock Text="{Binding PageInfoText}"
+                               FontWeight="Bold"
+                               FontSize="10.5"
+                               Foreground="#0D47A1"
+                               VerticalAlignment="Center"
+                               Margin="6,0" />
+
+                    <Button Command="{Binding NextPageCommand}"
+                            IsEnabled="{Binding CanGoNextPage}"
+                            Content="▶"
+                            Width="22"
+                            Height="20"
+                            Padding="0"
+                            FontSize="10"
+                            FontWeight="Bold"
+                            Background="#FFFFFF"
+                            BorderBrush="#90CAF9"
+                            BorderThickness="1"
+                            Foreground="#1565C0"
+                            ToolTip="Next 3 Bars" />
+                  </StackPanel>
+                </Border>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -144,13 +190,50 @@
         <!-- A. MAIN VIEWING OPTIONS -->
         <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#BDBDBD" BorderThickness="1">
           <Grid>
+            <Grid.ColumnDefinitions>
+              <!-- Left Navigation Arrow (auto width) -->
+              <ColumnDefinition Width="Auto" />
+              <!-- Center View Workspace -->
+              <ColumnDefinition Width="*" />
+              <!-- Right Navigation Arrow (auto width) -->
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 1. Left Arrow Button (visible when CanGoPreviousPage) -->
+            <Button Grid.Column="0"
+                    Command="{Binding PreviousPageCommand}"
+                    Visibility="{Binding CanGoPreviousPage, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    Width="36"
+                    Background="#F0F4F8"
+                    BorderBrush="#CFD8DC"
+                    BorderThickness="0,0,1,0"
+                    ToolTip="Previous 3 Bars (Left Arrow)"
+                    Cursor="Hand">
+              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Path Data="M 12,2 L 2,14 L 12,26"
+                      Stroke="#1565C0"
+                      StrokeThickness="3.5"
+                      StrokeStartLineCap="Round"
+                      StrokeEndLineCap="Round"
+                      HorizontalAlignment="Center" />
+                <TextBlock Text="PREV"
+                           FontSize="9"
+                           FontWeight="Bold"
+                           Foreground="#1565C0"
+                           HorizontalAlignment="Center"
+                           Margin="0,6,0,0" />
+              </StackPanel>
+            </Button>
+
+            <!-- Center Content (View 0, View 1, View 2, View 3) in Grid.Column="1" -->
+            <Grid Grid.Column="1">
 
             <!-- VIEW 0: COLUMN GAUGES (Dynamic Filled Bar & Tolerance Threshold Representation from Orbit GCS) -->
             <Grid Visibility="{Binding IsColumnBarsMode, Converter={StaticResource BooleanToVisibilityConverter}}">
               <ItemsControl ItemsSource="{Binding DisplayedTiles}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <UniformGrid Rows="1" />
+                    <UniformGrid Rows="1" Columns="3" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -344,7 +427,7 @@
               <ItemsControl ItemsSource="{Binding DisplayedTiles}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <UniformGrid Rows="1" />
+                    <UniformGrid Rows="1" Columns="3" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -723,6 +806,33 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </Grid>
+            </Grid>
+
+            <!-- 2. Right Arrow Button (visible when CanGoNextPage) -->
+            <Button Grid.Column="2"
+                    Command="{Binding NextPageCommand}"
+                    Visibility="{Binding CanGoNextPage, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    Width="36"
+                    Background="#F0F4F8"
+                    BorderBrush="#CFD8DC"
+                    BorderThickness="1,0,0,0"
+                    ToolTip="Next 3 Bars (Right Arrow)"
+                    Cursor="Hand">
+              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Path Data="M 2,2 L 12,14 L 2,26"
+                      Stroke="#1565C0"
+                      StrokeThickness="3.5"
+                      StrokeStartLineCap="Round"
+                      StrokeEndLineCap="Round"
+                      HorizontalAlignment="Center" />
+                <TextBlock Text="NEXT"
+                           FontSize="9"
+                           FontWeight="Bold"
+                           Foreground="#1565C0"
+                           HorizontalAlignment="Center"
+                           Margin="0,6,0,0" />
+              </StackPanel>
+            </Button>
           </Grid>
         </Border>
 
@@ -907,6 +1017,36 @@
                     Foreground="#1976D2"
                     ToolTip="Configure display layout and number of channels per screen"
                     Margin="3,0" />
+
+            <!-- Paging Buttons beside Set Display -->
+            <Button Command="{Binding PreviousPageCommand}"
+                    Visibility="{Binding HasMultiplePages, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    IsEnabled="{Binding CanGoPreviousPage}"
+                    Content="◀ Prev 3"
+                    MinWidth="68"
+                    Height="26"
+                    FontSize="11"
+                    FontWeight="SemiBold"
+                    Background="#FAFAFA"
+                    BorderBrush="#90CAF9"
+                    BorderThickness="1"
+                    Foreground="#1565C0"
+                    ToolTip="Previous 3 Bars"
+                    Margin="2,0" />
+
+            <Button Command="{Binding NextPageCommand}"
+                    Visibility="{Binding HasMultiplePages, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    IsEnabled="{Binding CanGoNextPage}"
+                    Content="Next 3 ▶"
+                    MinWidth="68"
+                    Height="26"
+                    FontSize="11"
+                    FontWeight="SemiBold"
+                    Background="#1976D2"
+                    BorderThickness="0"
+                    Foreground="#FFFFFF"
+                    ToolTip="Next 3 Bars"
+                    Margin="2,0" />
             <Button Command="{Binding RemasterCommand}"
                     Content="Remaster"
                     MinWidth="76"
