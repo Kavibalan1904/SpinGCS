@@ -240,6 +240,23 @@ public static class DatabaseInitializer
                 }
                 await context.SaveChangesAsync(ct);
             }
+
+            // Ensure all simulator calibrations remain cleanly initialized at 0.0 offset
+            var simCals = await context.Calibrations.ToListAsync(ct);
+            foreach (var cal in simCals)
+            {
+                var ch = await context.Channels.FindAsync([cal.ChannelId], ct);
+                if (ch != null)
+                {
+                    var dev = await context.Devices.FindAsync([ch.DeviceId], ct);
+                    if (dev?.DriverId == "Simulator" && (cal.Offset != 0.0 || cal.Gain != 1.0))
+                    {
+                        cal.Offset = 0.0;
+                        cal.Gain = 1.0;
+                    }
+                }
+            }
+            await context.SaveChangesAsync(ct);
         }
         else if (!await context.Parts.AnyAsync(p => p.Name.Contains("8-Point"), ct))
         {

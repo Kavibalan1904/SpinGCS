@@ -316,9 +316,9 @@
 
                         <!-- 3 Stacked Buttons: Abs, Zero, Preset -->
                         <StackPanel Grid.Row="4" Margin="2,0,2,2">
-                          <Button Command="{Binding AbsCommand}" Content="Abs" Height="24" Background="#F8FAFC" BorderBrush="#1976D2" BorderThickness="1" Foreground="#000000" FontSize="11" Margin="0,1" Padding="0" />
-                          <Button Command="{Binding ZeroCommand}" Content="Zero" Height="24" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" Foreground="#000000" FontSize="11" Margin="0,1" Padding="0" />
-                          <Button Command="{Binding PresetCommand}" Content="Preset" Height="24" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" Foreground="#000000" FontSize="11" Margin="0,1" Padding="0" />
+                          <Button Command="{Binding AbsCommand}" Content="Abs" Height="24" Background="{Binding AbsButtonBackground}" BorderBrush="{Binding AbsButtonBorder}" BorderThickness="1" Foreground="{Binding AbsButtonForeground}" FontSize="11" Margin="0,1" Padding="0" />
+                          <Button Command="{Binding ZeroCommand}" Content="Zero" Height="24" Background="{Binding ZeroButtonBackground}" BorderBrush="{Binding ZeroButtonBorder}" BorderThickness="1" Foreground="{Binding ZeroButtonForeground}" FontSize="11" Margin="0,1" Padding="0" />
+                          <Button Command="{Binding PresetCommand}" Content="Preset" Height="24" Background="{Binding PresetButtonBackground}" BorderBrush="{Binding PresetButtonBorder}" BorderThickness="1" Foreground="{Binding PresetButtonForeground}" FontSize="11" Margin="0,1" Padding="0" />
                         </StackPanel>
                       </Grid>
                     </Border>
@@ -468,30 +468,30 @@
                           <Button Command="{Binding AbsCommand}"
                                   Content="Abs"
                                   Height="24"
-                                  Background="#F8FAFC"
-                                  BorderBrush="#1976D2"
+                                  Background="{Binding AbsButtonBackground}"
+                                  BorderBrush="{Binding AbsButtonBorder}"
                                   BorderThickness="1"
-                                  Foreground="#000000"
+                                  Foreground="{Binding AbsButtonForeground}"
                                   FontSize="11"
                                   Margin="0,1"
                                   Padding="0" />
                           <Button Command="{Binding ZeroCommand}"
                                   Content="Zero"
                                   Height="24"
-                                  Background="#E0E0E0"
-                                  BorderBrush="#BDBDBD"
+                                  Background="{Binding ZeroButtonBackground}"
+                                  BorderBrush="{Binding ZeroButtonBorder}"
                                   BorderThickness="1"
-                                  Foreground="#000000"
+                                  Foreground="{Binding ZeroButtonForeground}"
                                   FontSize="11"
                                   Margin="0,1"
                                   Padding="0" />
                           <Button Command="{Binding PresetCommand}"
                                   Content="Preset"
                                   Height="24"
-                                  Background="#E0E0E0"
-                                  BorderBrush="#BDBDBD"
+                                  Background="{Binding PresetButtonBackground}"
+                                  BorderBrush="{Binding PresetButtonBorder}"
                                   BorderThickness="1"
-                                  Foreground="#000000"
+                                  Foreground="{Binding PresetButtonForeground}"
                                   FontSize="11"
                                   Margin="0,1"
                                   Padding="0" />
@@ -546,36 +546,36 @@
                                      Margin="0,0,20,0" />
                         </Border>
 
-                        <!-- Abs, Preset, Zero Buttons -->
+                        <!-- Abs, Zero, Preset Buttons -->
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="6,0">
                           <Button Command="{Binding AbsCommand}"
                                   Content="Abs"
                                   Width="58"
                                   Height="34"
-                                  Background="#F8FAFC"
-                                  BorderBrush="#1976D2"
+                                  Background="{Binding AbsButtonBackground}"
+                                  BorderBrush="{Binding AbsButtonBorder}"
                                   BorderThickness="1"
-                                  Foreground="#000000"
-                                  FontSize="12"
-                                  Margin="0,0,4,0" />
-                          <Button Command="{Binding PresetCommand}"
-                                  Content="Preset"
-                                  Width="64"
-                                  Height="34"
-                                  Background="#E0E0E0"
-                                  BorderBrush="#BDBDBD"
-                                  BorderThickness="1"
-                                  Foreground="#000000"
+                                  Foreground="{Binding AbsButtonForeground}"
                                   FontSize="12"
                                   Margin="0,0,4,0" />
                           <Button Command="{Binding ZeroCommand}"
                                   Content="Zero"
                                   Width="58"
                                   Height="34"
-                                  Background="#E0E0E0"
-                                  BorderBrush="#BDBDBD"
+                                  Background="{Binding ZeroButtonBackground}"
+                                  BorderBrush="{Binding ZeroButtonBorder}"
                                   BorderThickness="1"
-                                  Foreground="#000000"
+                                  Foreground="{Binding ZeroButtonForeground}"
+                                  FontSize="12"
+                                  Margin="0,0,4,0" />
+                          <Button Command="{Binding PresetCommand}"
+                                  Content="Preset"
+                                  Width="64"
+                                  Height="34"
+                                  Background="{Binding PresetButtonBackground}"
+                                  BorderBrush="{Binding PresetButtonBorder}"
+                                  BorderThickness="1"
+                                  Foreground="{Binding PresetButtonForeground}"
                                   FontSize="12" />
                         </StackPanel>
                       </Grid>
@@ -612,9 +612,9 @@
                         <DockPanel Grid.Row="1" LastChildFill="True">
                           <!-- Left: Abs, Zero, Preset Buttons -->
                           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,14,0">
-                            <Button Command="{Binding AbsCommand}" Content="Abs" Width="46" Height="24" Background="#F8FAFC" BorderBrush="#1976D2" BorderThickness="1" Foreground="#000000" FontSize="11" Margin="0,0,4,0" />
-                            <Button Command="{Binding ZeroCommand}" Content="Zero" Width="46" Height="24" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" Foreground="#000000" FontSize="11" Margin="0,0,4,0" />
-                            <Button Command="{Binding PresetCommand}" Content="Preset" Width="50" Height="24" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" Foreground="#000000" FontSize="11" />
+                            <Button Command="{Binding AbsCommand}" Content="Abs" Width="46" Height="24" Background="{Binding AbsButtonBackground}" BorderBrush="{Binding AbsButtonBorder}" BorderThickness="1" Foreground="{Binding AbsButtonForeground}" FontSize="11" Margin="0,0,4,0" />
+                            <Button Command="{Binding ZeroCommand}" Content="Zero" Width="46" Height="24" Background="{Binding ZeroButtonBackground}" BorderBrush="{Binding ZeroButtonBorder}" BorderThickness="1" Foreground="{Binding ZeroButtonForeground}" FontSize="11" Margin="0,0,4,0" />
+                            <Button Command="{Binding PresetCommand}" Content="Preset" Width="50" Height="24" Background="{Binding PresetButtonBackground}" BorderBrush="{Binding PresetButtonBorder}" BorderThickness="1" Foreground="{Binding PresetButtonForeground}" FontSize="11" />
                           </StackPanel>
 
                           <!-- Right: Rectangular DRO Box -->

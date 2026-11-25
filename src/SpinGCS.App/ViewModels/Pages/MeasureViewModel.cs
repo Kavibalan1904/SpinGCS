@@ -301,6 +301,12 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     public async Task RunBootSweepAsync()
     {
         await Task.Delay(400);
+        int waitCount = 0;
+        while (CharacteristicTiles.Count == 0 && waitCount < 20)
+        {
+            await Task.Delay(100);
+            waitCount++;
+        }
         if (CharacteristicTiles.Count == 0) return;
 
         IsBootSweepActive = true;
@@ -331,7 +337,10 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
 
         IsBootSweepActive = false;
 
-        // Zero is the default
+        // Immediately update live readings from the acquisition engine
+        UpdateLiveTileReadings();
+
+        // Zero is the default: tare all active channels to current resting probe positions
         ZeroAll();
         StatusBannerMessage = "System ready. All scales zeroed (0.0000 mm default). Inspection active.";
     }
@@ -347,7 +356,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
             if (max <= 0) max = 1.0;
 
             decimal sweepValue = (decimal)(factor * max);
-            tile.UpdateReading(sweepValue, SampleQuality.Good, false);
+            tile.UpdateSweepReading(sweepValue);
         }
     }
 
@@ -614,6 +623,41 @@ public partial class CharacteristicTileViewModel : ObservableObject
     private bool _isZeroMode = true; // Default to relative Zero/Mastering mode so 0.0000 rests at center 0.00E0
 
     [ObservableProperty]
+    private bool _isAbsMode = false;
+
+    [ObservableProperty]
+    private bool _isPresetMode = false;
+
+    [ObservableProperty]
+    private string _zeroButtonBackground = "#E3F2FD";
+
+    [ObservableProperty]
+    private string _zeroButtonBorder = "#1976D2";
+
+    [ObservableProperty]
+    private string _zeroButtonForeground = "#0D47A1";
+
+    [ObservableProperty]
+    private string _absButtonBackground = "#F5F5F5";
+
+    [ObservableProperty]
+    private string _absButtonBorder = "#CCCCCC";
+
+    [ObservableProperty]
+    private string _absButtonForeground = "#424242";
+
+    [ObservableProperty]
+    private string _presetButtonBackground = "#F5F5F5";
+
+    [ObservableProperty]
+    private string _presetButtonBorder = "#CCCCCC";
+
+    [ObservableProperty]
+    private string _presetButtonForeground = "#424242";
+
+    private bool _hasInitialTare;
+
+    [ObservableProperty]
     private string _uslTextColor = "#000000";
 
     [ObservableProperty]
@@ -748,6 +792,53 @@ public partial class CharacteristicTileViewModel : ObservableObject
             UslTextColor = "#D32F2F";
             LslTextColor = "#D32F2F";
         }
+        UpdateModeStyles();
+    }
+
+    public void UpdateModeStyles()
+    {
+        if (IsZeroMode)
+        {
+            ZeroButtonBackground = "#E3F2FD";
+            ZeroButtonBorder = "#1976D2";
+            ZeroButtonForeground = "#0D47A1";
+
+            AbsButtonBackground = "#F5F5F5";
+            AbsButtonBorder = "#CCCCCC";
+            AbsButtonForeground = "#424242";
+
+            PresetButtonBackground = "#F5F5F5";
+            PresetButtonBorder = "#CCCCCC";
+            PresetButtonForeground = "#424242";
+        }
+        else if (IsAbsMode)
+        {
+            AbsButtonBackground = "#E3F2FD";
+            AbsButtonBorder = "#1976D2";
+            AbsButtonForeground = "#0D47A1";
+
+            ZeroButtonBackground = "#F5F5F5";
+            ZeroButtonBorder = "#CCCCCC";
+            ZeroButtonForeground = "#424242";
+
+            PresetButtonBackground = "#F5F5F5";
+            PresetButtonBorder = "#CCCCCC";
+            PresetButtonForeground = "#424242";
+        }
+        else if (IsPresetMode)
+        {
+            PresetButtonBackground = "#E3F2FD";
+            PresetButtonBorder = "#1976D2";
+            PresetButtonForeground = "#0D47A1";
+
+            ZeroButtonBackground = "#F5F5F5";
+            ZeroButtonBorder = "#CCCCCC";
+            ZeroButtonForeground = "#424242";
+
+            AbsButtonBackground = "#F5F5F5";
+            AbsButtonBorder = "#CCCCCC";
+            AbsButtonForeground = "#424242";
+        }
     }
 
     public void ApplyConfig(DimensionConfig cfg)
@@ -783,6 +874,11 @@ public partial class CharacteristicTileViewModel : ObservableObject
     {
         TareOffset = RawDisplayValue;
         IsZeroMode = true;
+        IsAbsMode = false;
+        IsPresetMode = false;
+        _hasInitialTare = true;
+        UpdateModeStyles();
+        UpdateReading(RawDisplayValue, SampleQuality.Good, IsFaulted);
     }
 
     [RelayCommand]
@@ -790,6 +886,10 @@ public partial class CharacteristicTileViewModel : ObservableObject
     {
         TareOffset = 0m;
         IsZeroMode = false;
+        IsAbsMode = true;
+        IsPresetMode = false;
+        UpdateModeStyles();
+        UpdateReading(RawDisplayValue, SampleQuality.Good, IsFaulted);
     }
 
     [RelayCommand]
@@ -797,6 +897,10 @@ public partial class CharacteristicTileViewModel : ObservableObject
     {
         TareOffset = RawDisplayValue - Nominal;
         IsZeroMode = false;
+        IsAbsMode = false;
+        IsPresetMode = true;
+        UpdateModeStyles();
+        UpdateReading(RawDisplayValue, SampleQuality.Good, IsFaulted);
     }
 
     [RelayCommand]
@@ -806,6 +910,50 @@ public partial class CharacteristicTileViewModel : ObservableObject
         MaxValue = CurrentValue;
         TirValue = 0m;
         PeakTrackingString = $"Min: {MinValue:F4} | Max: {MaxValue:F4} | TIR: 0.0000";
+    }
+
+    public void UpdateSweepReading(decimal sweepVal)
+    {
+        CurrentValue = sweepVal;
+
+        string fmt = $"0.{new string('0', Math.Clamp(Resolution, 1, 6))}";
+        DisplayValueFormatted = sweepVal.ToString(fmt, CultureInfo.InvariantCulture);
+        DisplayValueString = $"{sweepVal.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
+        DeviationString = $"Δ: {sweepVal.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
+
+        decimal upperTol = Usl - Nominal;
+        if (upperTol <= 0) upperTol = 0.0200m;
+
+        double ratio = (double)(sweepVal / upperTol);
+        double needleY = 150.0 - (ratio * 26.0);
+        PointerOffsetY = Math.Clamp(needleY, 20.0, 280.0);
+        double needleX = 220.0 + (ratio * 40.0);
+        PointerOffsetX = Math.Clamp(needleX, 20.0, 420.0);
+
+        double colBottom = 264.0;
+        double colHeight = 240.0;
+
+        double sMax;
+        double sMin;
+        if (Config != null && Config.ScaleMax > Config.ScaleMin)
+        {
+            sMax = Config.ScaleMax;
+            sMin = Config.ScaleMin;
+        }
+        else
+        {
+            sMax = (double)upperTol * 2.5;
+            sMin = -(double)upperTol * 2.5;
+        }
+
+        double span = sMax - sMin;
+        if (Math.Abs(span) < 1e-6) span = 1.0;
+
+        double readingRatio = Math.Clamp(((double)sweepVal - sMin) / span, 0.0, 1.0);
+        ColumnBarHeight = readingRatio * colHeight;
+        ColumnBarTopY = colBottom - ColumnBarHeight;
+        ColumnLiveLineY = ColumnBarTopY;
+        ColumnBarBrush = "#43A047";
     }
 
     public void UpdateReading(decimal rawVal, SampleQuality quality, bool isFault)
@@ -821,6 +969,12 @@ public partial class CharacteristicTileViewModel : ObservableObject
             StatusBadgeText = quality.ToString().ToUpperInvariant();
             StatusColorKey = "BrushStatusReject";
             return;
+        }
+
+        if (IsZeroMode && !_hasInitialTare)
+        {
+            TareOffset = rawVal;
+            _hasInitialTare = true;
         }
 
         decimal effectiveVal = rawVal - TareOffset;
