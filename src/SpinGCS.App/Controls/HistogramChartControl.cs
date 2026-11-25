@@ -1,0 +1,410 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Media;
+using SpinGCS.Spc;
+
+namespace SpinGCS.App.Controls;
+
+public class HistogramChartControl : FrameworkElement
+{
+    public static readonly DependencyProperty CapabilityProperty =
+        DependencyProperty.Register(
+            nameof(Capability),
+            typeof(CapabilityMetrics),
+            typeof(HistogramChartControl),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty NominalProperty =
+        DependencyProperty.Register(
+            nameof(Nominal),
+            typeof(double),
+            typeof(HistogramChartControl),
+            new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty UslProperty =
+        DependencyProperty.Register(
+            nameof(Usl),
+            typeof(double),
+            typeof(HistogramChartControl),
+            new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty LslProperty =
+        DependencyProperty.Register(
+            nameof(Lsl),
+            typeof(double),
+            typeof(HistogramChartControl),
+            new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty TitleProperty =
+        DependencyProperty.Register(
+            nameof(Title),
+            typeof(string),
+            typeof(HistogramChartControl),
+            new FrameworkPropertyMetadata("Process Capability Histogram & Normal Distribution", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty UnitsProperty =
+        DependencyProperty.Register(
+            nameof(Units),
+            typeof(string),
+            typeof(HistogramChartControl),
+            new FrameworkPropertyMetadata("mm", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty DecimalPlacesProperty =
+        DependencyProperty.Register(
+            nameof(DecimalPlaces),
+            typeof(int),
+            typeof(HistogramChartControl),
+            new FrameworkPropertyMetadata(4, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public CapabilityMetrics? Capability
+    {
+        get => (CapabilityMetrics?)GetValue(CapabilityProperty);
+        set => SetValue(CapabilityProperty, value);
+    }
+
+    public double Nominal
+    {
+        get => (double)GetValue(NominalProperty);
+        set => SetValue(NominalProperty, value);
+    }
+
+    public double Usl
+    {
+        get => (double)GetValue(UslProperty);
+        set => SetValue(UslProperty, value);
+    }
+
+    public double Lsl
+    {
+        get => (double)GetValue(LslProperty);
+        set => SetValue(LslProperty, value);
+    }
+
+    public string Title
+    {
+        get => (string)GetValue(TitleProperty);
+        set => SetValue(TitleProperty, value);
+    }
+
+    public string Units
+    {
+        get => (string)GetValue(UnitsProperty);
+        set => SetValue(UnitsProperty, value);
+    }
+
+    public int DecimalPlaces
+    {
+        get => (int)GetValue(DecimalPlacesProperty);
+        set => SetValue(DecimalPlacesProperty, value);
+    }
+
+    private static readonly Typeface DefaultTypeface = new("Segoe UI");
+    private static readonly Typeface BoldTypeface = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+    private static readonly Typeface MonoTypeface = new("Consolas");
+    private static readonly Typeface MonoBoldTypeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+
+    protected override void OnRender(DrawingContext drawingContext)
+    {
+        base.OnRender(drawingContext);
+
+        double w = ActualWidth;
+        double h = ActualHeight;
+        if (w < 80 || h < 60) return;
+
+        double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+
+        // Background
+        var bgBrush = new SolidColorBrush(Color.FromRgb(250, 250, 250));
+        bgBrush.Freeze();
+        var borderPen = new Pen(new SolidColorBrush(Color.FromRgb(224, 224, 224)), 1.0);
+        borderPen.Freeze();
+        drawingContext.DrawRoundedRectangle(bgBrush, borderPen, new Rect(0, 0, w, h), 4, 4);
+
+        if (Capability == null || Capability.Bins == null || Capability.Bins.Count == 0)
+        {
+            DrawEmptyState(drawingContext, w, h, dpi, Title);
+            return;
+        }
+
+        var bins = Capability.Bins;
+        int totalN = bins.Sum(b => b.Count);
+        if (totalN == 0)
+        {
+            DrawEmptyState(drawingContext, w, h, dpi, Title);
+            return;
+        }
+
+        double leftMargin = 55.0;
+        double rightMargin = 55.0;
+        double topMargin = 32.0;
+        double bottomMargin = 40.0;
+
+        double plotW = Math.Max(20, w - leftMargin - rightMargin);
+        double plotH = Math.Max(20, h - topMargin - bottomMargin);
+
+        // Determine X-axis range across bins and spec limits
+        double minX = Math.Min(Capability.Lsl, bins.Min(b => b.LowerBound));
+        double maxX = Math.Max(Capability.Usl, bins.Max(b => b.UpperBound));
+        double rangeX = maxX - minX;
+        if (rangeX < 1e-7) rangeX = 0.01;
+        minX -= rangeX * 0.05;
+        maxX += rangeX * 0.05;
+        rangeX = maxX - minX;
+
+        // Determine Y-axis peak (both for bars and normal curve)
+        double binWidth = bins.Count > 0 ? (bins[0].UpperBound - bins[0].LowerBound) : (rangeX / 10.0);
+        int maxBarCount = bins.Max(b => b.Count);
+
+        double maxNormalY = 0.0;
+        if (Capability.FittedNormalY != null && Capability.FittedNormalY.Count > 0)
+        {
+            maxNormalY = Capability.FittedNormalY.Max() * binWidth * totalN;
+        }
+
+        double maxCountY = Math.Max(maxBarCount, maxNormalY) * 1.25;
+        if (maxCountY < 1.0) maxCountY = 1.0;
+
+        double MapX(double val) => leftMargin + ((val - minX) / rangeX * plotW);
+        double MapY(double countVal) => topMargin + plotH - ((countVal / maxCountY) * plotH);
+
+        // Plot Area Background
+        var plotBgBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
+        plotBgBrush.Freeze();
+        var plotBorderPen = new Pen(new SolidColorBrush(Color.FromRgb(200, 200, 200)), 1.0);
+        plotBorderPen.Freeze();
+        drawingContext.DrawRectangle(plotBgBrush, plotBorderPen, new Rect(leftMargin, topMargin, plotW, plotH));
+
+        // Horizontal Gridlines for Counts
+        var gridPen = new Pen(new SolidColorBrush(Color.FromRgb(240, 240, 240)), 1.0);
+        gridPen.Freeze();
+        int yTicks = 4;
+        for (int i = 1; i <= yTicks; i++)
+        {
+            double countLevel = (maxCountY / yTicks) * i;
+            double gy = MapY(countLevel);
+            drawingContext.DrawLine(gridPen, new Point(leftMargin, gy), new Point(leftMargin + plotW, gy));
+
+            var countText = new FormattedText(
+                ((int)Math.Round(countLevel)).ToString(CultureInfo.InvariantCulture),
+                CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                MonoTypeface,
+                8.5,
+                new SolidColorBrush(Color.FromRgb(150, 150, 150)),
+                dpi);
+            drawingContext.DrawText(countText, new Point(leftMargin - countText.Width - 4, gy - 6));
+        }
+
+        // Title
+        var titleText = new FormattedText(
+            $"{Title} (N={totalN})",
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            BoldTypeface,
+            12.0,
+            new SolidColorBrush(Color.FromRgb(33, 33, 33)),
+            dpi);
+        drawingContext.DrawText(titleText, new Point(leftMargin, 8));
+
+        // Draw Histogram Bars
+        var barFillBrush = new SolidColorBrush(Color.FromRgb(66, 165, 245)); // Material Blue
+        barFillBrush.Freeze();
+        var barStrokePen = new Pen(new SolidColorBrush(Color.FromRgb(25, 118, 210)), 1.0);
+        barStrokePen.Freeze();
+
+        string numFmt = $"F{Math.Clamp(DecimalPlaces, 2, 5)}";
+
+        for (int i = 0; i < bins.Count; i++)
+        {
+            var bin = bins[i];
+            double bx1 = MapX(bin.LowerBound);
+            double bx2 = MapX(bin.UpperBound);
+            double barWidth = Math.Max(1.0, bx2 - bx1 - 1.5);
+            double barH = (bin.Count / maxCountY) * plotH;
+            double by = topMargin + plotH - barH;
+
+            drawingContext.DrawRectangle(barFillBrush, barStrokePen, new Rect(bx1 + 0.75, by, barWidth, barH));
+
+            // Count label on top of bar
+            if (bin.Count > 0)
+            {
+                var label = new FormattedText(
+                    bin.Count.ToString(CultureInfo.InvariantCulture),
+                    CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight,
+                    BoldTypeface,
+                    8.5,
+                    new SolidColorBrush(Color.FromRgb(30, 70, 120)),
+                    dpi);
+                drawingContext.DrawText(label, new Point(bx1 + (barWidth - label.Width) / 2.0, by - 12));
+            }
+
+            // X-axis label on alternate bins
+            if (i % 2 == 0 || i == bins.Count - 1)
+            {
+                var midText = new FormattedText(
+                    bin.Midpoint.ToString(numFmt, CultureInfo.InvariantCulture),
+                    CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight,
+                    MonoTypeface,
+                    8.0,
+                    new SolidColorBrush(Color.FromRgb(100, 100, 100)),
+                    dpi);
+                drawingContext.DrawText(midText, new Point(bx1 + (barWidth - midText.Width) / 2.0, topMargin + plotH + 4));
+            }
+        }
+
+        // Draw Fitted Gaussian Normal Curve
+        if (Capability.FittedNormalX != null && Capability.FittedNormalY != null && Capability.FittedNormalX.Count > 1)
+        {
+            var curveGeometry = new StreamGeometry();
+            using (var ctx = curveGeometry.Open())
+            {
+                var normX = Capability.FittedNormalX;
+                var normY = Capability.FittedNormalY;
+
+                double startPx = MapX(normX[0]);
+                double startPy = MapY(normY[0] * binWidth * totalN);
+                ctx.BeginFigure(new Point(startPx, startPy), isFilled: false, isClosed: false);
+
+                for (int k = 1; k < normX.Count; k++)
+                {
+                    double px = MapX(normX[k]);
+                    double py = MapY(normY[k] * binWidth * totalN);
+                    ctx.LineTo(new Point(px, py), isStroked: true, isSmoothJoin: true);
+                }
+            }
+            curveGeometry.Freeze();
+
+            var curvePen = new Pen(new SolidColorBrush(Color.FromRgb(142, 36, 170)), 2.5); // Purple
+            curvePen.Freeze();
+            drawingContext.DrawGeometry(null, curvePen, curveGeometry);
+        }
+
+        // Draw Spec Limit Lines: LSL, Nominal, USL
+        // 1. LSL (Red dashed vertical line)
+        if (Capability.Lsl < Capability.Usl)
+        {
+            double lslPx = MapX(Capability.Lsl);
+            if (lslPx >= leftMargin && lslPx <= leftMargin + plotW)
+            {
+                var lslPen = new Pen(new SolidColorBrush(Color.FromRgb(211, 47, 47)), 2.0)
+                {
+                    DashStyle = new DashStyle(new double[] { 5, 3 }, 0)
+                };
+                lslPen.Freeze();
+                drawingContext.DrawLine(lslPen, new Point(lslPx, topMargin), new Point(lslPx, topMargin + plotH));
+
+                var lslBadge = new FormattedText(
+                    $"LSL",
+                    CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight,
+                    BoldTypeface,
+                    9.0,
+                    new SolidColorBrush(Color.FromRgb(211, 47, 47)),
+                    dpi);
+                drawingContext.DrawText(lslBadge, new Point(lslPx - (lslBadge.Width / 2.0), topMargin + 2));
+            }
+
+            // 2. USL (Red dashed vertical line)
+            double uslPx = MapX(Capability.Usl);
+            if (uslPx >= leftMargin && uslPx <= leftMargin + plotW)
+            {
+                var uslPen = new Pen(new SolidColorBrush(Color.FromRgb(211, 47, 47)), 2.0)
+                {
+                    DashStyle = new DashStyle(new double[] { 5, 3 }, 0)
+                };
+                uslPen.Freeze();
+                drawingContext.DrawLine(uslPen, new Point(uslPx, topMargin), new Point(uslPx, topMargin + plotH));
+
+                var uslBadge = new FormattedText(
+                    $"USL",
+                    CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight,
+                    BoldTypeface,
+                    9.0,
+                    new SolidColorBrush(Color.FromRgb(211, 47, 47)),
+                    dpi);
+                drawingContext.DrawText(uslBadge, new Point(uslPx - (uslBadge.Width / 2.0), topMargin + 2));
+            }
+        }
+
+        // 3. Nominal / Target (Green solid vertical line)
+        double nomPx = MapX(Capability.Target);
+        if (nomPx >= leftMargin && nomPx <= leftMargin + plotW)
+        {
+            var nomPen = new Pen(new SolidColorBrush(Color.FromRgb(46, 125, 50)), 2.0);
+            nomPen.Freeze();
+            drawingContext.DrawLine(nomPen, new Point(nomPx, topMargin), new Point(nomPx, topMargin + plotH));
+
+            var nomBadge = new FormattedText(
+                $"NOM",
+                CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                BoldTypeface,
+                9.0,
+                new SolidColorBrush(Color.FromRgb(46, 125, 50)),
+                dpi);
+            drawingContext.DrawText(nomBadge, new Point(nomPx - (nomBadge.Width / 2.0), topMargin + 2));
+        }
+
+        // Capability Overlay Box (Top Right)
+        double badgeW = 160.0;
+        double badgeH = 50.0;
+        double badgeX = leftMargin + plotW - badgeW - 8.0;
+        double badgeY = topMargin + 8.0;
+
+        var badgeBg = new SolidColorBrush(Color.FromArgb(220, 255, 255, 255));
+        badgeBg.Freeze();
+        var badgeBorder = new Pen(new SolidColorBrush(Color.FromRgb(200, 200, 200)), 1.0);
+        badgeBorder.Freeze();
+        drawingContext.DrawRoundedRectangle(badgeBg, badgeBorder, new Rect(badgeX, badgeY, badgeW, badgeH), 4, 4);
+
+        var cpkColor = Capability.Cpk >= 1.33 ? Color.FromRgb(46, 125, 50) : (Capability.Cpk >= 1.0 ? Color.FromRgb(245, 124, 0) : Color.FromRgb(211, 47, 47));
+        var stat1 = new FormattedText(
+            $"Cp:  {Capability.Cp:F2}  |  Cpk: {Capability.Cpk:F2}",
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            MonoBoldTypeface,
+            9.5,
+            new SolidColorBrush(cpkColor),
+            dpi);
+        drawingContext.DrawText(stat1, new Point(badgeX + 8, badgeY + 6));
+
+        var stat2 = new FormattedText(
+            $"Pp:  {Capability.Pp:F2}  |  Ppk: {Capability.Ppk:F2}",
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            MonoTypeface,
+            9.5,
+            new SolidColorBrush(Color.FromRgb(50, 50, 50)),
+            dpi);
+        drawingContext.DrawText(stat2, new Point(badgeX + 8, badgeY + 20));
+
+        var stat3 = new FormattedText(
+            $"X̄: {Capability.Mean.ToString(numFmt, CultureInfo.InvariantCulture)}  σ: {Capability.StdDevWithin:F4}",
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            MonoTypeface,
+            8.5,
+            new SolidColorBrush(Color.FromRgb(100, 100, 100)),
+            dpi);
+        drawingContext.DrawText(stat3, new Point(badgeX + 8, badgeY + 34));
+    }
+
+    private static void DrawEmptyState(DrawingContext drawingContext, double w, double h, double dpi, string chartTitle)
+    {
+        var text = new FormattedText(
+            $"{chartTitle}\nNo capability / histogram data available.\nClick 'Simulate 25 Subgroups' or capture measurements to view distribution.",
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            DefaultTypeface,
+            12.0,
+            new SolidColorBrush(Color.FromRgb(120, 120, 120)),
+            dpi)
+        {
+            TextAlignment = TextAlignment.Center
+        };
+        drawingContext.DrawText(text, new Point((w - text.Width) / 2.0, (h - text.Height) / 2.0));
+    }
+}

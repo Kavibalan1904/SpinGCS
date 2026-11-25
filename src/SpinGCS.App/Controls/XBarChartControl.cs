@@ -1,0 +1,411 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Media;
+using SpinGCS.Spc;
+
+namespace SpinGCS.App.Controls;
+
+public class XBarChartControl : FrameworkElement
+{
+    public static readonly DependencyProperty XBarDataProperty =
+        DependencyProperty.Register(
+            nameof(XBarData),
+            typeof(XBarRChartData),
+            typeof(XBarChartControl),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty IMrDataProperty =
+        DependencyProperty.Register(
+            nameof(IMrData),
+            typeof(IMrChartData),
+            typeof(XBarChartControl),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty NominalProperty =
+        DependencyProperty.Register(
+            nameof(Nominal),
+            typeof(double),
+            typeof(XBarChartControl),
+            new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty UslProperty =
+        DependencyProperty.Register(
+            nameof(Usl),
+            typeof(double),
+            typeof(XBarChartControl),
+            new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty LslProperty =
+        DependencyProperty.Register(
+            nameof(Lsl),
+            typeof(double),
+            typeof(XBarChartControl),
+            new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty TitleProperty =
+        DependencyProperty.Register(
+            nameof(Title),
+            typeof(string),
+            typeof(XBarChartControl),
+            new FrameworkPropertyMetadata("X̄ Control Chart", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty UnitsProperty =
+        DependencyProperty.Register(
+            nameof(Units),
+            typeof(string),
+            typeof(XBarChartControl),
+            new FrameworkPropertyMetadata("mm", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty DecimalPlacesProperty =
+        DependencyProperty.Register(
+            nameof(DecimalPlaces),
+            typeof(int),
+            typeof(XBarChartControl),
+            new FrameworkPropertyMetadata(4, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public XBarRChartData? XBarData
+    {
+        get => (XBarRChartData?)GetValue(XBarDataProperty);
+        set => SetValue(XBarDataProperty, value);
+    }
+
+    public IMrChartData? IMrData
+    {
+        get => (IMrChartData?)GetValue(IMrDataProperty);
+        set => SetValue(IMrDataProperty, value);
+    }
+
+    public double Nominal
+    {
+        get => (double)GetValue(NominalProperty);
+        set => SetValue(NominalProperty, value);
+    }
+
+    public double Usl
+    {
+        get => (double)GetValue(UslProperty);
+        set => SetValue(UslProperty, value);
+    }
+
+    public double Lsl
+    {
+        get => (double)GetValue(LslProperty);
+        set => SetValue(LslProperty, value);
+    }
+
+    public string Title
+    {
+        get => (string)GetValue(TitleProperty);
+        set => SetValue(TitleProperty, value);
+    }
+
+    public string Units
+    {
+        get => (string)GetValue(UnitsProperty);
+        set => SetValue(UnitsProperty, value);
+    }
+
+    public int DecimalPlaces
+    {
+        get => (int)GetValue(DecimalPlacesProperty);
+        set => SetValue(DecimalPlacesProperty, value);
+    }
+
+    private static readonly Typeface DefaultTypeface = new("Segoe UI");
+    private static readonly Typeface BoldTypeface = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+    private static readonly Typeface MonoTypeface = new("Consolas");
+
+    protected override void OnRender(DrawingContext drawingContext)
+    {
+        base.OnRender(drawingContext);
+
+        double w = ActualWidth;
+        double h = ActualHeight;
+        if (w < 80 || h < 60) return;
+
+        double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+
+        // Background
+        var bgBrush = new SolidColorBrush(Color.FromRgb(250, 250, 250));
+        bgBrush.Freeze();
+        var borderPen = new Pen(new SolidColorBrush(Color.FromRgb(224, 224, 224)), 1.0);
+        borderPen.Freeze();
+        drawingContext.DrawRoundedRectangle(bgBrush, borderPen, new Rect(0, 0, w, h), 4, 4);
+
+        // Determine data points and limits
+        IReadOnlyList<double> points;
+        double ucl;
+        double cl;
+        double lcl;
+        IReadOnlyList<RunRuleViolation> violations;
+        string chartSubtitle;
+
+        if (XBarData != null && XBarData.SubgroupMeans.Count > 0)
+        {
+            points = XBarData.SubgroupMeans;
+            ucl = XBarData.XBarUcl;
+            cl = XBarData.XDoubleBar;
+            lcl = XBarData.XBarLcl;
+            violations = XBarData.Violations;
+            chartSubtitle = $"X̄ (Subgroup Means, n={points.Count})";
+        }
+        else if (IMrData != null && IMrData.Individuals.Count > 0)
+        {
+            points = IMrData.Individuals;
+            ucl = IMrData.IndividualUcl;
+            cl = IMrData.Mean;
+            lcl = IMrData.IndividualLcl;
+            violations = IMrData.Violations;
+            chartSubtitle = $"Individuals (I-Chart, n={points.Count})";
+        }
+        else
+        {
+            DrawEmptyState(drawingContext, w, h, dpi, Title);
+            return;
+        }
+
+        double leftMargin = 65.0;
+        double rightMargin = 110.0;
+        double topMargin = 32.0;
+        double bottomMargin = 32.0;
+
+        double plotW = Math.Max(20, w - leftMargin - rightMargin);
+        double plotH = Math.Max(20, h - topMargin - bottomMargin);
+
+        // Range calculation with padding
+        double minY = Math.Min(lcl, points.Min());
+        double maxY = Math.Max(ucl, points.Max());
+
+        if (Usl > Lsl)
+        {
+            minY = Math.Min(minY, Lsl);
+            maxY = Math.Max(maxY, Usl);
+        }
+
+        double range = maxY - minY;
+        if (range < 1e-7) range = 0.01;
+        minY -= range * 0.08;
+        maxY += range * 0.08;
+        range = maxY - minY;
+
+        double MapY(double val) => topMargin + plotH - ((val - minY) / range * plotH);
+        double MapX(int index, int count) => leftMargin + (count <= 1 ? plotW / 2.0 : ((double)index / (count - 1)) * plotW);
+
+        // Plot Area Background
+        var plotBgBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
+        plotBgBrush.Freeze();
+        var plotBorderPen = new Pen(new SolidColorBrush(Color.FromRgb(200, 200, 200)), 1.0);
+        plotBorderPen.Freeze();
+        drawingContext.DrawRectangle(plotBgBrush, plotBorderPen, new Rect(leftMargin, topMargin, plotW, plotH));
+
+        // Draw Title & Subtitle
+        var titleText = new FormattedText(
+            $"{Title} - {chartSubtitle}",
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            BoldTypeface,
+            12.0,
+            new SolidColorBrush(Color.FromRgb(33, 33, 33)),
+            dpi);
+        drawingContext.DrawText(titleText, new Point(leftMargin, 8));
+
+        string numFmt = $"F{Math.Clamp(DecimalPlaces, 2, 5)}";
+
+        // Draw Specification Limits (USL & LSL) if configured
+        if (Usl > Lsl)
+        {
+            double uslY = MapY(Usl);
+            if (uslY >= topMargin - 10 && uslY <= topMargin + plotH + 10)
+            {
+                var specPen = new Pen(new SolidColorBrush(Color.FromRgb(30, 136, 229)), 1.5)
+                {
+                    DashStyle = new DashStyle(new double[] { 6, 3 }, 0)
+                };
+                specPen.Freeze();
+                drawingContext.DrawLine(specPen, new Point(leftMargin, uslY), new Point(leftMargin + plotW, uslY));
+
+                var uslLabel = new FormattedText(
+                    $"USL: {Usl.ToString(numFmt, CultureInfo.InvariantCulture)}",
+                    CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight,
+                    MonoTypeface,
+                    9.5,
+                    new SolidColorBrush(Color.FromRgb(21, 101, 192)),
+                    dpi);
+                drawingContext.DrawText(uslLabel, new Point(leftMargin + plotW + 6, uslY - 6));
+            }
+
+            double lslY = MapY(Lsl);
+            if (lslY >= topMargin - 10 && lslY <= topMargin + plotH + 10)
+            {
+                var specPen = new Pen(new SolidColorBrush(Color.FromRgb(30, 136, 229)), 1.5)
+                {
+                    DashStyle = new DashStyle(new double[] { 6, 3 }, 0)
+                };
+                specPen.Freeze();
+                drawingContext.DrawLine(specPen, new Point(leftMargin, lslY), new Point(leftMargin + plotW, lslY));
+
+                var lslLabel = new FormattedText(
+                    $"LSL: {Lsl.ToString(numFmt, CultureInfo.InvariantCulture)}",
+                    CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight,
+                    MonoTypeface,
+                    9.5,
+                    new SolidColorBrush(Color.FromRgb(21, 101, 192)),
+                    dpi);
+                drawingContext.DrawText(lslLabel, new Point(leftMargin + plotW + 6, lslY - 6));
+            }
+        }
+
+        // Draw Control Limits: UCL, CL, LCL
+        // 1. UCL
+        double uclY = MapY(ucl);
+        var uclPen = new Pen(new SolidColorBrush(Color.FromRgb(229, 57, 53)), 2.0)
+        {
+            DashStyle = new DashStyle(new double[] { 4, 2 }, 0)
+        };
+        uclPen.Freeze();
+        drawingContext.DrawLine(uclPen, new Point(leftMargin, uclY), new Point(leftMargin + plotW, uclY));
+
+        var uclLabel = new FormattedText(
+            $"UCL: {ucl.ToString(numFmt, CultureInfo.InvariantCulture)}",
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            MonoTypeface,
+            9.5,
+            new SolidColorBrush(Color.FromRgb(198, 40, 40)),
+            dpi);
+        drawingContext.DrawText(uclLabel, new Point(leftMargin + plotW + 6, uclY - 6));
+
+        // 2. Center Line (CL)
+        double clY = MapY(cl);
+        var clPen = new Pen(new SolidColorBrush(Color.FromRgb(46, 125, 50)), 2.0);
+        clPen.Freeze();
+        drawingContext.DrawLine(clPen, new Point(leftMargin, clY), new Point(leftMargin + plotW, clY));
+
+        var clLabel = new FormattedText(
+            $"CL:  {cl.ToString(numFmt, CultureInfo.InvariantCulture)}",
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            MonoTypeface,
+            9.5,
+            new SolidColorBrush(Color.FromRgb(46, 125, 50)),
+            dpi);
+        drawingContext.DrawText(clLabel, new Point(leftMargin + plotW + 6, clY - 6));
+
+        // 3. LCL
+        double lclY = MapY(lcl);
+        var lclPen = new Pen(new SolidColorBrush(Color.FromRgb(229, 57, 53)), 2.0)
+        {
+            DashStyle = new DashStyle(new double[] { 4, 2 }, 0)
+        };
+        lclPen.Freeze();
+        drawingContext.DrawLine(lclPen, new Point(leftMargin, lclY), new Point(leftMargin + plotW, lclY));
+
+        var lclLabel = new FormattedText(
+            $"LCL: {lcl.ToString(numFmt, CultureInfo.InvariantCulture)}",
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            MonoTypeface,
+            9.5,
+            new SolidColorBrush(Color.FromRgb(198, 40, 40)),
+            dpi);
+        drawingContext.DrawText(lclLabel, new Point(leftMargin + plotW + 6, lclY - 6));
+
+        // Map Violation Indices
+        var violationIndices = new HashSet<int>();
+        foreach (var v in violations)
+        {
+            violationIndices.Add(v.PointIndex);
+        }
+
+        // Draw Connected Data Polyline
+        var linePen = new Pen(new SolidColorBrush(Color.FromRgb(25, 118, 210)), 2.0);
+        linePen.Freeze();
+
+        Point? prevPoint = null;
+        for (int i = 0; i < points.Count; i++)
+        {
+            double px = MapX(i, points.Count);
+            double py = MapY(points[i]);
+            var curPoint = new Point(px, py);
+
+            if (prevPoint.HasValue)
+            {
+                drawingContext.DrawLine(linePen, prevPoint.Value, curPoint);
+            }
+            prevPoint = curPoint;
+        }
+
+        // Draw Data Point Nodes
+        var normalNodeBrush = new SolidColorBrush(Color.FromRgb(25, 118, 210));
+        normalNodeBrush.Freeze();
+        var nodeBorderPen = new Pen(Brushes.White, 1.5);
+        nodeBorderPen.Freeze();
+
+        var violationNodeBrush = new SolidColorBrush(Color.FromRgb(211, 47, 47));
+        violationNodeBrush.Freeze();
+        var violationHaloPen = new Pen(new SolidColorBrush(Color.FromRgb(229, 57, 53)), 2.0);
+        violationHaloPen.Freeze();
+
+        for (int i = 0; i < points.Count; i++)
+        {
+            double px = MapX(i, points.Count);
+            double py = MapY(points[i]);
+            bool isViolation = violationIndices.Contains(i);
+
+            if (isViolation)
+            {
+                drawingContext.DrawEllipse(Brushes.Transparent, violationHaloPen, new Point(px, py), 7.5, 7.5);
+                drawingContext.DrawEllipse(violationNodeBrush, nodeBorderPen, new Point(px, py), 4.5, 4.5);
+
+                var alertText = new FormattedText(
+                    "!",
+                    CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight,
+                    BoldTypeface,
+                    9.0,
+                    Brushes.Red,
+                    dpi);
+                drawingContext.DrawText(alertText, new Point(px - 2.5, py - 18));
+            }
+            else
+            {
+                drawingContext.DrawEllipse(normalNodeBrush, nodeBorderPen, new Point(px, py), 4.0, 4.0);
+            }
+
+            // X-Axis Subgroup Number Labels
+            int stepInterval = Math.Max(1, points.Count / 15);
+            if (i % stepInterval == 0 || i == points.Count - 1)
+            {
+                var xLabel = new FormattedText(
+                    (i + 1).ToString(CultureInfo.InvariantCulture),
+                    CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight,
+                    DefaultTypeface,
+                    9.0,
+                    new SolidColorBrush(Color.FromRgb(100, 100, 100)),
+                    dpi);
+                drawingContext.DrawText(xLabel, new Point(px - (xLabel.Width / 2.0), topMargin + plotH + 5));
+
+                drawingContext.DrawLine(plotBorderPen, new Point(px, topMargin + plotH), new Point(px, topMargin + plotH + 3));
+            }
+        }
+    }
+
+    private static void DrawEmptyState(DrawingContext drawingContext, double w, double h, double dpi, string chartTitle)
+    {
+        var text = new FormattedText(
+            $"{chartTitle}\nNo SPC measurement samples recorded yet.\nClick 'Simulate 25 Subgroups' or capture measurements to view live control chart.",
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            DefaultTypeface,
+            12.0,
+            new SolidColorBrush(Color.FromRgb(120, 120, 120)),
+            dpi)
+        {
+            TextAlignment = TextAlignment.Center
+        };
+        drawingContext.DrawText(text, new Point((w - text.Width) / 2.0, (h - text.Height) / 2.0));
+    }
+}

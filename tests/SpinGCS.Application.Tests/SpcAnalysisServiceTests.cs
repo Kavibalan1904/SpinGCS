@@ -99,9 +99,15 @@ public class SpcAnalysisServiceTests : IDisposable
         result.TotalMeasurements.Should().Be(9);
         result.XBarRChart.Should().NotBeNull();
         result.XBarRChart!.SubgroupMeans.Should().HaveCount(3);
+        result.XBarRChart.SubgroupRanges.Should().HaveCount(3);
+        result.XBarRChart.RBar.Should().BeGreaterThan(0.0);
+        result.XBarRChart.RUcl.Should().BeGreaterThan(result.XBarRChart.RBar);
         result.Capability.Should().NotBeNull();
         result.Capability.Cp.Should().BeGreaterThan(0.0);
         result.Capability.Cpk.Should().BeGreaterThan(0.0);
+        result.Capability.Bins.Should().NotBeEmpty();
+        result.Capability.FittedNormalX.Should().HaveCount(100);
+        result.Capability.FittedNormalY.Should().HaveCount(100);
     }
 
     public void Dispose()
