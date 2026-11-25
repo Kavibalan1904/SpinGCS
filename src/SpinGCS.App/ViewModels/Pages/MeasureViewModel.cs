@@ -284,10 +284,70 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
             {
                 SelectedPart = AvailableParts[0];
             }
+
+            // Once the software is booted up and ready, run gauge self-test sweep to max and return to zero default
+            _ = RunBootSweepAsync();
         }
         catch (Exception ex)
         {
             StatusBannerMessage = $"Initialization error: {ex.Message}";
+        }
+    }
+
+    [ObservableProperty]
+    private bool _isBootSweepActive;
+
+    [RelayCommand]
+    public async Task RunBootSweepAsync()
+    {
+        await Task.Delay(400);
+        if (CharacteristicTiles.Count == 0) return;
+
+        IsBootSweepActive = true;
+        StatusBannerMessage = "Scale self-test sweep initializing (0 ➔ MAX ➔ 0)...";
+
+        int steps = 35;
+        int delayMs = 20;
+
+        // Phase 1: Sweep from 0 to Maximum value (0.0 -> 1.0)
+        for (int i = 0; i <= steps; i++)
+        {
+            double progress = (double)i / steps;
+            double factor = Math.Sin(progress * Math.PI / 2.0);
+            ApplySweepToTiles(factor);
+            await Task.Delay(delayMs);
+        }
+
+        await Task.Delay(120);
+
+        // Phase 2: Sweep back from Maximum value to Zero (1.0 -> 0.0)
+        for (int i = steps; i >= 0; i--)
+        {
+            double progress = (double)i / steps;
+            double factor = Math.Sin(progress * Math.PI / 2.0);
+            ApplySweepToTiles(factor);
+            await Task.Delay(delayMs);
+        }
+
+        IsBootSweepActive = false;
+
+        // Zero is the default
+        ZeroAll();
+        StatusBannerMessage = "System ready. All scales zeroed (0.0000 mm default). Inspection active.";
+    }
+
+    private void ApplySweepToTiles(double factor)
+    {
+        foreach (var tile in CharacteristicTiles)
+        {
+            double max = tile.Config != null && tile.Config.ScaleMax > 0
+                ? tile.Config.ScaleMax
+                : (double)tile.UpperTol * 2.5;
+
+            if (max <= 0) max = 1.0;
+
+            decimal sweepValue = (decimal)(factor * max);
+            tile.UpdateReading(sweepValue, SampleQuality.Good, false);
         }
     }
 
@@ -346,7 +406,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
 
     private void UpdateLiveTileReadings()
     {
-        if (CharacteristicTiles.Count == 0) return;
+        if (CharacteristicTiles.Count == 0 || IsBootSweepActive) return;
 
         foreach (var tile in CharacteristicTiles)
         {
@@ -617,6 +677,23 @@ public partial class CharacteristicTileViewModel : ObservableObject
     [ObservableProperty]
     private string _columnScaleMinText = "0.0000";
 
+    [ObservableProperty]
+    private string _columnScale100Text = "+0.0500";
+
+    [ObservableProperty]
+    private string _columnScale75Text = "+0.0250";
+
+    [ObservableProperty]
+    private string _columnScale50Text = "0.0000";
+
+    [ObservableProperty]
+    private string _columnScale25Text = "-0.0250";
+
+    [ObservableProperty]
+    private string _columnScale0Text = "-0.0500";
+
+    public decimal UpperTol => (Usl > Nominal) ? (Usl - Nominal) : 0.0200m;
+
     public CharacteristicTileViewModel(
         Characteristic characteristic,
         int dimensionIndex = 1,
@@ -870,6 +947,21 @@ public partial class CharacteristicTileViewModel : ObservableObject
 
         ColumnScaleMaxText = Math.Abs(sMax) >= 1000 ? $"{sMax:+0.00E0;-0.00E0;0.00E0}" : $"{sMax:F4}";
         ColumnScaleMinText = Math.Abs(sMin) >= 1000 ? $"{sMin:+0.00E0;-0.00E0;0.00E0}" : $"{sMin:F4}";
+
+        double val100 = sMax;
+        double val75 = sMin + 0.75 * span;
+        double val50 = sMin + 0.50 * span;
+        double val25 = sMin + 0.25 * span;
+        double val0 = sMin;
+
+        int decimals = Math.Clamp(Resolution, 2, 4);
+        string numFmt = $"0.{new string('0', decimals)}";
+
+        ColumnScale100Text = val100 >= 0 ? $"+{val100.ToString(numFmt, CultureInfo.InvariantCulture)}" : val100.ToString(numFmt, CultureInfo.InvariantCulture);
+        ColumnScale75Text = val75 >= 0 ? $"+{val75.ToString(numFmt, CultureInfo.InvariantCulture)}" : val75.ToString(numFmt, CultureInfo.InvariantCulture);
+        ColumnScale50Text = Math.Abs(val50) < 1e-6 ? 0.0.ToString(numFmt, CultureInfo.InvariantCulture) : (val50 >= 0 ? $"+{val50.ToString(numFmt, CultureInfo.InvariantCulture)}" : val50.ToString(numFmt, CultureInfo.InvariantCulture));
+        ColumnScale25Text = val25 >= 0 ? $"+{val25.ToString(numFmt, CultureInfo.InvariantCulture)}" : val25.ToString(numFmt, CultureInfo.InvariantCulture);
+        ColumnScale0Text = val0 >= 0 ? $"+{val0.ToString(numFmt, CultureInfo.InvariantCulture)}" : val0.ToString(numFmt, CultureInfo.InvariantCulture);
 
         if (Status == MeasurementStatus.Reject)
         {
