@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -84,6 +85,15 @@ public partial class ChartsViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _controlStatusColor = "BrushStatusOk";
+
+    private static readonly SolidColorBrush StatusOkBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(46, 125, 50)));
+    private static readonly SolidColorBrush StatusAlertBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(211, 47, 47)));
+    private static readonly SolidColorBrush StatusNeutralBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(117, 117, 117)));
+
+    private static SolidColorBrush FreezeBrush(SolidColorBrush b) { b.Freeze(); return b; }
+
+    [ObservableProperty]
+    private Brush _controlStatusBrush = StatusOkBrush;
 
     [ObservableProperty]
     private int _sampleCount;
@@ -258,15 +268,23 @@ public partial class ChartsViewModel : ViewModelBase
                 ViolationsList.Add(new RunRuleViolationItem(v));
             }
 
-            if (result.IsInControl)
+            if (result.TotalMeasurements == 0)
+            {
+                ControlStatusText = "NO DATA";
+                ControlStatusColor = "BrushTextSecondary";
+                ControlStatusBrush = StatusNeutralBrush;
+            }
+            else if (result.IsInControl)
             {
                 ControlStatusText = "PROCESS IN CONTROL";
                 ControlStatusColor = "BrushStatusOk";
+                ControlStatusBrush = StatusOkBrush;
             }
             else
             {
                 ControlStatusText = $"{result.AllViolations.Count} OUT-OF-CONTROL VIOLATIONS DETECTED";
                 ControlStatusColor = "BrushStatusReject";
+                ControlStatusBrush = StatusAlertBrush;
             }
 
             ChartDataUpdated?.Invoke();
@@ -342,6 +360,73 @@ public partial class ChartsViewModel : ViewModelBase
         catch (Exception ex)
         {
             ControlStatusText = $"Demo data error: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    public async Task ClearChartDataAsync()
+    {
+        if (SelectedPart == null) return;
+
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<SpinGcsDbContext>();
+
+            int deletedCount = 0;
+            if (SelectedCharacteristic != null)
+            {
+                var ms = await db.Measurements
+                    .Where(m => m.CharacteristicId == SelectedCharacteristic.Id)
+                    .ToListAsync();
+                deletedCount = ms.Count;
+                if (ms.Count > 0)
+                {
+                    db.Measurements.RemoveRange(ms);
+                    await db.SaveChangesAsync();
+                }
+            }
+            else
+            {
+                var charIds = SelectedPart.Characteristics?.Select(c => c.Id).ToList() ?? new List<int>();
+                var ms = await db.Measurements
+                    .Where(m => charIds.Contains(m.CharacteristicId))
+                    .ToListAsync();
+                deletedCount = ms.Count;
+                if (ms.Count > 0)
+                {
+                    db.Measurements.RemoveRange(ms);
+                    await db.SaveChangesAsync();
+                }
+            }
+
+            // Reset chart view models to empty state
+            XBarData = null;
+            IMrData = null;
+            Capability = null;
+            SampleCount = 0;
+            Cp = 0;
+            Cpk = 0;
+            Pp = 0;
+            Ppk = 0;
+            Mean = 0;
+            Ucl = 0;
+            Lcl = 0;
+            CenterLine = 0;
+            RBar = 0;
+            RUcl = 0;
+            RLcl = 0;
+            ViolationsList.Clear();
+
+            ControlStatusText = $"CLEARED ({deletedCount} SAMPLES REMOVED)";
+            ControlStatusColor = "BrushTextSecondary";
+            ControlStatusBrush = StatusNeutralBrush;
+
+            ChartDataUpdated?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            ControlStatusText = $"Clear error: {ex.Message}";
         }
     }
 }

@@ -190,6 +190,8 @@ public class HistogramChartControl : FrameworkElement
 
         if (Capability == null || Capability.Bins == null || Capability.Bins.Count == 0)
         {
+            _cachedBins.Clear();
+            _hoveredBinIndex = -1;
             DrawEmptyState(drawingContext, w, h, dpi, Title);
             return;
         }
@@ -198,6 +200,8 @@ public class HistogramChartControl : FrameworkElement
         int totalN = bins.Sum(b => b.Count);
         if (totalN == 0)
         {
+            _cachedBins.Clear();
+            _hoveredBinIndex = -1;
             DrawEmptyState(drawingContext, w, h, dpi, Title);
             return;
         }

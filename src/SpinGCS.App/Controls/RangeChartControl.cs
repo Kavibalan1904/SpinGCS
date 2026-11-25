@@ -188,6 +188,8 @@ public class RangeChartControl : FrameworkElement
         }
         else
         {
+            _cachedPoints.Clear();
+            _hoveredIndex = -1;
             DrawEmptyState(drawingContext, w, h, dpi, Title);
             return;
         }
