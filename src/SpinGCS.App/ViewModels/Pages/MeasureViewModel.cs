@@ -294,55 +294,70 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private static bool _hasCompletedBootSweep;
+    private static bool _isBootSweepRunning;
+
     [ObservableProperty]
     private bool _isBootSweepActive;
 
     [RelayCommand]
     public async Task RunBootSweepAsync()
     {
-        await Task.Delay(400);
-        int waitCount = 0;
-        while (CharacteristicTiles.Count == 0 && waitCount < 20)
+        if (_hasCompletedBootSweep || _isBootSweepRunning) return;
+        _isBootSweepRunning = true;
+
+        try
         {
-            await Task.Delay(100);
-            waitCount++;
+            await Task.Delay(400);
+            int waitCount = 0;
+            while (CharacteristicTiles.Count == 0 && waitCount < 20)
+            {
+                await Task.Delay(100);
+                waitCount++;
+            }
+            if (CharacteristicTiles.Count == 0) return;
+
+            _hasCompletedBootSweep = true;
+
+            IsBootSweepActive = true;
+            StatusBannerMessage = "Scale self-test sweep initializing (0 ➔ MAX ➔ 0)...";
+
+            int steps = 35;
+            int delayMs = 20;
+
+            // Phase 1: Sweep from 0 to Maximum value (0.0 -> 1.0)
+            for (int i = 0; i <= steps; i++)
+            {
+                double progress = (double)i / steps;
+                double factor = Math.Sin(progress * Math.PI / 2.0);
+                ApplySweepToTiles(factor);
+                await Task.Delay(delayMs);
+            }
+
+            await Task.Delay(120);
+
+            // Phase 2: Sweep back from Maximum value to Zero (1.0 -> 0.0)
+            for (int i = steps; i >= 0; i--)
+            {
+                double progress = (double)i / steps;
+                double factor = Math.Sin(progress * Math.PI / 2.0);
+                ApplySweepToTiles(factor);
+                await Task.Delay(delayMs);
+            }
+
+            IsBootSweepActive = false;
+
+            // Immediately update live readings from the acquisition engine
+            UpdateLiveTileReadings();
+
+            // Zero is the default: tare all active channels to current resting probe positions
+            ZeroAll();
+            StatusBannerMessage = "System ready. All scales zeroed (0.0000 mm default). Inspection active.";
         }
-        if (CharacteristicTiles.Count == 0) return;
-
-        IsBootSweepActive = true;
-        StatusBannerMessage = "Scale self-test sweep initializing (0 ➔ MAX ➔ 0)...";
-
-        int steps = 35;
-        int delayMs = 20;
-
-        // Phase 1: Sweep from 0 to Maximum value (0.0 -> 1.0)
-        for (int i = 0; i <= steps; i++)
+        finally
         {
-            double progress = (double)i / steps;
-            double factor = Math.Sin(progress * Math.PI / 2.0);
-            ApplySweepToTiles(factor);
-            await Task.Delay(delayMs);
+            _isBootSweepRunning = false;
         }
-
-        await Task.Delay(120);
-
-        // Phase 2: Sweep back from Maximum value to Zero (1.0 -> 0.0)
-        for (int i = steps; i >= 0; i--)
-        {
-            double progress = (double)i / steps;
-            double factor = Math.Sin(progress * Math.PI / 2.0);
-            ApplySweepToTiles(factor);
-            await Task.Delay(delayMs);
-        }
-
-        IsBootSweepActive = false;
-
-        // Immediately update live readings from the acquisition engine
-        UpdateLiveTileReadings();
-
-        // Zero is the default: tare all active channels to current resting probe positions
-        ZeroAll();
-        StatusBannerMessage = "System ready. All scales zeroed (0.0000 mm default). Inspection active.";
     }
 
     private void ApplySweepToTiles(double factor)
@@ -922,7 +937,29 @@ public partial class CharacteristicTileViewModel : ObservableObject
         DeviationString = $"Δ: {sweepVal.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
 
         decimal upperTol = Usl - Nominal;
+        decimal lowerTol = Nominal - Lsl;
         if (upperTol <= 0) upperTol = 0.0200m;
+        if (lowerTol <= 0) lowerTol = 0.0200m;
+
+        decimal effectiveUsl;
+        decimal effectiveLsl;
+        decimal effectiveNominal;
+
+        if (IsZeroMode)
+        {
+            effectiveNominal = 0.0000m;
+            effectiveUsl = upperTol;
+            effectiveLsl = -lowerTol;
+        }
+        else
+        {
+            effectiveNominal = Nominal;
+            effectiveUsl = Usl;
+            effectiveLsl = Lsl;
+        }
+
+        decimal warnUpper = effectiveNominal + (upperTol * (decimal)(WarningPercent / 100.0));
+        decimal warnLower = effectiveNominal - (lowerTol * (decimal)(WarningPercent / 100.0));
 
         double ratio = (double)(sweepVal / upperTol);
         double needleY = 150.0 - (ratio * 26.0);
@@ -940,10 +977,15 @@ public partial class CharacteristicTileViewModel : ObservableObject
             sMax = Config.ScaleMax;
             sMin = Config.ScaleMin;
         }
-        else
+        else if (IsZeroMode)
         {
             sMax = (double)upperTol * 2.5;
-            sMin = -(double)upperTol * 2.5;
+            sMin = -(double)lowerTol * 2.5;
+        }
+        else
+        {
+            sMax = (double)Math.Max(effectiveUsl * 1.25m, 1.0m);
+            sMin = (double)Math.Min(effectiveLsl * 0.75m, 0.0m);
         }
 
         double span = sMax - sMin;
@@ -953,7 +995,32 @@ public partial class CharacteristicTileViewModel : ObservableObject
         ColumnBarHeight = readingRatio * colHeight;
         ColumnBarTopY = colBottom - ColumnBarHeight;
         ColumnLiveLineY = ColumnBarTopY;
-        ColumnBarBrush = "#43A047";
+
+        string okColor = Config != null && !string.IsNullOrWhiteSpace(Config.Colour) ? Config.Colour : "#43A047";
+        string warnColor = Config != null && !string.IsNullOrWhiteSpace(Config.WarningColour) ? Config.WarningColour : "#FFA000";
+        string failColor = Config != null && !string.IsNullOrWhiteSpace(Config.FailColour) ? Config.FailColour : "#E53935";
+
+        if (sweepVal >= effectiveUsl || sweepVal <= effectiveLsl)
+        {
+            Status = MeasurementStatus.Reject;
+            StatusBadgeText = "FAIL";
+            StatusColorKey = "BrushStatusReject";
+            ColumnBarBrush = failColor;
+        }
+        else if (sweepVal >= warnUpper || sweepVal <= warnLower)
+        {
+            Status = MeasurementStatus.Warning;
+            StatusBadgeText = "WARN";
+            StatusColorKey = "BrushStatusWarning";
+            ColumnBarBrush = warnColor;
+        }
+        else
+        {
+            Status = MeasurementStatus.Ok;
+            StatusBadgeText = "OK";
+            StatusColorKey = "BrushStatusOk";
+            ColumnBarBrush = okColor;
+        }
     }
 
     public void UpdateReading(decimal rawVal, SampleQuality quality, bool isFault)
@@ -1017,26 +1084,30 @@ public partial class CharacteristicTileViewModel : ObservableObject
         decimal warnUpper = effectiveNominal + (upperTol * (decimal)(WarningPercent / 100.0));
         decimal warnLower = effectiveNominal - (lowerTol * (decimal)(WarningPercent / 100.0));
 
-        if (effectiveVal > effectiveUsl || effectiveVal < effectiveLsl)
+        string okColor = Config != null && !string.IsNullOrWhiteSpace(Config.Colour) ? Config.Colour : "#43A047";
+        string warnColor = Config != null && !string.IsNullOrWhiteSpace(Config.WarningColour) ? Config.WarningColour : "#FFA000";
+        string failColor = Config != null && !string.IsNullOrWhiteSpace(Config.FailColour) ? Config.FailColour : "#E53935";
+
+        if (effectiveVal >= effectiveUsl || effectiveVal <= effectiveLsl)
         {
             Status = MeasurementStatus.Reject;
             StatusBadgeText = "FAIL";
             StatusColorKey = "BrushStatusReject";
+            ColumnBarBrush = failColor;
+        }
+        else if (effectiveVal >= warnUpper || effectiveVal <= warnLower)
+        {
+            Status = MeasurementStatus.Warning;
+            StatusBadgeText = "WARN";
+            StatusColorKey = "BrushStatusWarning";
+            ColumnBarBrush = warnColor;
         }
         else
         {
-            if (effectiveVal > warnUpper || effectiveVal < warnLower)
-            {
-                Status = MeasurementStatus.Warning;
-                StatusBadgeText = "WARN";
-                StatusColorKey = "BrushStatusWarning";
-            }
-            else
-            {
-                Status = MeasurementStatus.Ok;
-                StatusBadgeText = "OK";
-                StatusColorKey = "BrushStatusOk";
-            }
+            Status = MeasurementStatus.Ok;
+            StatusBadgeText = "OK";
+            StatusColorKey = "BrushStatusOk";
+            ColumnBarBrush = okColor;
         }
 
         decimal valueToDisplay = effectiveVal;
@@ -1119,15 +1190,15 @@ public partial class CharacteristicTileViewModel : ObservableObject
 
         if (Status == MeasurementStatus.Reject)
         {
-            ColumnBarBrush = "#E53935"; // Vibrant Red (Fail)
+            ColumnBarBrush = failColor;
         }
         else if (Status == MeasurementStatus.Warning)
         {
-            ColumnBarBrush = "#FFA000"; // Vibrant Amber (Warning)
+            ColumnBarBrush = warnColor;
         }
         else
         {
-            ColumnBarBrush = "#43A047"; // Vibrant Green (OK)
+            ColumnBarBrush = okColor;
         }
     }
 }
