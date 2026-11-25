@@ -71,10 +71,16 @@ public partial class App : System.Windows.Application
         // Crucial for async OnStartup in WPF: Prevent premature shutdown before MainWindow is displayed
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
+        SplashScreenWindow? splash = null;
         try
         {
+            splash = new SplashScreenWindow();
+            splash.Show();
+            splash.UpdateStatus("Initializing Core Host & Diagnostics...", 10);
+
             string dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "spingcs.db");
             Log.Information("Using SQLite database at {DbPath}", dbPath);
+            splash.UpdateStatus("Configuring services & metrology database...", 25);
 
             _host = Host.CreateDefaultBuilder()
                 .UseSerilog()
@@ -120,14 +126,17 @@ public partial class App : System.Windows.Application
                 })
                 .Build();
 
+            splash.UpdateStatus("Starting application host...", 45);
             await _host.StartAsync();
 
+            splash.UpdateStatus("Verifying database schema & default configuration...", 60);
             // Ensure database is initialized with default admin and simulator device
             using (var scope = _host.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<SpinGcsDbContext>();
                 await DatabaseInitializer.InitializeAsync(db);
 
+                splash.UpdateStatus("Initializing acquisition engine & probe drivers...", 75);
                 // Start real-time acquisition engine across all enabled devices and channels
                 var acq = _host.Services.GetRequiredService<IAcquisitionEngine>();
                 var devices = await db.Devices.Where(d => d.Enabled).ToListAsync();
@@ -141,14 +150,21 @@ public partial class App : System.Windows.Application
                 }
             }
 
+            splash.UpdateStatus("Loading main workspace & measurement layout...", 90);
             var mainWindow = _host.Services.GetRequiredService<MainWindow>();
             MainWindow = mainWindow;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
+
+            splash.UpdateStatus("Ready.", 100);
+            await Task.Delay(400); // Smooth visual finish so user sees 100% completion
+
             mainWindow.Show();
+            splash.Close();
             Log.Information("Spin GCS MainWindow displayed successfully.");
         }
         catch (Exception ex)
         {
+            splash?.Close();
             Log.Fatal(ex, "Unhandled fatal exception during application startup");
             MessageBox.Show($"Failed to start Spin GCS:\n\n{ex.Message}\n\nCheck log at: {Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs")}", "Spin GCS Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
