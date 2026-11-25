@@ -1087,12 +1087,12 @@
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,6">
                       <TextBlock Text="Standard Scale Max" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
-                      <TextBox Text="{Binding ScaleMax, UpdateSourceTrigger=PropertyChanged}" Width="45" Height="24" FontSize="11" Padding="2,1" />
+                      <TextBox Text="{Binding ScaleMaxText, UpdateSourceTrigger=PropertyChanged}" Width="45" Height="24" FontSize="11" Padding="2,1" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,6">
                       <TextBlock Text="Standard Scale Min" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
-                      <TextBox Text="{Binding ScaleMin, UpdateSourceTrigger=PropertyChanged}" Width="45" Height="24" FontSize="11" Padding="2,1" />
+                      <TextBox Text="{Binding ScaleMinText, UpdateSourceTrigger=PropertyChanged}" Width="45" Height="24" FontSize="11" Padding="2,1" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,6">
@@ -1102,7 +1102,7 @@
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,6">
                       <TextBlock Text="Preset" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
-                      <TextBox Text="{Binding Preset, UpdateSourceTrigger=PropertyChanged}" Width="50" Height="24" FontSize="11" Padding="2,1" />
+                      <TextBox Text="{Binding PresetText, UpdateSourceTrigger=PropertyChanged}" Width="50" Height="24" FontSize="11" Padding="2,1" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,6">
@@ -1244,12 +1244,12 @@
                     <Grid Margin="0,2">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                       <TextBlock Text="Max" FontSize="10" VerticalAlignment="Center" />
-                      <TextBox Grid.Column="1" Text="{Binding WarningMax, UpdateSourceTrigger=PropertyChanged}" Height="22" FontSize="10" Padding="2,1" />
+                      <TextBox Grid.Column="1" Text="{Binding WarningMaxText, UpdateSourceTrigger=PropertyChanged}" Height="22" FontSize="10" Padding="2,1" />
                     </Grid>
                     <Grid Margin="0,2">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                       <TextBlock Text="Min" FontSize="10" VerticalAlignment="Center" />
-                      <TextBox Grid.Column="1" Text="{Binding WarningMin, UpdateSourceTrigger=PropertyChanged}" Height="22" FontSize="10" Padding="2,1" />
+                      <TextBox Grid.Column="1" Text="{Binding WarningMinText, UpdateSourceTrigger=PropertyChanged}" Height="22" FontSize="10" Padding="2,1" />
                     </Grid>
                     <DockPanel Margin="0,4,0,0">
                       <TextBlock Text="Colour" FontSize="10" VerticalAlignment="Center" />
@@ -1281,12 +1281,12 @@
                     <Grid Margin="0,2">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="52" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                       <TextBlock Text="Max (USL)" FontSize="10" VerticalAlignment="Center" />
-                      <TextBox Grid.Column="1" Text="{Binding FailMax, UpdateSourceTrigger=PropertyChanged}" Height="22" FontSize="10" Padding="2,1" />
+                      <TextBox Grid.Column="1" Text="{Binding FailMaxText, UpdateSourceTrigger=PropertyChanged}" Height="22" FontSize="10" Padding="2,1" />
                     </Grid>
                     <Grid Margin="0,2">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="52" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                       <TextBlock Text="Min (LSL)" FontSize="10" VerticalAlignment="Center" />
-                      <TextBox Grid.Column="1" Text="{Binding FailMin, UpdateSourceTrigger=PropertyChanged}" Height="22" FontSize="10" Padding="2,1" />
+                      <TextBox Grid.Column="1" Text="{Binding FailMinText, UpdateSourceTrigger=PropertyChanged}" Height="22" FontSize="10" Padding="2,1" />
                     </Grid>
                     <DockPanel Margin="0,4,0,0">
                       <TextBlock Text="Colour" FontSize="10" VerticalAlignment="Center" />

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -138,17 +139,50 @@ public partial class DimensionEditorViewModel : ObservableObject
     [ObservableProperty]
     private bool _isStandardScale = true;
 
-    [ObservableProperty]
-    private double _scaleMax = 5.0;
+    private static double ParseDoubleSafe(string? text, double fallback = 0.0)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return fallback;
+        string normalized = text.Trim().Replace(',', '.');
+        if (double.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
+        {
+            return val;
+        }
+        return fallback;
+    }
 
     [ObservableProperty]
-    private double _scaleMin = -5.0;
+    private string _scaleMaxText = "5.0";
+
+    [ObservableProperty]
+    private string _scaleMinText = "-5.0";
 
     [ObservableProperty]
     private int _resolution = 4;
 
     [ObservableProperty]
-    private double _preset;
+    private string _presetText = "0.0";
+
+    partial void OnScaleMaxTextChanged(string value) => OnPropertyChanged(nameof(ScaleMax));
+    partial void OnScaleMinTextChanged(string value) => OnPropertyChanged(nameof(ScaleMin));
+    partial void OnPresetTextChanged(string value) => OnPropertyChanged(nameof(Preset));
+
+    public double ScaleMax
+    {
+        get => ParseDoubleSafe(ScaleMaxText, 5.0);
+        set => ScaleMaxText = value.ToString("G", CultureInfo.InvariantCulture);
+    }
+
+    public double ScaleMin
+    {
+        get => ParseDoubleSafe(ScaleMinText, -5.0);
+        set => ScaleMinText = value.ToString("G", CultureInfo.InvariantCulture);
+    }
+
+    public double Preset
+    {
+        get => ParseDoubleSafe(PresetText, 0.0);
+        set => PresetText = value.ToString("G", CultureInfo.InvariantCulture);
+    }
 
     [ObservableProperty]
     private string _colour = "#2E7D32"; // Green
@@ -219,10 +253,10 @@ public partial class DimensionEditorViewModel : ObservableObject
     private bool _warningLimitEnabled = true;
 
     [ObservableProperty]
-    private double _warningMax = 0.5;
+    private string _warningMaxText = "0.5";
 
     [ObservableProperty]
-    private double _warningMin = -0.5;
+    private string _warningMinText = "-0.5";
 
     [ObservableProperty]
     private string _warningColour = "#F57C00"; // Amber
@@ -231,10 +265,39 @@ public partial class DimensionEditorViewModel : ObservableObject
     private bool _failLimitEnabled = true;
 
     [ObservableProperty]
-    private double _failMax = 1.0;
+    private string _failMaxText = "1.0";
 
     [ObservableProperty]
-    private double _failMin = -1.0;
+    private string _failMinText = "-1.0";
+
+    partial void OnWarningMaxTextChanged(string value) => OnPropertyChanged(nameof(WarningMax));
+    partial void OnWarningMinTextChanged(string value) => OnPropertyChanged(nameof(WarningMin));
+    partial void OnFailMaxTextChanged(string value) => OnPropertyChanged(nameof(FailMax));
+    partial void OnFailMinTextChanged(string value) => OnPropertyChanged(nameof(FailMin));
+
+    public double WarningMax
+    {
+        get => ParseDoubleSafe(WarningMaxText, 0.5);
+        set => WarningMaxText = value.ToString("G", CultureInfo.InvariantCulture);
+    }
+
+    public double WarningMin
+    {
+        get => ParseDoubleSafe(WarningMinText, -0.5);
+        set => WarningMinText = value.ToString("G", CultureInfo.InvariantCulture);
+    }
+
+    public double FailMax
+    {
+        get => ParseDoubleSafe(FailMaxText, 1.0);
+        set => FailMaxText = value.ToString("G", CultureInfo.InvariantCulture);
+    }
+
+    public double FailMin
+    {
+        get => ParseDoubleSafe(FailMinText, -1.0);
+        set => FailMinText = value.ToString("G", CultureInfo.InvariantCulture);
+    }
 
     [ObservableProperty]
     private string _failColour = "#D32F2F"; // Red
