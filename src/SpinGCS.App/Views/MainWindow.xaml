@@ -4,6 +4,7 @@
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:vm="clr-namespace:SpinGCS.App.ViewModels"
         Title="Spin GCS - Industrial Dimensional Gauge Control &amp; SPC"
+        WindowState="Maximized"
         Height="768"
         Width="1200"
         MinHeight="600"
