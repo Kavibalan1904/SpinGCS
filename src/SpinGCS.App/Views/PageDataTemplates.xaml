@@ -2304,7 +2304,7 @@
               <TextBlock Text="{Binding ControlStatusText}"
                          FontWeight="Bold"
                          FontSize="{DynamicResource FontSizeBody}"
-                         Foreground="{Binding ControlStatusBrush, FallbackValue={DynamicResource BrushStatusOk}}" />
+                         Foreground="{Binding ControlStatusBrush}" />
             </Border>
           </StackPanel>
         </DockPanel>
