@@ -531,7 +531,7 @@ public class HistogramChartControl : FrameworkElement
     private static void DrawEmptyState(DrawingContext drawingContext, double w, double h, double dpi, string chartTitle)
     {
         var text = new FormattedText(
-            $"{chartTitle}\nNo capability / histogram data available.\nClick 'Simulate 25 Subgroups' or capture measurements to view distribution.",
+            $"{chartTitle}\nNo capability / histogram data available.\nCapture live measurements on the Measure screen to view distribution.",
             CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight,
             DefaultTypeface,

@@ -122,7 +122,6 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
 
     public DevicesViewModel()
     {
-        AddDemoTraffic();
     }
 
     public DevicesViewModel(
@@ -136,7 +135,6 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
         _acquisitionEngine = acquisitionEngine;
         _scopeFactory = scopeFactory;
 
-        AddDemoTraffic();
         RefreshComPorts();
         _ = LoadDevicesAsync();
     }
@@ -542,13 +540,6 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
         var entry = new RawTrafficLogEntry(dir, DateTime.UtcNow, ascii.Length, ascii, hex);
         TrafficLogs.Insert(0, entry);
         if (TrafficLogs.Count > 100) TrafficLogs.RemoveAt(100);
-    }
-
-    private void AddDemoTraffic()
-    {
-        TrafficLogs.Add(new RawTrafficLogEntry(TrafficDirection.Tx, DateTime.UtcNow.AddSeconds(-2), 15, "CH00:+12.4985\r\n", "43 48 30 30 3A 2B 31 32 2E 34 39 38 35 0D 0A"));
-        TrafficLogs.Add(new RawTrafficLogEntry(TrafficDirection.Rx, DateTime.UtcNow.AddSeconds(-3), 7, "?CH00\r\n", "3F 43 48 30 30 0D 0A"));
-        TrafficLogs.Add(new RawTrafficLogEntry(TrafficDirection.Tx, DateTime.UtcNow.AddSeconds(-4), 15, "CH01:+00.0012\r\n", "43 48 30 31 3A 2B 30 30 2E 30 30 31 32 0D 0A"));
     }
 
     public void Dispose()

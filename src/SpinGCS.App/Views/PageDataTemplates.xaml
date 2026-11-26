@@ -2373,18 +2373,11 @@
                     Margin="0,0,8,0"
                     Content="Recalculate SPC" />
 
-            <Button Command="{Binding GenerateDemoSubgroupsCommand}"
-                    VerticalAlignment="Bottom"
-                    Style="{DynamicResource IndustrialSecondaryButtonStyle}"
-                    MinHeight="32"
-                    Padding="14,4"
-                    Content="Simulate 25 Subgroups" />
-
             <Button Command="{Binding ClearChartDataCommand}"
                     VerticalAlignment="Bottom"
                     MinHeight="32"
                     Padding="14,4"
-                    Margin="8,0,0,0"
+                    Margin="0,0,0,0"
                     Background="#FFF8F8"
                     BorderBrush="#E57373"
                     BorderThickness="1"
@@ -3026,12 +3019,20 @@
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <TextBlock Grid.Row="0"
-                       Text="PROBE CHANNELS &amp; DUE DATES"
-                       FontWeight="Bold"
-                       FontSize="{DynamicResource FontSizeSubtitle}"
-                       Foreground="{DynamicResource BrushTextPrimary}"
-                       Margin="0,0,0,12" />
+            <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
+              <TextBlock DockPanel.Dock="Left"
+                         Text="PROBE CHANNELS &amp; DUE DATES"
+                         FontWeight="Bold"
+                         FontSize="{DynamicResource FontSizeSubtitle}"
+                         Foreground="{DynamicResource BrushTextPrimary}"
+                         VerticalAlignment="Center" />
+              <CheckBox DockPanel.Dock="Right"
+                        IsChecked="{Binding ShowAllProbes}"
+                        Content="Show All"
+                        FontSize="11"
+                        VerticalAlignment="Center"
+                        ToolTip="Show all 8 channels or only the active primary probe" />
+            </DockPanel>
 
             <DataGrid Grid.Row="1"
                       ItemsSource="{Binding ChannelStatuses}"
@@ -3240,7 +3241,7 @@
                         <TextBlock Text="Captured Raw (Average N):"
                                    FontSize="{DynamicResource FontSizeCaption}"
                                    Foreground="{DynamicResource BrushTextSecondary}" />
-                        <TextBlock Text="{Binding LowMasterCapturedRaw, StringFormat='F6'}"
+                        <TextBlock Text="{Binding LowMasterCapturedDisplay}"
                                    FontFamily="Consolas"
                                    FontWeight="Bold"
                                    FontSize="{DynamicResource FontSizeBody}"
@@ -3296,7 +3297,7 @@
                         <TextBlock Text="Captured Raw (Average N):"
                                    FontSize="{DynamicResource FontSizeCaption}"
                                    Foreground="{DynamicResource BrushTextSecondary}" />
-                        <TextBlock Text="{Binding HighMasterCapturedRaw, StringFormat='F6'}"
+                        <TextBlock Text="{Binding HighMasterCapturedDisplay}"
                                    FontFamily="Consolas"
                                    FontWeight="Bold"
                                    FontSize="{DynamicResource FontSizeBody}"
@@ -3436,26 +3437,6 @@
           </StackPanel>
 
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-            <!-- Mock Box Status Indicator -->
-            <Border Background="{DynamicResource BrushSurfaceSecondary}"
-                    BorderBrush="{DynamicResource BrushBorder}"
-                    BorderThickness="1"
-                    CornerRadius="4"
-                    Padding="12,6"
-                    Margin="0,0,12,0">
-              <TextBlock Text="{Binding MockBoxStatusText}"
-                         FontWeight="SemiBold"
-                         FontSize="{DynamicResource FontSizeBody}"
-                         Foreground="{DynamicResource BrushTextPrimary}" />
-            </Border>
-
-            <Button Command="{Binding ToggleMockBoxCommand}"
-                    Style="{DynamicResource IndustrialPrimaryButtonStyle}"
-                    MinHeight="38"
-                    Padding="16,6"
-                    Content="Toggle Mock Box"
-                    Margin="0,0,8,0" />
-
             <Button Command="{Binding ClearLogsCommand}"
                     Style="{DynamicResource IndustrialSecondaryButtonStyle}"
                     MinHeight="38"
@@ -3563,12 +3544,7 @@
                             Style="{DynamicResource IndustrialPrimaryButtonStyle}"
                             Height="30"
                             Padding="10,0"
-                            Margin="0,0,6,0"
                             Content="Connect to Live" />
-                    <Button Command="{Binding SwitchToSimulatorCommand}"
-                            Height="30"
-                            Padding="8,0"
-                            Content="Use Simulator" />
                   </StackPanel>
 
                   <TextBlock Text="{Binding SerialConnectionStatus}"
@@ -3667,26 +3643,31 @@
               <Border Background="{DynamicResource BrushSurfaceSecondary}"
                       CornerRadius="4"
                       Padding="12">
-                <Grid>
-                  <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                  </Grid.RowDefinitions>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <Button Command="{Binding TestLiveProbeSignalCommand}"
+                          Style="{DynamicResource IndustrialSecondaryButtonStyle}"
+                          HorizontalAlignment="Left"
+                          Height="30"
+                          Padding="12,0"
+                          Margin="0,0,0,10"
+                          Content="Read Live Probe Signal" />
+                  <Grid>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                  <TextBlock Grid.Row="0" Grid.Column="0" Text="Raw Volts / Counts:" Foreground="{DynamicResource BrushTextSecondary}" />
-                  <TextBlock Grid.Row="0" Grid.Column="1" Text="+2.4985 V" FontFamily="{DynamicResource MonospaceFontFamily}" FontWeight="Bold" />
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Live Engineering Value:" Foreground="{DynamicResource BrushTextSecondary}" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SignalTestValue}" FontFamily="{DynamicResource MonospaceFontFamily}" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" />
 
-                  <TextBlock Grid.Row="1" Grid.Column="0" Text="Calibrated Engineering:" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,6,0,0" />
-                  <TextBlock Grid.Row="1" Grid.Column="1" Text="+12.4985 mm" FontFamily="{DynamicResource MonospaceFontFamily}" FontWeight="Bold" Foreground="{DynamicResource BrushStatusOk}" Margin="0,6,0,0" />
-
-                  <TextBlock Grid.Row="2" Grid.Column="0" Text="Signal Quality:" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,6,0,0" />
-                  <TextBlock Grid.Row="2" Grid.Column="1" Text="GOOD (50 Hz)" FontWeight="Bold" Foreground="{DynamicResource BrushStatusOk}" Margin="0,6,0,0" />
-                </Grid>
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Status:" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,6,0,0" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SignalTestStatus}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent}" Margin="0,6,0,0" />
+                  </Grid>
+                </StackPanel>
               </Border>
             </StackPanel>
           </ScrollViewer>

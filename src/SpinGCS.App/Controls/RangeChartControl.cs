@@ -457,7 +457,7 @@ public class RangeChartControl : FrameworkElement
     private static void DrawEmptyState(DrawingContext drawingContext, double w, double h, double dpi, string chartTitle)
     {
         var text = new FormattedText(
-            $"{chartTitle}\nNo range / dispersion samples recorded yet.\nClick 'Simulate 25 Subgroups' or capture measurements to view live Range chart.",
+            $"{chartTitle}\nNo range / dispersion samples recorded yet.\nCapture live measurements on the Measure screen to view Range chart.",
             CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight,
             DefaultTypeface,

@@ -32,12 +32,23 @@ public partial class CalibrationViewModel : ViewModelBase
     [ObservableProperty]
     private string _wizardStepTitle = "Step 1 of 4: Select Channel";
 
+    [ObservableProperty]
+    private bool _showAllProbes = false;
+
+    partial void OnShowAllProbesChanged(bool value)
+    {
+        _ = RefreshChannelsAsync();
+    }
+
     // Step 2: Low Master Capture
     [ObservableProperty]
     private double _lowMasterTrueValue = 0.0;
 
     [ObservableProperty]
     private double _lowMasterCapturedRaw = 0.0;
+
+    [ObservableProperty]
+    private string _lowMasterCapturedDisplay = "--.------";
 
     [ObservableProperty]
     private bool _hasLowMasterCaptured;
@@ -50,7 +61,10 @@ public partial class CalibrationViewModel : ViewModelBase
     private double _highMasterTrueValue = 2.0;
 
     [ObservableProperty]
-    private double _highMasterCapturedRaw = 2.0;
+    private double _highMasterCapturedRaw = 0.0;
+
+    [ObservableProperty]
+    private string _highMasterCapturedDisplay = "--.------";
 
     [ObservableProperty]
     private bool _hasHighMasterCaptured;
@@ -109,12 +123,21 @@ public partial class CalibrationViewModel : ViewModelBase
             ChannelStatuses.Clear();
             foreach (var s in statuses)
             {
+                if (!ShowAllProbes && s.ChannelId != 1)
+                {
+                    continue;
+                }
                 ChannelStatuses.Add(new ChannelCalibrationStatusItem(s));
             }
 
-            if (SelectedChannelItem == null && ChannelStatuses.Count > 0)
+            if (ChannelStatuses.Count == 0 && statuses.Count > 0)
             {
-                SelectedChannelItem = ChannelStatuses[0];
+                ChannelStatuses.Add(new ChannelCalibrationStatusItem(statuses[0]));
+            }
+
+            if (SelectedChannelItem == null || !ChannelStatuses.Contains(SelectedChannelItem))
+            {
+                SelectedChannelItem = ChannelStatuses.FirstOrDefault();
             }
         }
         catch (Exception ex)
@@ -148,6 +171,8 @@ public partial class CalibrationViewModel : ViewModelBase
         HasHighMasterCaptured = false;
         LowMasterCapturedRaw = 0.0;
         HighMasterCapturedRaw = 0.0;
+        LowMasterCapturedDisplay = "--.------";
+        HighMasterCapturedDisplay = "--.------";
         ValidationMessage = string.Empty;
         GoToStep(2);
     }
@@ -168,6 +193,7 @@ public partial class CalibrationViewModel : ViewModelBase
         }
 
         LowMasterCapturedRaw = sum / count;
+        LowMasterCapturedDisplay = LowMasterCapturedRaw.ToString("F6", CultureInfo.InvariantCulture);
         HasLowMasterCaptured = true;
     }
 
@@ -187,6 +213,7 @@ public partial class CalibrationViewModel : ViewModelBase
         }
 
         HighMasterCapturedRaw = sum / count;
+        HighMasterCapturedDisplay = HighMasterCapturedRaw.ToString("F6", CultureInfo.InvariantCulture);
         HasHighMasterCaptured = true;
 
         // Perform calculation for Step 4
