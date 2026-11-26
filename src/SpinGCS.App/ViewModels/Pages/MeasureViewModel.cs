@@ -1000,10 +1000,10 @@ public partial class CharacteristicTileViewModel : ObservableObject
     private double _columnLslLabelTopY = 210.0;
 
     [ObservableProperty]
-    private string _columnUslLabelText = "USL +0.0200";
+    private string _columnUslLabelText = "+0.0200";
 
     [ObservableProperty]
-    private string _columnLslLabelText = "LSL -0.0200";
+    private string _columnLslLabelText = "-0.0200";
 
     [ObservableProperty]
     private string _columnScaleMaxText = "1.0000";
@@ -1461,8 +1461,8 @@ public partial class CharacteristicTileViewModel : ObservableObject
 
         double dUsl = (double)effectiveUsl;
         double dLsl = (double)effectiveLsl;
-        ColumnUslLabelText = $"USL {(dUsl >= 0 ? "+" : "")}{dUsl.ToString(numFmt, CultureInfo.InvariantCulture)}";
-        ColumnLslLabelText = $"LSL {(dLsl >= 0 ? "+" : "")}{dLsl.ToString(numFmt, CultureInfo.InvariantCulture)}";
+        ColumnUslLabelText = $"{(dUsl >= 0 ? "+" : "")}{dUsl.ToString(numFmt, CultureInfo.InvariantCulture)}";
+        ColumnLslLabelText = $"{(dLsl >= 0 ? "+" : "")}{dLsl.ToString(numFmt, CultureInfo.InvariantCulture)}";
 
         ColumnScale100Text = val100 >= 0 ? $"+{val100.ToString(numFmt, CultureInfo.InvariantCulture)}" : val100.ToString(numFmt, CultureInfo.InvariantCulture);
         ColumnScale75Text = val75 >= 0 ? $"+{val75.ToString(numFmt, CultureInfo.InvariantCulture)}" : val75.ToString(numFmt, CultureInfo.InvariantCulture);
