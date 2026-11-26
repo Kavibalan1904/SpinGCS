@@ -3145,7 +3145,7 @@
                              Foreground="{DynamicResource BrushTextPrimary}"
                              VerticalAlignment="Center"
                              Margin="0,0,8,0" />
-                  <TextBox Text="{Binding QuickZeroTargetValue, UpdateSourceTrigger=PropertyChanged}"
+                  <TextBox Text="{Binding QuickZeroTargetValue, UpdateSourceTrigger=LostFocus}"
                            Width="80"
                            Height="32"
                            Padding="6,4"
@@ -3230,7 +3230,7 @@
                         <TextBlock Text="Low Master True Value (mm):"
                                    FontSize="{DynamicResource FontSizeCaption}"
                                    Foreground="{DynamicResource BrushTextSecondary}" />
-                        <TextBox Text="{Binding LowMasterTrueValue, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox Text="{Binding LowMasterTrueValue, UpdateSourceTrigger=LostFocus}"
                                  Height="34"
                                  Padding="8,4"
                                  FontFamily="Consolas"
@@ -3286,7 +3286,7 @@
                         <TextBlock Text="High Master True Value (mm):"
                                    FontSize="{DynamicResource FontSizeCaption}"
                                    Foreground="{DynamicResource BrushTextSecondary}" />
-                        <TextBox Text="{Binding HighMasterTrueValue, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox Text="{Binding HighMasterTrueValue, UpdateSourceTrigger=LostFocus}"
                                  Height="34"
                                  Padding="8,4"
                                  FontFamily="Consolas"
