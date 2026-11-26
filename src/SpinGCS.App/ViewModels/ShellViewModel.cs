@@ -14,6 +14,7 @@ public partial class ShellViewModel : ViewModelBase
 {
     private readonly IAppSessionService _sessionService;
     private readonly IAcquisitionEngine _acquisitionEngine;
+    private readonly IUserPreferencesService? _userPreferences;
     private readonly DispatcherTimer _clockTimer;
 
     [ObservableProperty]
@@ -51,10 +52,17 @@ public partial class ShellViewModel : ViewModelBase
         DevicesViewModel devicesVm,
         ReportsViewModel reportsVm,
         AuditViewModel auditVm,
-        SettingsViewModel settingsVm)
+        SettingsViewModel settingsVm,
+        IUserPreferencesService? userPreferences = null)
     {
         _sessionService = sessionService;
         _acquisitionEngine = acquisitionEngine;
+        _userPreferences = userPreferences;
+
+        if (_userPreferences?.Current.IsDarkTheme == true)
+        {
+            ApplyTheme(true);
+        }
 
         NavigationItems.Add(new NavigationItem("Measure", "IconMeasure", "Alt+1", measureVm, new RelayCommand(() => NavigateTo(measureVm))));
         NavigationItems.Add(new NavigationItem("Charts", "IconCharts", "Alt+2", chartsVm, new RelayCommand(() => NavigateTo(chartsVm))));
@@ -91,7 +99,13 @@ public partial class ShellViewModel : ViewModelBase
     [RelayCommand]
     public void ToggleTheme()
     {
-        IsDarkTheme = !IsDarkTheme;
+        ApplyTheme(!IsDarkTheme);
+        _userPreferences?.Update(p => p.IsDarkTheme = IsDarkTheme);
+    }
+
+    private void ApplyTheme(bool dark)
+    {
+        IsDarkTheme = dark;
         var app = System.Windows.Application.Current;
         if (app != null)
         {

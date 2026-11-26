@@ -62,7 +62,7 @@ public class XBarChartControl : FrameworkElement
             nameof(DecimalPlaces),
             typeof(int),
             typeof(XBarChartControl),
-            new FrameworkPropertyMetadata(4, FrameworkPropertyMetadataOptions.AffectsRender));
+            new FrameworkPropertyMetadata(3, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public XBarRChartData? XBarData
     {

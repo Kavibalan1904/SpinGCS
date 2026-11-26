@@ -161,7 +161,7 @@ public partial class DimensionEditorViewModel : ObservableObject
     private string _scaleMinText = "-5.0";
 
     [ObservableProperty]
-    private int _resolution = 4;
+    private int _resolution = 3;
 
     [ObservableProperty]
     private string _presetText = "0.0";
@@ -443,26 +443,29 @@ public partial class DimensionEditorViewModel : ObservableObject
         }
         else
         {
-            // Populate single primary dimension when part has no characteristics yet
-            var config = new DimensionConfig
+            // Populate standard 8 dimensions by default when part has no characteristics yet
+            for (int i = 1; i <= 8; i++)
             {
-                Index = 1,
-                Name = "Dimension 1",
-                DimensionType = "Readout",
-                FormulaName = "None",
-                FormulaExpression = "A",
-                ParameterMappings = new Dictionary<string, int> { ["A"] = 1 },
-                ScaleMax = 5.0,
-                ScaleMin = -5.0,
-                Resolution = 4,
-                Preset = 0.0,
-                WarningMax = 0.5,
-                WarningMin = -0.5,
-                FailMax = 1.0,
-                FailMin = -1.0,
-                Units = "mm"
-            };
-            DimensionsList.Add(new DimensionRowViewModel(1, "Dimension 1", "Readout", config));
+                var config = new DimensionConfig
+                {
+                    Index = i,
+                    Name = $"Dimension {i}",
+                    DimensionType = "Readout",
+                    FormulaName = "None",
+                    FormulaExpression = "A",
+                    ParameterMappings = new Dictionary<string, int> { ["A"] = i },
+                    ScaleMax = 5.0,
+                    ScaleMin = -5.0,
+                    Resolution = 3,
+                    Preset = 0.0,
+                    WarningMax = 0.5,
+                    WarningMin = -0.5,
+                    FailMax = 1.0,
+                    FailMin = -1.0,
+                    Units = "mm"
+                };
+                DimensionsList.Add(new DimensionRowViewModel(i, $"Dimension {i}", "Readout", config));
+            }
         }
 
         SelectedDimension = DimensionsList.Count > 0 ? DimensionsList[0] : null;
@@ -480,7 +483,7 @@ public partial class DimensionEditorViewModel : ObservableObject
             Visible = true,
             ScaleMax = 5.0,
             ScaleMin = -5.0,
-            Resolution = 4,
+            Resolution = 3,
             Preset = (double)ch.Nominal,
             FormulaName = "None",
             FormulaExpression = "A",

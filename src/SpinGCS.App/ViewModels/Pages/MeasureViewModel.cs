@@ -23,6 +23,8 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     private readonly IAppSessionService _sessionService;
     private readonly ICalibrationService _calibrationService;
     private readonly IPartScreenLayoutService _screenLayoutService;
+    private readonly IUserPreferencesService? _userPreferences;
+    private bool _isInitializing;
 
     private readonly System.Timers.Timer _refreshTimer;
     private bool _disposed;
@@ -258,6 +260,10 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         IsDroMatrixMode = (mode == "Dro");
         IsCardsMode = (mode == "Cards");
         CurrentPageIndex = 0;
+        if (!_isInitializing)
+        {
+            _userPreferences?.Update(p => p.MeasureDisplayMode = mode);
+        }
         RefreshDisplayedTiles();
         StatusBannerMessage = $"Viewing mode: {(IsColumnBarsMode ? "Column Gauges" : IsVerticalBarsMode ? "Vertical Scales" : IsDroMatrixMode ? "Big DRO Screen" : IsHorizontalBarsMode ? "Horizontal Analogue Scales" : "Card Tiles")}";
     }
@@ -275,7 +281,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     private int _numericReadoutCount = 8;
 
     [ObservableProperty]
-    private int _decimalPlaces = 4;
+    private int _decimalPlaces = 3;
 
     partial void OnDecimalPlacesChanged(int value)
     {
@@ -284,6 +290,11 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         {
             DecimalPlaces = clamped;
             return;
+        }
+
+        if (!_isInitializing)
+        {
+            _userPreferences?.Update(p => p.DecimalPlaces = clamped);
         }
 
         foreach (var tile in CharacteristicTiles)
@@ -507,7 +518,8 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         IAppSessionService sessionService,
         ICalibrationService calibrationService,
         IPartScreenLayoutService screenLayoutService,
-        DimensionEditorViewModel dimensionEditor)
+        DimensionEditorViewModel dimensionEditor,
+        IUserPreferencesService? userPreferences = null)
     {
         _measurementService = measurementService;
         _partService = partService;
@@ -516,6 +528,23 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         _calibrationService = calibrationService;
         _screenLayoutService = screenLayoutService;
         _dimensionEditor = dimensionEditor;
+        _userPreferences = userPreferences;
+
+        if (_userPreferences != null)
+        {
+            _isInitializing = true;
+            var prefs = _userPreferences.Current;
+            _decimalPlaces = Math.Clamp(prefs.DecimalPlaces, 0, 6);
+            if (!string.IsNullOrWhiteSpace(prefs.SelectedShift))
+            {
+                _shiftInput = prefs.SelectedShift;
+            }
+            if (!string.IsNullOrWhiteSpace(prefs.MeasureDisplayMode))
+            {
+                SetDisplayMode(prefs.MeasureDisplayMode);
+            }
+            _isInitializing = false;
+        }
 
         _screenLayoutService.LayoutChanged += (partId, layout) =>
         {
@@ -583,7 +612,10 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
             }
             else if (AvailableParts.Count > 0 && SelectedPart == null)
             {
-                SelectedPart = AvailableParts[0];
+                int? savedPartId = _userPreferences?.Current.SelectedPartId;
+                SelectedPart = (savedPartId.HasValue
+                    ? AvailableParts.FirstOrDefault(p => p.Id == savedPartId.Value)
+                    : null) ?? AvailableParts[0];
             }
 
             // Once the software is booted up and ready, run gauge self-test sweep to max and return to zero default
@@ -676,8 +708,20 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         }
     }
 
+    partial void OnShiftInputChanged(string value)
+    {
+        if (!_isInitializing && !string.IsNullOrWhiteSpace(value))
+        {
+            _userPreferences?.Update(p => p.SelectedShift = value);
+        }
+    }
+
     partial void OnSelectedPartChanged(Part? value)
     {
+        if (!_isInitializing && value != null)
+        {
+            _userPreferences?.Update(p => p.SelectedPartId = value.Id);
+        }
         _ = LoadCharacteristicsForPartAsync(value);
     }
 
@@ -707,6 +751,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
                 }
                 catch { }
             }
+            tile.SetResolution(DecimalPlaces);
             CharacteristicTiles.Add(tile);
         }
         RefreshDisplayedTiles();
@@ -969,7 +1014,7 @@ public partial class CharacteristicTileViewModel : ObservableObject
     private string _displayMode = "Track"; // Track, Peak+, Peak-, Diff
 
     [ObservableProperty]
-    private int _resolution = 4;
+    private int _resolution = 3;
 
     [ObservableProperty]
     private string _units = "mm";

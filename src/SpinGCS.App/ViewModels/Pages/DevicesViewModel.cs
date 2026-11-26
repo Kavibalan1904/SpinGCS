@@ -73,7 +73,7 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
     private ChannelUnit _editingUnit = ChannelUnit.Mm;
 
     [ObservableProperty]
-    private int _editingDecimalPlaces = 4;
+    private int _editingDecimalPlaces = 3;
 
     [ObservableProperty]
     private FilterType _editingFilterType = FilterType.None;
@@ -92,7 +92,7 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
     private string _signalTestStatus = "Ready to test probe signal";
 
     [ObservableProperty]
-    private string _signalTestValue = "--.----";
+    private string _signalTestValue = "--.---";
 
     [ObservableProperty]
     private bool _isSignalTestSuccess;
@@ -373,6 +373,44 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
             if (SelectedDevice == null && DevicesList.Count > 0)
             {
                 SelectedDevice = DevicesList[0];
+            }
+
+            // Restore remembered Serial COM port & baud rate from persisted device configuration
+            var serialDev = SelectedDevice ?? DevicesList.FirstOrDefault(d => d.DriverId == SerialAsciiDriver.DriverIdentifier);
+            if (serialDev != null &&
+                serialDev.DriverId == SerialAsciiDriver.DriverIdentifier &&
+                !string.IsNullOrWhiteSpace(serialDev.ConnectionJson))
+            {
+                try
+                {
+                    var cfg = JsonSerializer.Deserialize<SerialAsciiConfig>(serialDev.ConnectionJson);
+                    if (cfg != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(cfg.PortName))
+                        {
+                            if (!AvailableComPorts.Contains(cfg.PortName))
+                            {
+                                AvailableComPorts.Add(cfg.PortName);
+                            }
+                            SelectedComPort = cfg.PortName;
+                        }
+                        if (cfg.BaudRate > 0) SelectedBaudRate = cfg.BaudRate;
+                        var firstCh = cfg.Channels?.FirstOrDefault();
+                        if (firstCh != null)
+                        {
+                            SerialPollCommand = firstCh.RequestCommand?.TrimEnd('\r', '\n') ?? string.Empty;
+                            if (!string.IsNullOrWhiteSpace(firstCh.RegexPattern))
+                            {
+                                SerialRegexPattern = firstCh.RegexPattern;
+                            }
+                        }
+                        SerialConnectionStatus = $"Configured: {SelectedComPort} @ {SelectedBaudRate} baud";
+                    }
+                }
+                catch
+                {
+                    // Ignore malformed connection JSON
+                }
             }
         }
         catch (Exception ex)

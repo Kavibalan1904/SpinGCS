@@ -104,6 +104,7 @@ public partial class App : System.Windows.Application
                     services.AddScoped<IDeviceManagementService, DeviceManagementService>();
                     services.AddScoped<IPartService, PartService>();
                     services.AddSingleton<IPartScreenLayoutService, PartScreenLayoutService>();
+                    services.AddSingleton<IUserPreferencesService, UserPreferencesService>();
                     services.AddScoped<IMeasurementService, MeasurementService>();
                     services.AddScoped<ISpcAnalysisService, SpcAnalysisService>();
                     services.AddScoped<IReportService, ReportService>();
