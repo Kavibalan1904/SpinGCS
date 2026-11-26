@@ -32,7 +32,7 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
 
     // Serial / USB COM Port Detection & Live Connection
     public ObservableCollection<string> AvailableComPorts { get; } = [];
-    public int[] AvailableBaudRates { get; } = [9600, 19200, 38400, 57600, 115200];
+    public int[] AvailableBaudRates { get; } = [9600, 19200, 38400, 57600, 115200, 230400];
 
     [ObservableProperty]
     private string _selectedComPort = string.Empty;
@@ -188,6 +188,11 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
 
         try
         {
+            if (_acquisitionEngine != null)
+            {
+                await _acquisitionEngine.StopAsync();
+            }
+
             bool receivedAny = false;
             await Task.Run(async () =>
             {
