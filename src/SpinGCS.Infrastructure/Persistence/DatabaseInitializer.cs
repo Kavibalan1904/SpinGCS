@@ -82,7 +82,7 @@ public static class DatabaseInitializer
                 new()
                 {
                     PartId = multiPart.Id,
-                    Name = "DIM Ref 1: Shaft OD",
+                    Name = "Dimension 1",
                     ChannelId = channels.Count > 0 ? channels[0].Id : 1,
                     Nominal = 25.0000m,
                     Usl = 25.0200m,
@@ -94,7 +94,7 @@ public static class DatabaseInitializer
                 new()
                 {
                     PartId = multiPart.Id,
-                    Name = "DIM Ref 2: Bearing Seat",
+                    Name = "Dimension 2",
                     ChannelId = channels.Count > 1 ? channels[1].Id : 2,
                     Nominal = 15.0000m,
                     Usl = 15.0150m,
@@ -106,7 +106,7 @@ public static class DatabaseInitializer
                 new()
                 {
                     PartId = multiPart.Id,
-                    Name = "DIM Ref 3: Flange Runout 1",
+                    Name = "Dimension 3",
                     ChannelId = channels.Count > 2 ? channels[2].Id : 3,
                     Nominal = 0.0000m,
                     Usl = 0.0100m,
@@ -118,7 +118,7 @@ public static class DatabaseInitializer
                 new()
                 {
                     PartId = multiPart.Id,
-                    Name = "DIM Ref 4: Flange Runout 2",
+                    Name = "Dimension 4",
                     ChannelId = channels.Count > 3 ? channels[3].Id : 4,
                     Nominal = 0.0000m,
                     Usl = 0.0100m,
@@ -130,7 +130,7 @@ public static class DatabaseInitializer
                 new()
                 {
                     PartId = multiPart.Id,
-                    Name = "DIM Ref 5: Journal Dia A",
+                    Name = "Dimension 5",
                     ChannelId = channels.Count > 4 ? channels[4].Id : 5,
                     Nominal = 20.0000m,
                     Usl = 20.0150m,
@@ -142,7 +142,7 @@ public static class DatabaseInitializer
                 new()
                 {
                     PartId = multiPart.Id,
-                    Name = "DIM Ref 6: Journal Dia B",
+                    Name = "Dimension 6",
                     ChannelId = channels.Count > 5 ? channels[5].Id : 6,
                     Nominal = 20.0000m,
                     Usl = 20.0150m,
@@ -154,7 +154,7 @@ public static class DatabaseInitializer
                 new()
                 {
                     PartId = multiPart.Id,
-                    Name = "DIM Ref 7: Shoulder Step",
+                    Name = "Dimension 7",
                     ChannelId = channels.Count > 6 ? channels[6].Id : 7,
                     Nominal = 8.5000m,
                     Usl = 8.5200m,
@@ -166,7 +166,7 @@ public static class DatabaseInitializer
                 new()
                 {
                     PartId = multiPart.Id,
-                    Name = "ANGLE REF: Total Runout",
+                    Name = "Dimension 8",
                     ChannelId = channels.Count > 7 ? channels[7].Id : 8,
                     Nominal = 0.0000m,
                     Usl = 0.0080m,
@@ -194,7 +194,7 @@ public static class DatabaseInitializer
             var char1 = new Characteristic
             {
                 PartId = dualPart.Id,
-                Name = "DIM Ref 1: Shaft OD",
+                Name = "Dimension 1",
                 ChannelId = channels.Count > 0 ? channels[0].Id : 1,
                 Nominal = 25.0000m,
                 Usl = 25.0200m,
@@ -207,7 +207,7 @@ public static class DatabaseInitializer
             var char2 = new Characteristic
             {
                 PartId = dualPart.Id,
-                Name = "DIM Ref 2: Bearing Seat",
+                Name = "Dimension 2",
                 ChannelId = channels.Count > 1 ? channels[1].Id : 2,
                 Nominal = 15.0000m,
                 Usl = 15.0150m,
@@ -275,16 +275,45 @@ public static class DatabaseInitializer
 
             var multiChars = new List<Characteristic>
             {
-                new() { PartId = multiPart.Id, Name = "DIM Ref 1: Shaft OD", ChannelId = channels.Count > 0 ? channels[0].Id : 1, Nominal = 25.0000m, Usl = 25.0200m, Lsl = 24.9800m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
-                new() { PartId = multiPart.Id, Name = "DIM Ref 2: Bearing Seat", ChannelId = channels.Count > 1 ? channels[1].Id : 2, Nominal = 15.0000m, Usl = 15.0150m, Lsl = 14.9850m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
-                new() { PartId = multiPart.Id, Name = "DIM Ref 3: Flange Runout 1", ChannelId = channels.Count > 2 ? channels[2].Id : 3, Nominal = 0.0000m, Usl = 0.0100m, Lsl = -0.0100m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
-                new() { PartId = multiPart.Id, Name = "DIM Ref 4: Flange Runout 2", ChannelId = channels.Count > 3 ? channels[3].Id : 4, Nominal = 0.0000m, Usl = 0.0100m, Lsl = -0.0100m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
-                new() { PartId = multiPart.Id, Name = "DIM Ref 5: Journal Dia A", ChannelId = channels.Count > 4 ? channels[4].Id : 5, Nominal = 20.0000m, Usl = 20.0150m, Lsl = 19.9850m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
-                new() { PartId = multiPart.Id, Name = "DIM Ref 6: Journal Dia B", ChannelId = channels.Count > 5 ? channels[5].Id : 6, Nominal = 20.0000m, Usl = 20.0150m, Lsl = 19.9850m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
-                new() { PartId = multiPart.Id, Name = "DIM Ref 7: Shoulder Step", ChannelId = channels.Count > 6 ? channels[6].Id : 7, Nominal = 8.5000m, Usl = 8.5200m, Lsl = 8.4800m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
-                new() { PartId = multiPart.Id, Name = "ANGLE REF: Total Runout", ChannelId = channels.Count > 7 ? channels[7].Id : 8, Nominal = 0.0000m, Usl = 0.0080m, Lsl = -0.0080m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow }
+                new() { PartId = multiPart.Id, Name = "Dimension 1", ChannelId = channels.Count > 0 ? channels[0].Id : 1, Nominal = 25.0000m, Usl = 25.0200m, Lsl = 24.9800m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "Dimension 2", ChannelId = channels.Count > 1 ? channels[1].Id : 2, Nominal = 15.0000m, Usl = 15.0150m, Lsl = 14.9850m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "Dimension 3", ChannelId = channels.Count > 2 ? channels[2].Id : 3, Nominal = 0.0000m, Usl = 0.0100m, Lsl = -0.0100m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "Dimension 4", ChannelId = channels.Count > 3 ? channels[3].Id : 4, Nominal = 0.0000m, Usl = 0.0100m, Lsl = -0.0100m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "Dimension 5", ChannelId = channels.Count > 4 ? channels[4].Id : 5, Nominal = 20.0000m, Usl = 20.0150m, Lsl = 19.9850m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "Dimension 6", ChannelId = channels.Count > 5 ? channels[5].Id : 6, Nominal = 20.0000m, Usl = 20.0150m, Lsl = 19.9850m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "Dimension 7", ChannelId = channels.Count > 6 ? channels[6].Id : 7, Nominal = 8.5000m, Usl = 8.5200m, Lsl = 8.4800m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow },
+                new() { PartId = multiPart.Id, Name = "Dimension 8", ChannelId = channels.Count > 7 ? channels[7].Id : 8, Nominal = 0.0000m, Usl = 0.0080m, Lsl = -0.0080m, WarningPercent = 80.0, SubgroupSize = 5, CreatedAtUtc = DateTime.UtcNow }
             };
             await context.Characteristics.AddRangeAsync(multiChars, ct);
+            await context.SaveChangesAsync(ct);
+        }
+
+        // Standardize any legacy seeded dimension names in existing databases to "Dimension 1..8"
+        var legacyMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["DIM Ref 1: Shaft OD"] = "Dimension 1",
+            ["DIM Ref 2: Bearing Seat"] = "Dimension 2",
+            ["DIM Ref 3: Flange Runout 1"] = "Dimension 3",
+            ["DIM Ref 4: Flange Runout 2"] = "Dimension 4",
+            ["DIM Ref 5: Journal Dia A"] = "Dimension 5",
+            ["DIM Ref 6: Journal Dia B"] = "Dimension 6",
+            ["DIM Ref 7: Shoulder Step"] = "Dimension 7",
+            ["ANGLE REF: Total Runout"] = "Dimension 8"
+        };
+
+        var legacyChars = await context.Characteristics
+            .Where(c => legacyMap.Keys.Contains(c.Name))
+            .ToListAsync(ct);
+
+        if (legacyChars.Count > 0)
+        {
+            foreach (var c in legacyChars)
+            {
+                if (legacyMap.TryGetValue(c.Name, out var newName))
+                {
+                    c.Name = newName;
+                }
+            }
             await context.SaveChangesAsync(ct);
         }
     }

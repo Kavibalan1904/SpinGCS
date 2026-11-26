@@ -23,13 +23,16 @@ public partial class DimensionRowViewModel : ObservableObject
     [ObservableProperty]
     private string _dimensionType = "Readout"; // "Readout" or "Logic"
 
+    public int CharacteristicId { get; set; }
+
     public DimensionConfig Config { get; set; } = new();
 
-    public DimensionRowViewModel(int index, string name, string type, DimensionConfig? config = null)
+    public DimensionRowViewModel(int index, string name, string type, DimensionConfig? config = null, int characteristicId = 0)
     {
         _index = index;
         _dimensionName = name;
         _dimensionType = type;
+        CharacteristicId = characteristicId;
         Config = config ?? new DimensionConfig { Index = index, Name = name, DimensionType = type };
     }
 }
@@ -414,7 +417,8 @@ public partial class DimensionEditorViewModel : ObservableObject
                 }
 
                 config.Index = index;
-                var row = new DimensionRowViewModel(index, ch.Name, config.DimensionType, config);
+                config.Name = ch.Name;
+                var row = new DimensionRowViewModel(index, ch.Name, config.DimensionType, config, ch.Id);
                 DimensionsList.Add(row);
                 index++;
             }
@@ -1004,7 +1008,7 @@ public partial class DimensionEditorViewModel : ObservableObject
     public void AddLogic()
     {
         int newIdx = DimensionsList.Count + 1;
-        string name = $"Logic {newIdx}";
+        string name = $"Dimension {newIdx}";
         var cfg = new DimensionConfig
         {
             Index = newIdx,
@@ -1148,7 +1152,25 @@ public partial class DimensionEditorViewModel : ObservableObject
 
         try
         {
-            // Persist to characteristics in the database
+            // Soft-delete any characteristics removed in the editor
+            var existingPart = await _partService.GetPartWithCharacteristicsAsync(CurrentPartId.Value);
+            if (existingPart?.Characteristics != null)
+            {
+                var retainedIds = DimensionsList
+                    .Where(d => d.CharacteristicId > 0)
+                    .Select(d => d.CharacteristicId)
+                    .ToHashSet();
+
+                foreach (var oldChar in existingPart.Characteristics)
+                {
+                    if (!retainedIds.Contains(oldChar.Id))
+                    {
+                        await _partService.DeleteCharacteristicAsync(oldChar.Id, userId);
+                    }
+                }
+            }
+
+            // Persist to characteristics in the database (updating existing by Id or inserting new)
             foreach (var dim in DimensionsList)
             {
                 var cfg = dim.Config;
@@ -1169,6 +1191,7 @@ public partial class DimensionEditorViewModel : ObservableObject
 
                 var ch = new Characteristic
                 {
+                    Id = dim.CharacteristicId,
                     PartId = CurrentPartId.Value,
                     Name = cfg.Name,
                     ChannelId = defaultChannelId,
@@ -1180,7 +1203,8 @@ public partial class DimensionEditorViewModel : ObservableObject
                     FormulaJson = JsonSerializer.Serialize(cfg)
                 };
 
-                await _partService.SaveCharacteristicAsync(ch, userId);
+                var saved = await _partService.SaveCharacteristicAsync(ch, userId, allowSharedChannel: true);
+                dim.CharacteristicId = saved.Id;
             }
 
             StatusFeedback = $"Successfully saved {DimensionsList.Count} dimensions to Part Program.";

@@ -15,6 +15,7 @@ public interface IPartService
     Task DeletePartAsync(int partId, int userId, CancellationToken ct = default);
 
     Task<Characteristic> SaveCharacteristicAsync(Characteristic characteristic, int userId, CancellationToken ct = default);
+    Task<Characteristic> SaveCharacteristicAsync(Characteristic characteristic, int userId, bool allowSharedChannel, CancellationToken ct = default);
     Task DeleteCharacteristicAsync(int characteristicId, int userId, CancellationToken ct = default);
 
     /// <summary>

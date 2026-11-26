@@ -114,13 +114,16 @@ public class PartService : IPartService
         _logger.LogInformation("Soft-deleted part {PartId} by user {UserId}.", partId, userId);
     }
 
-    public async Task<Characteristic> SaveCharacteristicAsync(Characteristic characteristic, int userId, CancellationToken ct = default)
+    public Task<Characteristic> SaveCharacteristicAsync(Characteristic characteristic, int userId, CancellationToken ct = default)
+        => SaveCharacteristicAsync(characteristic, userId, allowSharedChannel: false, ct);
+
+    public async Task<Characteristic> SaveCharacteristicAsync(Characteristic characteristic, int userId, bool allowSharedChannel, CancellationToken ct = default)
     {
         var part = await _unitOfWork.Parts.GetWithCharacteristicsAsync(characteristic.PartId, ct)
             ?? throw new KeyNotFoundException($"Part {characteristic.PartId} not found.");
 
         var existingList = part.Characteristics.Where(c => c.Id != characteristic.Id);
-        var validation = ValidateCharacteristic(characteristic, existingList);
+        var validation = ValidateCharacteristic(characteristic, existingList, allowSharedChannel);
         if (!validation.IsValid)
         {
             throw new ArgumentException(validation.ErrorMessage);
