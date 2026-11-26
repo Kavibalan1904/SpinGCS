@@ -274,6 +274,45 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private int _numericReadoutCount = 8;
 
+    [ObservableProperty]
+    private int _decimalPlaces = 4;
+
+    partial void OnDecimalPlacesChanged(int value)
+    {
+        int clamped = Math.Clamp(value, 0, 6);
+        if (clamped != value)
+        {
+            DecimalPlaces = clamped;
+            return;
+        }
+
+        foreach (var tile in CharacteristicTiles)
+        {
+            tile.SetResolution(clamped);
+        }
+    }
+
+    [RelayCommand]
+    public void IncrementDecimalPlaces()
+    {
+        DecimalPlaces = Math.Min(6, DecimalPlaces + 1);
+    }
+
+    [RelayCommand]
+    public void DecrementDecimalPlaces()
+    {
+        DecimalPlaces = Math.Max(0, DecimalPlaces - 1);
+    }
+
+    [RelayCommand]
+    public void SetDecimalPlaces(string countStr)
+    {
+        if (int.TryParse(countStr, out int count))
+        {
+            DecimalPlaces = Math.Clamp(count, 0, 6);
+        }
+    }
+
     private bool _isSyncingLayout;
 
     partial void OnVerticalBarsReadoutCountChanged(int value)
@@ -1239,7 +1278,8 @@ public partial class CharacteristicTileViewModel : ObservableObject
     {
         CurrentValue = sweepVal;
 
-        string fmt = $"0.{new string('0', Math.Clamp(Resolution, 1, 6))}";
+        int sweepDec = Math.Clamp(Resolution, 0, 6);
+        string fmt = sweepDec == 0 ? "0" : $"0.{new string('0', sweepDec)}";
         DisplayValueFormatted = sweepVal.ToString(fmt, CultureInfo.InvariantCulture);
         DisplayValueString = $"{sweepVal.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
         DeviationString = $"Δ: {sweepVal.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
@@ -1423,7 +1463,8 @@ public partial class CharacteristicTileViewModel : ObservableObject
         else if (DisplayMode == "Peak-") valueToDisplay = MinValue;
         else if (DisplayMode == "Diff") valueToDisplay = TirValue;
 
-        string fmt = $"0.{new string('0', Math.Clamp(Resolution, 1, 6))}";
+        int droDec = Math.Clamp(Resolution, 0, 6);
+        string fmt = droDec == 0 ? "0" : $"0.{new string('0', droDec)}";
         DisplayValueFormatted = valueToDisplay.ToString(fmt, CultureInfo.InvariantCulture);
         DisplayValueString = $"{valueToDisplay.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
         DeviationString = $"Δ: {devFromTarget.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
@@ -1486,8 +1527,8 @@ public partial class CharacteristicTileViewModel : ObservableObject
         double val75 = sMin + 0.75 * span;
         double val25 = sMin + 0.25 * span;
 
-        int decimals = Math.Clamp(Resolution, 2, 4);
-        string numFmt = $"0.{new string('0', decimals)}";
+        int decimals = Math.Clamp(Resolution, 0, 5);
+        string numFmt = decimals == 0 ? "0" : $"0.{new string('0', decimals)}";
 
         string FormatClean(double val)
         {
@@ -1530,5 +1571,11 @@ public partial class CharacteristicTileViewModel : ObservableObject
         {
             ColumnBarBrush = okColor;
         }
+    }
+
+    public void SetResolution(int decimals)
+    {
+        Resolution = Math.Clamp(decimals, 0, 6);
+        UpdateReading(RawDisplayValue, IsFaulted ? SampleQuality.Fault : SampleQuality.Good, IsFaulted);
     }
 }
