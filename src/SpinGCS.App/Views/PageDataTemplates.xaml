@@ -997,31 +997,6 @@
                     BorderThickness="1"
                     Foreground="#000000"
                     Margin="3,0" />
-
-            <!-- Quick Decimal Places Stepper -->
-            <Border Background="#FFFFFF"
-                    BorderBrush="#BDBDBD"
-                    BorderThickness="1"
-                    CornerRadius="2"
-                    Height="26"
-                    Margin="6,0,0,0"
-                    Padding="6,0"
-                    ToolTip="Set number of digits after the decimal point (0 to 6)">
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Decimals:" FontSize="11" Foreground="#424242" VerticalAlignment="Center" Margin="0,0,4,0" />
-                <Button Command="{Binding DecrementDecimalPlacesCommand}"
-                        Content="−"
-                        Width="20" Height="20" Padding="0" FontSize="11" FontWeight="Bold"
-                        Background="#F5F5F5" BorderBrush="#BDBDBD" BorderThickness="1" />
-                <TextBlock Text="{Binding DecimalPlaces}"
-                           FontFamily="Consolas" FontWeight="Bold" FontSize="12" Foreground="#1565C0"
-                           Width="18" TextAlignment="Center" VerticalAlignment="Center" />
-                <Button Command="{Binding IncrementDecimalPlacesCommand}"
-                        Content="+"
-                        Width="20" Height="20" Padding="0" FontSize="11" FontWeight="Bold"
-                        Background="#F5F5F5" BorderBrush="#BDBDBD" BorderThickness="1" />
-              </StackPanel>
-            </Border>
           </StackPanel>
 
           <!-- Right: Exit & Menu Buttons -->
