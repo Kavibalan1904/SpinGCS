@@ -407,10 +407,15 @@ public partial class DimensionEditorViewModel : ObservableObject
         if (expectedGen.HasValue && expectedGen.Value != _loadGeneration) return;
 
         DimensionsList.Clear();
-        if (part?.Characteristics != null && part.Characteristics.Count > 0)
+        var activeCharacteristics = part?.Characteristics?
+            .Where(c => !c.IsDeleted)
+            .OrderBy(c => c.Id)
+            .ToList() ?? [];
+
+        if (activeCharacteristics.Count > 0)
         {
             int index = 1;
-            foreach (var ch in part.Characteristics.OrderBy(c => c.ChannelId))
+            foreach (var ch in activeCharacteristics)
             {
                 DimensionConfig config;
                 if (!string.IsNullOrWhiteSpace(ch.FormulaJson))
@@ -1160,9 +1165,12 @@ public partial class DimensionEditorViewModel : ObservableObject
         try
         {
             var existingPart = await _partService.GetPartWithCharacteristicsAsync(CurrentPartId.Value);
-            var existingIds = existingPart?.Characteristics?
+            var activeExisting = existingPart?.Characteristics?
+                .Where(c => !c.IsDeleted)
+                .ToList() ?? [];
+            var existingIds = activeExisting
                 .Select(c => c.Id)
-                .ToHashSet() ?? [];
+                .ToHashSet();
 
             // Persist current dimensions first so a validation failure never wipes existing DB rows
             var savedIds = new HashSet<int>();
@@ -1210,14 +1218,11 @@ public partial class DimensionEditorViewModel : ObservableObject
             }
 
             // Soft-delete any characteristics removed in the editor after new/updated rows are saved
-            if (existingPart?.Characteristics != null)
+            foreach (var oldChar in activeExisting)
             {
-                foreach (var oldChar in existingPart.Characteristics)
+                if (!savedIds.Contains(oldChar.Id))
                 {
-                    if (!savedIds.Contains(oldChar.Id))
-                    {
-                        await _partService.DeleteCharacteristicAsync(oldChar.Id, userId);
-                    }
+                    await _partService.DeleteCharacteristicAsync(oldChar.Id, userId);
                 }
             }
 

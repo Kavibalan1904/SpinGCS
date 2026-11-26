@@ -688,44 +688,26 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         if (part == null) return;
 
         var fullPart = await _partService.GetPartWithCharacteristicsAsync(part.Id);
-        var existingChars = fullPart?.Characteristics?.OrderBy(c => c.ChannelId).ToList() ?? [];
+        var existingChars = fullPart?.Characteristics?
+            .Where(c => !c.IsDeleted)
+            .OrderBy(c => c.Id)
+            .ToList() ?? [];
 
-        int totalCount = Math.Max(8, existingChars.Count);
-        for (int i = 1; i <= totalCount; i++)
+        for (int i = 1; i <= existingChars.Count; i++)
         {
-            if (i <= existingChars.Count)
+            var ch = existingChars[i - 1];
+            string chName = $"Probe {ch.ChannelId:D2}";
+            var tile = new CharacteristicTileViewModel(ch, i, ch.Name, chName);
+            if (!string.IsNullOrWhiteSpace(ch.FormulaJson))
             {
-                var ch = existingChars[i - 1];
-                string chName = $"Probe {ch.ChannelId:D2}";
-                var tile = new CharacteristicTileViewModel(ch, i, ch.Name, chName);
-                if (!string.IsNullOrWhiteSpace(ch.FormulaJson))
+                try
                 {
-                    try
-                    {
-                        var cfg = JsonSerializer.Deserialize<DimensionConfig>(ch.FormulaJson);
-                        if (cfg != null) tile.ApplyConfig(cfg);
-                    }
-                    catch { }
+                    var cfg = JsonSerializer.Deserialize<DimensionConfig>(ch.FormulaJson);
+                    if (cfg != null) tile.ApplyConfig(cfg);
                 }
-                CharacteristicTiles.Add(tile);
+                catch { }
             }
-            else
-            {
-                // Unassigned dimension slot matching Orbit GCS default template
-                var dummyChar = new Characteristic
-                {
-                    Id = 1000 + i,
-                    PartId = part.Id,
-                    Name = $"Dimension {i}",
-                    ChannelId = i,
-                    Nominal = 0.0000m,
-                    Usl = 1.0000m,
-                    Lsl = -1.0000m,
-                    WarningPercent = 50.0,
-                    SubgroupSize = 5
-                };
-                CharacteristicTiles.Add(new CharacteristicTileViewModel(dummyChar, i, $"Dimension {i}", "None"));
-            }
+            CharacteristicTiles.Add(tile);
         }
         RefreshDisplayedTiles();
     }

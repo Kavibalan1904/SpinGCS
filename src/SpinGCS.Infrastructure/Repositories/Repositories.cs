@@ -104,6 +104,7 @@ public class PartRepository(SpinGcsDbContext context) : Repository<Part>(context
     public async Task<Part?> GetWithCharacteristicsAsync(int partId, CancellationToken ct = default)
     {
         return await DbSet
+            .AsNoTracking()
             .Include(p => p.Characteristics)
             .FirstOrDefaultAsync(p => p.Id == partId, ct);
     }
