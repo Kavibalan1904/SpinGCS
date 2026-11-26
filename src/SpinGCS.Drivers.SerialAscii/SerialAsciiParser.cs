@@ -83,4 +83,38 @@ public static class SerialAsciiParser
 
         return false;
     }
+
+    /// <summary>
+    /// Parses multi-channel hardware frames formatted as:
+    /// SRT00000000 0810220 0000000 017 ch0 ch1 ch2 ch3 ch4 ch5 ch6 ch7 END
+    /// </summary>
+    public static bool TryParseSrtFrame(string rawLine, out double[] channelCounts)
+    {
+        channelCounts = [];
+        if (string.IsNullOrWhiteSpace(rawLine)) return false;
+
+        string trimmed = rawLine.Trim();
+        int srtIdx = trimmed.IndexOf("SRT", StringComparison.Ordinal);
+        int endIdx = trimmed.LastIndexOf("END", StringComparison.Ordinal);
+        if (srtIdx < 0 || endIdx <= srtIdx) return false;
+
+        string frame = trimmed.Substring(srtIdx, endIdx - srtIdx + 3);
+        string[] tokens = frame.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length < 12) return false;
+        if (!tokens[^1].Equals("END", StringComparison.Ordinal)) return false;
+
+        double[] parsed = new double[8];
+        int startChannelToken = tokens.Length - 9;
+        for (int i = 0; i < 8; i++)
+        {
+            if (!double.TryParse(tokens[startChannelToken + i], NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
+            {
+                return false;
+            }
+            parsed[i] = val;
+        }
+
+        channelCounts = parsed;
+        return true;
+    }
 }

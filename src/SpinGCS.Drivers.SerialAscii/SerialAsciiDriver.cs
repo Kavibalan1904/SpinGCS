@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IO.Ports;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -17,6 +18,8 @@ public class SerialAsciiDriver : IProbeDriver
     private SerialPort? _serialPort;
     private CancellationTokenSource? _cts;
     private readonly SemaphoreSlim _lock = new(1, 1);
+    private readonly ConcurrentDictionary<int, RawSample> _latestStreamSamples = new();
+    private Task? _streamReaderTask;
 
     public Task ConnectAsync(DeviceConfig config, CancellationToken ct)
     {
@@ -37,7 +40,76 @@ public class SerialAsciiDriver : IProbeDriver
 
         _cts = new CancellationTokenSource();
         TryOpenPort();
+
+        if (_config.Mode == SerialMode.FreeRunningStream)
+        {
+            _streamReaderTask = Task.Run(() => RunFreeRunningReaderLoopAsync(_cts.Token), _cts.Token);
+        }
+
         return Task.CompletedTask;
+    }
+
+    private async Task RunFreeRunningReaderLoopAsync(CancellationToken ct)
+    {
+        int backoffMs = 100;
+        const int maxBackoffMs = 5000;
+
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                if (_serialPort == null || !_serialPort.IsOpen)
+                {
+                    if (!TryOpenPort())
+                    {
+                        await Task.Delay(backoffMs, ct);
+                        backoffMs = Math.Min(maxBackoffMs, backoffMs * 2);
+                        continue;
+                    }
+                }
+
+                string? line = await Task.Run(() => _serialPort?.ReadLine(), ct);
+                if (string.IsNullOrWhiteSpace(line)) continue;
+
+                backoffMs = 100;
+                SetStatus(DeviceStatus.Connected);
+
+                if (SerialAsciiParser.TryParseSrtFrame(line, out double[] counts))
+                {
+                    DateTime now = DateTime.UtcNow;
+                    for (int i = 0; i < counts.Length; i++)
+                    {
+                        var chCfg = _config.Channels.FirstOrDefault(c => c.InputIndex == i);
+                        double scale = chCfg?.Scale ?? 1.0;
+                        double offset = chCfg?.Offset ?? 0.0;
+                        string unit = chCfg?.Unit ?? "mm";
+
+                        // 16-bit mid-scale is 32768; 0.0001 mm (0.1 um) per count
+                        double mm = ((counts[i] - 32768.0) * 0.0001) * scale + offset;
+                        _latestStreamSamples[i] = new RawSample(i, mm, unit, now, SampleQuality.Good);
+                    }
+                }
+                else
+                {
+                    var ch0Cfg = _config.Channels.FirstOrDefault(c => c.InputIndex == 0) ?? new SerialChannelConfig { InputIndex = 0, Unit = "mm" };
+                    if (SerialAsciiParser.TryParse(line, ch0Cfg, out double parsedVal))
+                    {
+                        _latestStreamSamples[0] = new RawSample(0, parsedVal, ch0Cfg.Unit, DateTime.UtcNow, SampleQuality.Good);
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch
+            {
+                SetStatus(DeviceStatus.Fault);
+                await Task.Delay(backoffMs, ct);
+                backoffMs = Math.Min(maxBackoffMs, backoffMs * 2);
+                TryOpenPort();
+            }
+        }
     }
 
     private bool TryOpenPort()
@@ -63,7 +135,7 @@ public class SerialAsciiDriver : IProbeDriver
         }
     }
 
-    public Task DisconnectAsync(CancellationToken ct)
+    public async Task DisconnectAsync(CancellationToken ct)
     {
         _cts?.Cancel();
         try
@@ -74,6 +146,13 @@ public class SerialAsciiDriver : IProbeDriver
             }
             _serialPort?.Dispose();
             _serialPort = null;
+
+            if (_streamReaderTask != null)
+            {
+                try { await _streamReaderTask; } catch { }
+                _streamReaderTask = null;
+            }
+
             SetStatus(DeviceStatus.Disconnected);
         }
         finally
@@ -81,7 +160,6 @@ public class SerialAsciiDriver : IProbeDriver
             _cts?.Dispose();
             _cts = null;
         }
-        return Task.CompletedTask;
     }
 
     public async IAsyncEnumerable<RawSample> StreamAsync(
@@ -102,6 +180,21 @@ public class SerialAsciiDriver : IProbeDriver
 
         while (!token.IsCancellationRequested)
         {
+            if (_config.Mode == SerialMode.FreeRunningStream)
+            {
+                if (_latestStreamSamples.TryGetValue(inputIndex, out var latest))
+                {
+                    yield return latest;
+                }
+                else
+                {
+                    yield return new RawSample(inputIndex, 0.0, chConfig.Unit, DateTime.UtcNow, SampleQuality.Stale);
+                }
+
+                await Task.Delay(Math.Max(10, _config.PollIntervalMs), token);
+                continue;
+            }
+
             RawSample sample;
             try
             {
