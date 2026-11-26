@@ -47,7 +47,14 @@ public class DeviceManagementService : IDeviceManagementService
         {
             var existing = await _unitOfWork.Devices.GetByIdAsync(device.Id, ct)
                 ?? throw new KeyNotFoundException($"Device {device.Id} not found.");
-            beforeJson = JsonSerializer.Serialize(existing);
+            beforeJson = JsonSerializer.Serialize(new
+            {
+                existing.Id,
+                existing.Name,
+                existing.DriverId,
+                existing.ConnectionJson,
+                existing.Enabled
+            });
 
             existing.Name = device.Name;
             existing.DriverId = device.DriverId;
@@ -97,7 +104,14 @@ public class DeviceManagementService : IDeviceManagementService
             Action = "DEVICE_DELETED",
             EntityType = "Device",
             EntityId = deviceId,
-            BeforeJson = JsonSerializer.Serialize(existing),
+            BeforeJson = JsonSerializer.Serialize(new
+            {
+                existing.Id,
+                existing.Name,
+                existing.DriverId,
+                existing.ConnectionJson,
+                existing.Enabled
+            }),
             AfterJson = null
         };
         await _unitOfWork.Audit.LogAsync(audit, ct);
