@@ -274,54 +274,54 @@
                             <!-- Filled Color Column (Liquid Column: Green=OK, Amber=Warn, Red=Fail) -->
                             <Rectangle Canvas.Left="57" Canvas.Top="{Binding ColumnBarTopY}" Width="78" Height="{Binding ColumnBarHeight}" Fill="{Binding ColumnBarBrush}" />
 
-                            <!-- Center Zero Datum Hairline Across Chamber (Y=144) -->
-                            <Line X1="56" X2="145" Y1="144" Y2="144" Stroke="#334155" StrokeThickness="1.4" />
+                            <!-- Center Zero Datum Line Across Bar (Y=144) -->
+                            <Line X1="56" X2="145" Y1="144" Y2="144" Stroke="#1E293B" StrokeThickness="1.3" />
 
-                            <!-- 11-Step Clean Non-Bold Precision Ruler (Right Edge X=136..146, Y=24..264, step=24px) -->
+                            <!-- 11-Step Clean Non-Bold Precision Ruler with Lines Inside Bar (X=56..144, Y=24..264, step=24px) -->
                             <!-- 100% (Y=24) -->
-                            <Line X1="136" X2="144" Y1="24" Y2="24" Stroke="#475569" StrokeThickness="1.2" />
+                            <Line X1="56" X2="144" Y1="24" Y2="24" Stroke="#334155" StrokeThickness="1.2" />
                             <TextBlock Text="{Binding ScaleTick10Text}" Canvas.Left="148" Canvas.Top="18" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#475569" />
                             <!-- 90% (Y=48) -->
-                            <Line X1="136" X2="142" Y1="48" Y2="48" Stroke="#64748B" StrokeThickness="0.9" />
+                            <Line X1="56" X2="142" Y1="48" Y2="48" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
                             <TextBlock Text="{Binding ScaleTick9Text}" Canvas.Left="148" Canvas.Top="42" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
                             <!-- 80% (Y=72) -->
-                            <Line X1="136" X2="142" Y1="72" Y2="72" Stroke="#64748B" StrokeThickness="0.9" />
+                            <Line X1="56" X2="142" Y1="72" Y2="72" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
                             <TextBlock Text="{Binding ScaleTick8Text}" Canvas.Left="148" Canvas.Top="66" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
                             <!-- 70% (Y=96) -->
-                            <Line X1="136" X2="142" Y1="96" Y2="96" Stroke="#64748B" StrokeThickness="0.9" />
+                            <Line X1="56" X2="142" Y1="96" Y2="96" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
                             <TextBlock Text="{Binding ScaleTick7Text}" Canvas.Left="148" Canvas.Top="90" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
                             <!-- 60% (Y=120) -->
-                            <Line X1="136" X2="142" Y1="120" Y2="120" Stroke="#64748B" StrokeThickness="0.9" />
+                            <Line X1="56" X2="142" Y1="120" Y2="120" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
                             <TextBlock Text="{Binding ScaleTick6Text}" Canvas.Left="148" Canvas.Top="114" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
                             <!-- 50% Zero Datum (Y=144) -->
                             <TextBlock Text="{Binding ScaleTick5Text}" Canvas.Left="148" Canvas.Top="138" FontSize="8" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#0F172A" />
                             <!-- 40% (Y=168) -->
-                            <Line X1="136" X2="142" Y1="168" Y2="168" Stroke="#64748B" StrokeThickness="0.9" />
+                            <Line X1="56" X2="142" Y1="168" Y2="168" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
                             <TextBlock Text="{Binding ScaleTick4Text}" Canvas.Left="148" Canvas.Top="162" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
                             <!-- 30% (Y=192) -->
-                            <Line X1="136" X2="142" Y1="192" Y2="192" Stroke="#64748B" StrokeThickness="0.9" />
+                            <Line X1="56" X2="142" Y1="192" Y2="192" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
                             <TextBlock Text="{Binding ScaleTick3Text}" Canvas.Left="148" Canvas.Top="186" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
                             <!-- 20% (Y=216) -->
-                            <Line X1="136" X2="142" Y1="216" Y2="216" Stroke="#64748B" StrokeThickness="0.9" />
+                            <Line X1="56" X2="142" Y1="216" Y2="216" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
                             <TextBlock Text="{Binding ScaleTick2Text}" Canvas.Left="148" Canvas.Top="210" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
                             <!-- 10% (Y=240) -->
-                            <Line X1="136" X2="142" Y1="240" Y2="240" Stroke="#64748B" StrokeThickness="0.9" />
+                            <Line X1="56" X2="142" Y1="240" Y2="240" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
                             <TextBlock Text="{Binding ScaleTick1Text}" Canvas.Left="148" Canvas.Top="234" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
                             <!-- 0% (Y=264) -->
-                            <Line X1="136" X2="144" Y1="264" Y2="264" Stroke="#475569" StrokeThickness="1.2" />
+                            <Line X1="56" X2="144" Y1="264" Y2="264" Stroke="#334155" StrokeThickness="1.2" />
                             <TextBlock Text="{Binding ScaleTick0Text}" Canvas.Left="148" Canvas.Top="258" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#475569" />
 
-                            <!-- Subtle Midpoint Minor Subdivisions (every 12px along right edge only) -->
-                            <Line X1="136" X2="139" Y1="36" Y2="36" Stroke="#94A3B8" StrokeThickness="0.7" />
-                            <Line X1="136" X2="139" Y1="60" Y2="60" Stroke="#94A3B8" StrokeThickness="0.7" />
-                            <Line X1="136" X2="139" Y1="84" Y2="84" Stroke="#94A3B8" StrokeThickness="0.7" />
-                            <Line X1="136" X2="139" Y1="108" Y2="108" Stroke="#94A3B8" StrokeThickness="0.7" />
-                            <Line X1="136" X2="139" Y1="132" Y2="132" Stroke="#94A3B8" StrokeThickness="0.7" />
-                            <Line X1="136" X2="139" Y1="156" Y2="156" Stroke="#94A3B8" StrokeThickness="0.7" />
-                            <Line X1="136" X2="139" Y1="180" Y2="180" Stroke="#94A3B8" StrokeThickness="0.7" />
-                            <Line X1="136" X2="139" Y1="204" Y2="204" Stroke="#94A3B8" StrokeThickness="0.7" />
-                            <Line X1="136" X2="139" Y1="228" Y2="228" Stroke="#94A3B8" StrokeThickness="0.7" />
-                            <Line X1="136" X2="139" Y1="252" Y2="252" Stroke="#94A3B8" StrokeThickness="0.7" />
+                            <!-- Subtle Midpoint Minor Subdivisions Inside Bar (every 12px on left side) -->
+                            <Line X1="56" X2="86" Y1="36" Y2="36" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
+                            <Line X1="56" X2="86" Y1="60" Y2="60" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
+                            <Line X1="56" X2="86" Y1="84" Y2="84" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
+                            <Line X1="56" X2="86" Y1="108" Y2="108" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
+                            <Line X1="56" X2="86" Y1="132" Y2="132" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
+                            <Line X1="56" X2="86" Y1="156" Y2="156" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
+                            <Line X1="56" X2="86" Y1="180" Y2="180" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
+                            <Line X1="56" X2="86" Y1="204" Y2="204" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
+                            <Line X1="56" X2="86" Y1="228" Y2="228" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
+                            <Line X1="56" X2="86" Y1="252" Y2="252" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
 
                             <!-- Tolerance Threshold Lines with Clean Non-Bold Limit Values -->
                             <!-- Upper Fail Limit (USL - Red) + Ruler Value Label -->
@@ -3455,6 +3455,103 @@
                 Margin="0,0,16,0">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
+              <!-- USB / Serial COM Port Scanner & Live Connector -->
+              <TextBlock Text="USB / SERIAL PROBE CONNECTION"
+                         FontWeight="Bold"
+                         FontSize="{DynamicResource FontSizeSubtitle}"
+                         Foreground="{DynamicResource BrushTextPrimary}" />
+              <TextBlock Text="Detect FTDI/USB COM ports (e.g. COM7), inspect raw data, and connect to Live Measure."
+                         FontSize="{DynamicResource FontSizeCaption}"
+                         Foreground="{DynamicResource BrushTextSecondary}"
+                         TextWrapping="Wrap"
+                         Margin="0,2,0,10" />
+
+              <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                      BorderBrush="{DynamicResource BrushBorder}"
+                      BorderThickness="1"
+                      CornerRadius="4"
+                      Padding="10"
+                      Margin="0,0,0,18">
+                <StackPanel>
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="95" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                      <TextBlock Text="COM Port" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource BrushTextSecondary}" />
+                      <ComboBox ItemsSource="{Binding AvailableComPorts}"
+                                SelectedItem="{Binding SelectedComPort}"
+                                Height="28"
+                                Margin="0,2,0,0" />
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Command="{Binding RefreshComPortsCommand}"
+                            Content="Scan"
+                            Height="28"
+                            Padding="10,0"
+                            VerticalAlignment="Bottom"
+                            Margin="0,0,6,0" />
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="Baud Rate" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource BrushTextSecondary}" />
+                      <ComboBox ItemsSource="{Binding AvailableBaudRates}"
+                                SelectedItem="{Binding SelectedBaudRate}"
+                                Height="28"
+                                Margin="0,2,0,0" />
+                    </StackPanel>
+                  </Grid>
+
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                      <TextBlock Text="Poll Cmd (blank = Stream)" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource BrushTextSecondary}" />
+                      <TextBox Text="{Binding SerialPollCommand, UpdateSourceTrigger=PropertyChanged}"
+                               Height="26"
+                               FontFamily="{DynamicResource MonospaceFontFamily}"
+                               Padding="4,2"
+                               Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="Value Regex" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource BrushTextSecondary}" />
+                      <TextBox Text="{Binding SerialRegexPattern, UpdateSourceTrigger=PropertyChanged}"
+                               Height="26"
+                               FontFamily="{DynamicResource MonospaceFontFamily}"
+                               Padding="4,2"
+                               Margin="0,2,0,0" />
+                    </StackPanel>
+                  </Grid>
+
+                  <StackPanel Orientation="Horizontal" Margin="0,2,0,6">
+                    <Button Command="{Binding SniffComPortCommand}"
+                            Style="{DynamicResource IndustrialSecondaryButtonStyle}"
+                            Height="30"
+                            Padding="10,0"
+                            Margin="0,0,6,0"
+                            Content="Listen / Test Port" />
+                    <Button Command="{Binding ConnectComPortCommand}"
+                            Style="{DynamicResource IndustrialPrimaryButtonStyle}"
+                            Height="30"
+                            Padding="10,0"
+                            Margin="0,0,6,0"
+                            Content="Connect to Live" />
+                    <Button Command="{Binding SwitchToSimulatorCommand}"
+                            Height="30"
+                            Padding="8,0"
+                            Content="Use Simulator" />
+                  </StackPanel>
+
+                  <TextBlock Text="{Binding SerialConnectionStatus}"
+                             FontSize="11"
+                             FontWeight="SemiBold"
+                             Foreground="{DynamicResource BrushAccent}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+
               <TextBlock Text="PROTOCOL PROFILE TESTER"
                          FontWeight="Bold"
                          FontSize="{DynamicResource FontSizeSubtitle}"

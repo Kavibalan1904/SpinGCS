@@ -1,13 +1,21 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO.Ports;
+using System.Text;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SpinGCS.Application.Acquisition;
 using SpinGCS.Application.Devices;
 using SpinGCS.Application.Services;
 using SpinGCS.Domain.Common;
 using SpinGCS.Domain.Entities;
 using SpinGCS.Domain.Enums;
 using SpinGCS.Drivers.InterfaceBox;
+using SpinGCS.Drivers.SerialAscii;
+using SpinGCS.Infrastructure.Persistence;
 
 namespace SpinGCS.App.ViewModels.Pages;
 
@@ -15,10 +23,34 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
 {
     private readonly IDeviceManagementService? _deviceManagementService;
     private readonly IAppSessionService? _sessionService;
+    private readonly IAcquisitionEngine? _acquisitionEngine;
+    private readonly IServiceScopeFactory? _scopeFactory;
     private MockInterfaceBox? _mockBox;
     private bool _disposed;
 
     public override string Title => "Hardware Devices, Channels & Protocol Analyser";
+
+    // Serial / USB COM Port Detection & Live Connection
+    public ObservableCollection<string> AvailableComPorts { get; } = [];
+    public int[] AvailableBaudRates { get; } = [9600, 19200, 38400, 57600, 115200];
+
+    [ObservableProperty]
+    private string _selectedComPort = string.Empty;
+
+    [ObservableProperty]
+    private int _selectedBaudRate = 9600;
+
+    [ObservableProperty]
+    private string _serialPollCommand = string.Empty;
+
+    [ObservableProperty]
+    private string _serialRegexPattern = @"(?<val>[-+]?\d*\.?\d+)";
+
+    [ObservableProperty]
+    private string _serialConnectionStatus = "Click 'Scan Ports' to detect USB Serial probe (e.g. COM7).";
+
+    [ObservableProperty]
+    private bool _isSniffingPort;
 
     // Devices & Channels
     public ObservableCollection<Device> DevicesList { get; } = [];
@@ -95,13 +127,231 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
 
     public DevicesViewModel(
         IDeviceManagementService deviceManagementService,
-        IAppSessionService sessionService)
+        IAppSessionService sessionService,
+        IAcquisitionEngine? acquisitionEngine = null,
+        IServiceScopeFactory? scopeFactory = null)
     {
         _deviceManagementService = deviceManagementService;
         _sessionService = sessionService;
+        _acquisitionEngine = acquisitionEngine;
+        _scopeFactory = scopeFactory;
 
         AddDemoTraffic();
+        RefreshComPorts();
         _ = LoadDevicesAsync();
+    }
+
+    [RelayCommand]
+    public void RefreshComPorts()
+    {
+        try
+        {
+            var ports = SerialPort.GetPortNames().OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
+            AvailableComPorts.Clear();
+            foreach (var p in ports)
+            {
+                AvailableComPorts.Add(p);
+            }
+
+            if (ports.Count > 0)
+            {
+                if (string.IsNullOrWhiteSpace(SelectedComPort) || !ports.Contains(SelectedComPort))
+                {
+                    SelectedComPort = ports.FirstOrDefault(p => p.Equals("COM7", StringComparison.OrdinalIgnoreCase)) ?? ports[0];
+                }
+                SerialConnectionStatus = $"Detected {ports.Count} COM port(s): {string.Join(", ", ports)}.";
+            }
+            else
+            {
+                SelectedComPort = string.Empty;
+                SerialConnectionStatus = "No COM ports detected. Check USB/FTDI cable.";
+            }
+        }
+        catch (Exception ex)
+        {
+            SerialConnectionStatus = $"Port scan error: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    public async Task SniffComPortAsync()
+    {
+        if (string.IsNullOrWhiteSpace(SelectedComPort))
+        {
+            SerialConnectionStatus = "Select a COM port first (click Scan Ports).";
+            return;
+        }
+
+        if (IsSniffingPort) return;
+        IsSniffingPort = true;
+        SerialConnectionStatus = $"Listening on {SelectedComPort} @ {SelectedBaudRate} baud for 2s...";
+
+        try
+        {
+            bool receivedAny = false;
+            await Task.Run(async () =>
+            {
+                using var port = new SerialPort(SelectedComPort, SelectedBaudRate, Parity.None, 8, StopBits.One)
+                {
+                    ReadTimeout = 500,
+                    WriteTimeout = 500
+                };
+                port.Open();
+
+                if (!string.IsNullOrWhiteSpace(SerialPollCommand))
+                {
+                    string cmd = SerialPollCommand + "\r\n";
+                    byte[] txBytes = Encoding.ASCII.GetBytes(cmd);
+                    string txHex = BitConverter.ToString(txBytes).Replace("-", " ");
+                    System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                        LogTraffic(TrafficDirection.Tx, cmd.Replace("\r", "\\r").Replace("\n", "\\n"), txHex));
+                    port.Write(cmd);
+                }
+
+                var deadline = DateTime.UtcNow.AddSeconds(2);
+                while (DateTime.UtcNow < deadline)
+                {
+                    int available = port.BytesToRead;
+                    if (available > 0)
+                    {
+                        byte[] buf = new byte[available];
+                        int read = port.Read(buf, 0, available);
+                        if (read > 0)
+                        {
+                            receivedAny = true;
+                            string ascii = Encoding.ASCII.GetString(buf, 0, read)
+                                .Replace("\r", "\\r")
+                                .Replace("\n", "\\n");
+                            string hex = BitConverter.ToString(buf, 0, read).Replace("-", " ");
+                            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                                LogTraffic(TrafficDirection.Rx, ascii, hex));
+                        }
+                    }
+                    await Task.Delay(50);
+                }
+            });
+
+            SerialConnectionStatus = receivedAny
+                ? $"Received data from {SelectedComPort} @ {SelectedBaudRate} baud! Check Traffic Stream on the right."
+                : $"Opened {SelectedComPort} @ {SelectedBaudRate} OK, but 0 bytes arrived in 2s. Try another Baud Rate or Poll Command (e.g. ?).";
+        }
+        catch (Exception ex)
+        {
+            SerialConnectionStatus = $"COM Port error ({SelectedComPort}): {ex.Message}";
+        }
+        finally
+        {
+            IsSniffingPort = false;
+        }
+    }
+
+    [RelayCommand]
+    public async Task ConnectComPortAsync()
+    {
+        if (string.IsNullOrWhiteSpace(SelectedComPort))
+        {
+            SerialConnectionStatus = "Select a COM port first (click Scan Ports).";
+            return;
+        }
+
+        if (_deviceManagementService == null || _scopeFactory == null || _acquisitionEngine == null)
+        {
+            SerialConnectionStatus = "Device services unavailable.";
+            return;
+        }
+
+        try
+        {
+            SerialConnectionStatus = $"Connecting {SelectedComPort} @ {SelectedBaudRate} baud...";
+            await _acquisitionEngine.StopAsync();
+
+            var cfg = new SerialAsciiConfig
+            {
+                PortName = SelectedComPort,
+                BaudRate = SelectedBaudRate,
+                DataBits = 8,
+                Parity = "None",
+                StopBits = "One",
+                Terminator = "\r\n",
+                Mode = string.IsNullOrWhiteSpace(SerialPollCommand)
+                    ? SerialMode.FreeRunningStream
+                    : SerialMode.PolledRequestResponse,
+                PollIntervalMs = 20,
+                Channels = Enumerable.Range(0, 8).Select(i => new SerialChannelConfig
+                {
+                    InputIndex = i,
+                    RequestCommand = string.IsNullOrWhiteSpace(SerialPollCommand) ? string.Empty : SerialPollCommand + "\r\n",
+                    RegexPattern = SerialRegexPattern,
+                    Scale = 1.0,
+                    Offset = 0.0,
+                    Unit = "mm"
+                }).ToList()
+            };
+
+            int userId = _sessionService?.CurrentUser?.Id ?? 1;
+            var primaryDevice = SelectedDevice ?? DevicesList.FirstOrDefault();
+            if (primaryDevice != null)
+            {
+                primaryDevice.Name = $"USB Serial Probe ({SelectedComPort})";
+                primaryDevice.DriverId = SerialAsciiDriver.DriverIdentifier;
+                primaryDevice.ConnectionJson = JsonSerializer.Serialize(cfg);
+                primaryDevice.Enabled = true;
+                await _deviceManagementService.SaveDeviceAsync(primaryDevice, userId);
+            }
+
+            using (var scope = _scopeFactory.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<SpinGcsDbContext>();
+                var devices = await db.Devices.Where(d => d.Enabled).ToListAsync();
+                var channels = await db.Channels.ToListAsync();
+                var calibrations = await db.Calibrations.Where(c => c.IsActive).ToListAsync();
+                await _acquisitionEngine.StartAsync(devices, channels, calibrations);
+            }
+
+            await LoadDevicesAsync();
+            SerialConnectionStatus = $"Connected {SelectedComPort} @ {SelectedBaudRate} baud to Live Measure!";
+        }
+        catch (Exception ex)
+        {
+            SerialConnectionStatus = $"Failed to connect {SelectedComPort}: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    public async Task SwitchToSimulatorAsync()
+    {
+        if (_deviceManagementService == null || _scopeFactory == null || _acquisitionEngine == null) return;
+
+        try
+        {
+            await _acquisitionEngine.StopAsync();
+            int userId = _sessionService?.CurrentUser?.Id ?? 1;
+            var primaryDevice = SelectedDevice ?? DevicesList.FirstOrDefault();
+            if (primaryDevice != null)
+            {
+                primaryDevice.Name = "Simulator Probe Bus (8-Ch)";
+                primaryDevice.DriverId = "Simulator";
+                primaryDevice.ConnectionJson = "{}";
+                primaryDevice.Enabled = true;
+                await _deviceManagementService.SaveDeviceAsync(primaryDevice, userId);
+            }
+
+            using (var scope = _scopeFactory.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<SpinGcsDbContext>();
+                var devices = await db.Devices.Where(d => d.Enabled).ToListAsync();
+                var channels = await db.Channels.ToListAsync();
+                var calibrations = await db.Calibrations.Where(c => c.IsActive).ToListAsync();
+                await _acquisitionEngine.StartAsync(devices, channels, calibrations);
+            }
+
+            await LoadDevicesAsync();
+            SerialConnectionStatus = "Switched back to built-in Simulator.";
+        }
+        catch (Exception ex)
+        {
+            SerialConnectionStatus = $"Switch error: {ex.Message}";
+        }
     }
 
     [RelayCommand]
