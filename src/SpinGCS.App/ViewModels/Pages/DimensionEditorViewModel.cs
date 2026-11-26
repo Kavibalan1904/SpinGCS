@@ -116,6 +116,7 @@ public partial class DimensionEditorViewModel : ObservableObject
     private readonly IDeviceManagementService _deviceService;
     private readonly IAppSessionService _sessionService;
     private readonly IAcquisitionEngine? _acquisitionEngine;
+    private int _loadGeneration;
 
     // Available Probe / Channel options (e.g. None, Probe 01, Probe 02, etc.)
     public ObservableCollection<ChannelOption> ChannelOptions { get; } = [];
@@ -369,15 +370,17 @@ public partial class DimensionEditorViewModel : ObservableObject
 
     public async Task InitializeAsync(int partId)
     {
+        int gen = Interlocked.Increment(ref _loadGeneration);
         CurrentPartId = partId;
-        await LoadChannelOptionsAsync();
-        await LoadDimensionsFromPartAsync(partId);
+        StatusFeedback = string.Empty;
+        await LoadChannelOptionsAsync(gen);
+        if (gen != _loadGeneration) return;
+        await LoadDimensionsFromPartAsync(partId, gen);
     }
 
-    private async Task LoadChannelOptionsAsync()
+    private async Task LoadChannelOptionsAsync(int? expectedGen = null)
     {
-        ChannelOptions.Clear();
-        ChannelOptions.Add(new ChannelOption(null, "None"));
+        var loadedOptions = new List<ChannelOption> { new(null, "None") };
 
         var devices = await _deviceService.GetDevicesAsync();
         foreach (var dev in devices)
@@ -385,15 +388,25 @@ public partial class DimensionEditorViewModel : ObservableObject
             var channels = await _deviceService.GetChannelsByDeviceIdAsync(dev.Id);
             foreach (var ch in channels.OrderBy(c => c.InputIndex))
             {
-                ChannelOptions.Add(new ChannelOption(ch.Id, $"Probe {ch.Id:D2} ({ch.Name})"));
+                loadedOptions.Add(new ChannelOption(ch.Id, $"Probe {ch.Id:D2} ({ch.Name})"));
             }
+        }
+
+        if (expectedGen.HasValue && expectedGen.Value != _loadGeneration) return;
+
+        ChannelOptions.Clear();
+        foreach (var opt in loadedOptions)
+        {
+            ChannelOptions.Add(opt);
         }
     }
 
-    public async Task LoadDimensionsFromPartAsync(int partId)
+    public async Task LoadDimensionsFromPartAsync(int partId, int? expectedGen = null)
     {
-        DimensionsList.Clear();
         var part = await _partService.GetPartWithCharacteristicsAsync(partId);
+        if (expectedGen.HasValue && expectedGen.Value != _loadGeneration) return;
+
+        DimensionsList.Clear();
         if (part?.Characteristics != null && part.Characteristics.Count > 0)
         {
             int index = 1;
@@ -425,35 +438,29 @@ public partial class DimensionEditorViewModel : ObservableObject
         }
         else
         {
-            // Populate standard Orbit GCS 8 dimensions if empty
-            for (int i = 1; i <= 8; i++)
+            // Populate single primary dimension when part has no characteristics yet
+            var config = new DimensionConfig
             {
-                var config = new DimensionConfig
-                {
-                    Index = i,
-                    Name = $"Dimension {i}",
-                    DimensionType = "Readout",
-                    FormulaName = "None",
-                    FormulaExpression = "A",
-                    ParameterMappings = new Dictionary<string, int> { ["A"] = i },
-                    ScaleMax = 5.0,
-                    ScaleMin = -5.0,
-                    Resolution = 4,
-                    Preset = 0.0,
-                    WarningMax = 0.5,
-                    WarningMin = -0.5,
-                    FailMax = 1.0,
-                    FailMin = -1.0,
-                    Units = "mm"
-                };
-                DimensionsList.Add(new DimensionRowViewModel(i, $"Dimension {i}", "Readout", config));
-            }
+                Index = 1,
+                Name = "Dimension 1",
+                DimensionType = "Readout",
+                FormulaName = "None",
+                FormulaExpression = "A",
+                ParameterMappings = new Dictionary<string, int> { ["A"] = 1 },
+                ScaleMax = 5.0,
+                ScaleMin = -5.0,
+                Resolution = 4,
+                Preset = 0.0,
+                WarningMax = 0.5,
+                WarningMin = -0.5,
+                FailMax = 1.0,
+                FailMin = -1.0,
+                Units = "mm"
+            };
+            DimensionsList.Add(new DimensionRowViewModel(1, "Dimension 1", "Readout", config));
         }
 
-        if (DimensionsList.Count > 0)
-        {
-            SelectedDimension = DimensionsList[0];
-        }
+        SelectedDimension = DimensionsList.Count > 0 ? DimensionsList[0] : null;
     }
 
     private static DimensionConfig CreateDefaultConfigFromCharacteristic(int index, Characteristic ch)
@@ -1152,27 +1159,21 @@ public partial class DimensionEditorViewModel : ObservableObject
 
         try
         {
-            // Soft-delete any characteristics removed in the editor
             var existingPart = await _partService.GetPartWithCharacteristicsAsync(CurrentPartId.Value);
-            if (existingPart?.Characteristics != null)
-            {
-                var retainedIds = DimensionsList
-                    .Where(d => d.CharacteristicId > 0)
-                    .Select(d => d.CharacteristicId)
-                    .ToHashSet();
+            var existingIds = existingPart?.Characteristics?
+                .Select(c => c.Id)
+                .ToHashSet() ?? [];
 
-                foreach (var oldChar in existingPart.Characteristics)
-                {
-                    if (!retainedIds.Contains(oldChar.Id))
-                    {
-                        await _partService.DeleteCharacteristicAsync(oldChar.Id, userId);
-                    }
-                }
-            }
-
-            // Persist to characteristics in the database (updating existing by Id or inserting new)
+            // Persist current dimensions first so a validation failure never wipes existing DB rows
+            var savedIds = new HashSet<int>();
             foreach (var dim in DimensionsList)
             {
+                // Clear stale CharacteristicId if that row no longer exists in DB
+                if (dim.CharacteristicId > 0 && !existingIds.Contains(dim.CharacteristicId))
+                {
+                    dim.CharacteristicId = 0;
+                }
+
                 var cfg = dim.Config;
                 int defaultChannelId = 0;
                 foreach (var mappedId in cfg.ParameterMappings.Values)
@@ -1205,6 +1206,19 @@ public partial class DimensionEditorViewModel : ObservableObject
 
                 var saved = await _partService.SaveCharacteristicAsync(ch, userId, allowSharedChannel: true);
                 dim.CharacteristicId = saved.Id;
+                savedIds.Add(saved.Id);
+            }
+
+            // Soft-delete any characteristics removed in the editor after new/updated rows are saved
+            if (existingPart?.Characteristics != null)
+            {
+                foreach (var oldChar in existingPart.Characteristics)
+                {
+                    if (!savedIds.Contains(oldChar.Id))
+                    {
+                        await _partService.DeleteCharacteristicAsync(oldChar.Id, userId);
+                    }
+                }
             }
 
             StatusFeedback = $"Successfully saved {DimensionsList.Count} dimensions to Part Program.";
