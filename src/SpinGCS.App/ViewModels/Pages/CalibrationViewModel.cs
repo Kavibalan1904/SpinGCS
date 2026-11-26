@@ -248,7 +248,7 @@ public partial class CalibrationViewModel : ViewModelBase
 
         var expiresUtc = DateTime.UtcNow.AddDays(ValidityDays);
 
-        await _calibrationService.SaveCalibrationAsync(
+        var saved = await _calibrationService.SaveCalibrationAsync(
             SelectedChannelItem.ChannelId,
             userId,
             points,
@@ -256,6 +256,8 @@ public partial class CalibrationViewModel : ViewModelBase
             ComputedOffset,
             linearityTableJson: null,
             expiresUtc: expiresUtc);
+
+        _acquisitionEngine.UpdateChannelCalibration(SelectedChannelItem.ChannelId, saved.Gain, saved.Offset);
 
         ValidationMessage = $"Calibration saved successfully! Channel {SelectedChannelItem.ChannelName} calibrated until {expiresUtc:yyyy-MM-dd}.";
         await RefreshChannelsAsync();
@@ -270,11 +272,13 @@ public partial class CalibrationViewModel : ViewModelBase
         int userId = _sessionService.CurrentUser?.Id ?? 1;
         var reading = _acquisitionEngine.GetLatestReading(SelectedChannelItem.ChannelId);
 
-        await _calibrationService.QuickZeroAsync(
+        var saved = await _calibrationService.QuickZeroAsync(
             SelectedChannelItem.ChannelId,
             userId,
             reading.RawValue,
             QuickZeroTargetValue);
+
+        _acquisitionEngine.UpdateChannelCalibration(SelectedChannelItem.ChannelId, saved.Gain, saved.Offset);
 
         QuickZeroStatusMessage = $"Quick Zero preset applied at {TimeZoneHelper.FormatIst(DateTime.UtcNow, "HH:mm:ss")} IST (Target: {QuickZeroTargetValue:F4}).";
         await RefreshChannelsAsync();

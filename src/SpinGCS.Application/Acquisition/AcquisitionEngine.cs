@@ -170,6 +170,14 @@ public class AcquisitionEngine : IAcquisitionEngine
         }
     }
 
+    public void UpdateChannelCalibration(int channelId, double gain, double offset)
+    {
+        if (_channelWorkers.TryGetValue(channelId, out var worker))
+        {
+            worker.UpdateCalibration(gain, offset);
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         await StopAsync();
@@ -180,7 +188,8 @@ public class AcquisitionEngine : IAcquisitionEngine
     private sealed class ChannelWorker
     {
         private readonly DomainChannel _channel;
-        private readonly Calibration? _calibration;
+        private double _gain;
+        private double _offset;
         private readonly IProbeDriver _driver;
         private readonly ILogger _logger;
         private readonly System.Threading.Channels.Channel<ChannelReading> _queue;
@@ -199,7 +208,8 @@ public class AcquisitionEngine : IAcquisitionEngine
             ILogger logger)
         {
             _channel = channel;
-            _calibration = calibration;
+            _gain = calibration?.Gain ?? 1.0;
+            _offset = calibration?.Offset ?? 0.0;
             _driver = driver;
             _logger = logger;
 
@@ -235,15 +245,20 @@ public class AcquisitionEngine : IAcquisitionEngine
             }
         }
 
+        public void UpdateCalibration(double gain, double offset)
+        {
+            Volatile.Write(ref _gain, gain);
+            Volatile.Write(ref _offset, offset);
+        }
+
         private async Task AcquisitionLoopAsync(CancellationToken ct)
         {
-            double gain = _calibration?.Gain ?? 1.0;
-            double offset = _calibration?.Offset ?? 0.0;
-
             try
             {
                 await foreach (var raw in _driver.StreamAsync(_channel.InputIndex, ct))
                 {
+                    double gain = Volatile.Read(ref _gain);
+                    double offset = Volatile.Read(ref _offset);
                     bool isFault = raw.Quality != SampleQuality.Good;
 
                     if (isFault)
