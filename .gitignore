@@ -3,6 +3,7 @@ bin/
 obj/
 out/
 [Bb]uild/
+SpinGCS_Portable/
 .dotnet_home/
 *.user
 *.userosscache
