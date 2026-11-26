@@ -1000,10 +1000,43 @@ public partial class CharacteristicTileViewModel : ObservableObject
     private double _columnLslLabelTopY = 210.0;
 
     [ObservableProperty]
-    private string _columnUslLabelText = "+0.0200";
+    private string _columnUslLabelText = "0.0200";
 
     [ObservableProperty]
     private string _columnLslLabelText = "-0.0200";
+
+    [ObservableProperty]
+    private string _scaleTick10Text = "5.0000";
+
+    [ObservableProperty]
+    private string _scaleTick9Text = "4.0000";
+
+    [ObservableProperty]
+    private string _scaleTick8Text = "3.0000";
+
+    [ObservableProperty]
+    private string _scaleTick7Text = "2.0000";
+
+    [ObservableProperty]
+    private string _scaleTick6Text = "1.0000";
+
+    [ObservableProperty]
+    private string _scaleTick5Text = "0.0000";
+
+    [ObservableProperty]
+    private string _scaleTick4Text = "-1.0000";
+
+    [ObservableProperty]
+    private string _scaleTick3Text = "-2.0000";
+
+    [ObservableProperty]
+    private string _scaleTick2Text = "-3.0000";
+
+    [ObservableProperty]
+    private string _scaleTick1Text = "-4.0000";
+
+    [ObservableProperty]
+    private string _scaleTick0Text = "-5.0000";
 
     [ObservableProperty]
     private string _columnScaleMaxText = "1.0000";
@@ -1450,25 +1483,40 @@ public partial class CharacteristicTileViewModel : ObservableObject
         ColumnScaleMaxText = Math.Abs(sMax) >= 1000 ? $"{sMax:+0.00E0;-0.00E0;0.00E0}" : $"{sMax:F4}";
         ColumnScaleMinText = Math.Abs(sMin) >= 1000 ? $"{sMin:+0.00E0;-0.00E0;0.00E0}" : $"{sMin:F4}";
 
-        double val100 = sMax;
         double val75 = sMin + 0.75 * span;
-        double val50 = sMin + 0.50 * span;
         double val25 = sMin + 0.25 * span;
-        double val0 = sMin;
 
         int decimals = Math.Clamp(Resolution, 2, 4);
         string numFmt = $"0.{new string('0', decimals)}";
 
-        double dUsl = (double)effectiveUsl;
-        double dLsl = (double)effectiveLsl;
-        ColumnUslLabelText = $"{(dUsl >= 0 ? "+" : "")}{dUsl.ToString(numFmt, CultureInfo.InvariantCulture)}";
-        ColumnLslLabelText = $"{(dLsl >= 0 ? "+" : "")}{dLsl.ToString(numFmt, CultureInfo.InvariantCulture)}";
+        string FormatClean(double val)
+        {
+            if (Math.Abs(val) < 1e-7) val = 0.0;
+            return Math.Abs(val) >= 1000
+                ? val.ToString("0.00E0", CultureInfo.InvariantCulture)
+                : val.ToString(numFmt, CultureInfo.InvariantCulture);
+        }
 
-        ColumnScale100Text = val100 >= 0 ? $"+{val100.ToString(numFmt, CultureInfo.InvariantCulture)}" : val100.ToString(numFmt, CultureInfo.InvariantCulture);
-        ColumnScale75Text = val75 >= 0 ? $"+{val75.ToString(numFmt, CultureInfo.InvariantCulture)}" : val75.ToString(numFmt, CultureInfo.InvariantCulture);
-        ColumnScale50Text = Math.Abs(val50) < 1e-6 ? 0.0.ToString(numFmt, CultureInfo.InvariantCulture) : (val50 >= 0 ? $"+{val50.ToString(numFmt, CultureInfo.InvariantCulture)}" : val50.ToString(numFmt, CultureInfo.InvariantCulture));
-        ColumnScale25Text = val25 >= 0 ? $"+{val25.ToString(numFmt, CultureInfo.InvariantCulture)}" : val25.ToString(numFmt, CultureInfo.InvariantCulture);
-        ColumnScale0Text = val0 >= 0 ? $"+{val0.ToString(numFmt, CultureInfo.InvariantCulture)}" : val0.ToString(numFmt, CultureInfo.InvariantCulture);
+        ColumnUslLabelText = FormatClean((double)effectiveUsl);
+        ColumnLslLabelText = FormatClean((double)effectiveLsl);
+
+        ScaleTick10Text = FormatClean(sMax);
+        ScaleTick9Text = FormatClean(sMin + 0.9 * span);
+        ScaleTick8Text = FormatClean(sMin + 0.8 * span);
+        ScaleTick7Text = FormatClean(sMin + 0.7 * span);
+        ScaleTick6Text = FormatClean(sMin + 0.6 * span);
+        ScaleTick5Text = FormatClean(sMin + 0.5 * span);
+        ScaleTick4Text = FormatClean(sMin + 0.4 * span);
+        ScaleTick3Text = FormatClean(sMin + 0.3 * span);
+        ScaleTick2Text = FormatClean(sMin + 0.2 * span);
+        ScaleTick1Text = FormatClean(sMin + 0.1 * span);
+        ScaleTick0Text = FormatClean(sMin);
+
+        ColumnScale100Text = ScaleTick10Text;
+        ColumnScale75Text = FormatClean(val75);
+        ColumnScale50Text = ScaleTick5Text;
+        ColumnScale25Text = FormatClean(val25);
+        ColumnScale0Text = ScaleTick0Text;
 
         if (Status == MeasurementStatus.Reject)
         {
