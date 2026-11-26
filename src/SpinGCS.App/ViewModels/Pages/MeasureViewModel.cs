@@ -994,6 +994,18 @@ public partial class CharacteristicTileViewModel : ObservableObject
     private double _columnLslY = 216.0;
 
     [ObservableProperty]
+    private double _columnUslLabelTopY = 66.0;
+
+    [ObservableProperty]
+    private double _columnLslLabelTopY = 210.0;
+
+    [ObservableProperty]
+    private string _columnUslLabelText = "USL +0.0200";
+
+    [ObservableProperty]
+    private string _columnLslLabelText = "LSL -0.0200";
+
+    [ObservableProperty]
     private string _columnScaleMaxText = "1.0000";
 
     [ObservableProperty]
@@ -1432,6 +1444,8 @@ public partial class CharacteristicTileViewModel : ObservableObject
         ColumnWarnHighY = Math.Clamp(colBottom - ((((double)warnUpper - sMin) / span) * colHeight), colTop, colBottom);
         ColumnWarnLowY = Math.Clamp(colBottom - ((((double)warnLower - sMin) / span) * colHeight), colTop, colBottom);
         ColumnLslY = Math.Clamp(colBottom - ((((double)effectiveLsl - sMin) / span) * colHeight), colTop, colBottom);
+        ColumnUslLabelTopY = ColumnUslY - 6.0;
+        ColumnLslLabelTopY = ColumnLslY - 6.0;
 
         ColumnScaleMaxText = Math.Abs(sMax) >= 1000 ? $"{sMax:+0.00E0;-0.00E0;0.00E0}" : $"{sMax:F4}";
         ColumnScaleMinText = Math.Abs(sMin) >= 1000 ? $"{sMin:+0.00E0;-0.00E0;0.00E0}" : $"{sMin:F4}";
@@ -1444,6 +1458,11 @@ public partial class CharacteristicTileViewModel : ObservableObject
 
         int decimals = Math.Clamp(Resolution, 2, 4);
         string numFmt = $"0.{new string('0', decimals)}";
+
+        double dUsl = (double)effectiveUsl;
+        double dLsl = (double)effectiveLsl;
+        ColumnUslLabelText = $"USL {(dUsl >= 0 ? "+" : "")}{dUsl.ToString(numFmt, CultureInfo.InvariantCulture)}";
+        ColumnLslLabelText = $"LSL {(dLsl >= 0 ? "+" : "")}{dLsl.ToString(numFmt, CultureInfo.InvariantCulture)}";
 
         ColumnScale100Text = val100 >= 0 ? $"+{val100.ToString(numFmt, CultureInfo.InvariantCulture)}" : val100.ToString(numFmt, CultureInfo.InvariantCulture);
         ColumnScale75Text = val75 >= 0 ? $"+{val75.ToString(numFmt, CultureInfo.InvariantCulture)}" : val75.ToString(numFmt, CultureInfo.InvariantCulture);
