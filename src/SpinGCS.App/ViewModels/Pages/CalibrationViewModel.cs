@@ -202,6 +202,14 @@ public partial class CalibrationViewModel : ViewModelBase
     {
         if (SelectedChannelItem == null) return;
 
+        if (!HasLowMasterCaptured)
+        {
+            LowMasterTrueValue = 0.0;
+            LowMasterCapturedRaw = SelectedChannelItem.Offset;
+            LowMasterCapturedDisplay = LowMasterCapturedRaw.ToString("F6", CultureInfo.InvariantCulture);
+            HasLowMasterCaptured = true;
+        }
+
         double sum = 0.0;
         int count = Math.Max(1, SampleAverageCount);
 
@@ -216,11 +224,16 @@ public partial class CalibrationViewModel : ViewModelBase
         HighMasterCapturedDisplay = HighMasterCapturedRaw.ToString("F6", CultureInfo.InvariantCulture);
         HasHighMasterCaptured = true;
 
+        // Support both positive and inverted probe travel directions
+        double deltaRaw = HighMasterCapturedRaw - LowMasterCapturedRaw;
+        double deltaTrue = HighMasterTrueValue - LowMasterTrueValue;
+        double nominalSensitivity = (deltaRaw * deltaTrue < 0) ? -1.0 : 1.0;
+
         // Perform calculation for Step 4
         var result = _calibrationService.ComputeTwoPoint(
             LowMasterCapturedRaw, LowMasterTrueValue,
             HighMasterCapturedRaw, HighMasterTrueValue,
-            nominalSensitivity: 1.0,
+            nominalSensitivity: nominalSensitivity,
             maxDeviationPercent: 50.0);
 
         ComputedGain = result.Gain;
@@ -280,6 +293,12 @@ public partial class CalibrationViewModel : ViewModelBase
 
         _acquisitionEngine.UpdateChannelCalibration(SelectedChannelItem.ChannelId, saved.Gain, saved.Offset);
 
+        // Also seed Step 2 (Low Master) with the zeroed point so Step 3 can immediately compute from it
+        LowMasterTrueValue = QuickZeroTargetValue;
+        LowMasterCapturedRaw = reading.RawValue;
+        LowMasterCapturedDisplay = LowMasterCapturedRaw.ToString("F6", CultureInfo.InvariantCulture);
+        HasLowMasterCaptured = true;
+
         QuickZeroStatusMessage = $"Quick Zero preset applied at {TimeZoneHelper.FormatIst(DateTime.UtcNow, "HH:mm:ss")} IST (Target: {QuickZeroTargetValue:F4}).";
         await RefreshChannelsAsync();
     }
@@ -322,6 +341,8 @@ public class ChannelCalibrationStatusItem
     public bool HasCalibration { get; }
     public string CalibratedAtText { get; }
     public string ExpiresText { get; }
+    public double Gain { get; }
+    public double Offset { get; }
     public string GainText { get; }
     public string OffsetText { get; }
     public bool IsExpired { get; }
@@ -337,6 +358,8 @@ public class ChannelCalibrationStatusItem
         HasCalibration = status.HasCalibration;
         CalibratedAtText = status.CalibratedAtUtc.HasValue ? TimeZoneHelper.FormatIst(status.CalibratedAtUtc.Value, "yyyy-MM-dd HH:mm") : "Never";
         ExpiresText = status.ExpiresUtc.HasValue ? TimeZoneHelper.FormatIst(status.ExpiresUtc.Value, "yyyy-MM-dd HH:mm") : "N/A";
+        Gain = status.Gain;
+        Offset = status.Offset;
         GainText = status.Gain.ToString("F6", CultureInfo.InvariantCulture);
         OffsetText = status.Offset.ToString("F6", CultureInfo.InvariantCulture);
         IsExpired = status.IsExpired;
