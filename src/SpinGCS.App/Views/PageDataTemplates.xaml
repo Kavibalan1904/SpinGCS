@@ -235,157 +235,177 @@
               <ItemsControl ItemsSource="{Binding DisplayedTiles}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <UniformGrid Rows="1" Columns="3" />
+                    <UniformGrid Rows="1" Columns="4" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border BorderBrush="#CCCCCC" BorderThickness="0,0,1,0" Background="#FFFFFF">
+                    <Border BorderBrush="#BDBDBD" BorderThickness="0,0,1,0" Background="#FFFFFF">
                       <Grid>
                         <Grid.RowDefinitions>
-                          <!-- 0: Dimension Name Header (e.g. DIM Ref 1) -->
-                          <RowDefinition Height="26" />
-                          <!-- 1: Channel Subtitle Box (e.g. None or Probe 01) -->
+                          <!-- 0: Dimension Name Header -->
+                          <RowDefinition Height="24" />
+                          <!-- 1: Channel Subtitle Box -->
                           <RowDefinition Height="22" />
-                          <!-- 2: Filled Column Gauge Chamber with Meniscus, Limits & Overlaid Ruler Ticks -->
+                          <!-- 2: Orbit-Style Column Gauge Chamber & Ruler -->
                           <RowDefinition Height="*" MinHeight="260" />
-                          <!-- 3: High-Precision Digital Readout Box with Units (e.g. 0.359 mm) -->
+                          <!-- 3: Right-Aligned Digital Readout Box -->
                           <RowDefinition Height="36" />
-                          <!-- 4: Three Stacked Buttons: Abs, Zero, Preset -->
+                          <!-- 4: Three Stacked Mode Buttons: Abs, Zero, Preset -->
                           <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <!-- Dimension Header Box (e.g. DIM Ref 1) -->
-                        <Border Grid.Row="0" Background="#F5F5F5" BorderBrush="#BDBDBD" BorderThickness="0,0,0,1">
-                          <TextBlock Text="{Binding DimensionLabel}" FontWeight="Bold" FontSize="11" Foreground="#000000" VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis" />
+                        <!-- Dimension Header Box -->
+                        <Border Grid.Row="0" Background="#F8F9FA" BorderBrush="#BDBDBD" BorderThickness="0,0,0,1">
+                          <TextBlock Text="{Binding DimensionLabel}" FontWeight="SemiBold" FontSize="12" Foreground="#111827" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
                         </Border>
 
-                        <!-- Channel Subtitle Box (e.g. Probe 01 or None) -->
-                        <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1">
-                          <TextBlock Text="{Binding ChannelSubtitle}" FontSize="10" Foreground="#616161" VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis" />
+                        <!-- Channel Subtitle Box -->
+                        <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#D1D5DB" BorderThickness="0,0,0,1">
+                          <TextBlock Text="{Binding ChannelSubtitle}" FontSize="11" Foreground="#374151" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
                         </Border>
 
-                        <!-- Filled Column Gauge Representation with Clean Industry-Standard Scale -->
-                        <Viewbox Grid.Row="2" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,4">
-                          <Canvas Width="196" Height="288" ClipToBounds="False" Background="Transparent">
-                            <!-- Outer Column Well / Chamber (X=56 to X=136, Y=24 to Y=264) -->
-                            <Rectangle Canvas.Left="56" Canvas.Top="24" Width="80" Height="240" Fill="#F8FAFC" Stroke="#94A3B8" StrokeThickness="1.2" />
+                        <!-- Orbit-Style Column Gauge with Major & Fine Minor Ticks -->
+                        <Viewbox Grid.Row="2" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,4">
+                          <Canvas Width="190" Height="288" ClipToBounds="False" Background="Transparent">
+                            <!-- Outer Column Chamber (X=30 to X=130, Y=24 to Y=264) -->
+                            <Rectangle Canvas.Left="30" Canvas.Top="24" Width="100" Height="240" Fill="#FFFFFF" Stroke="#94A3B8" StrokeThickness="1" />
 
                             <!-- Filled Color Column (Liquid Column: Green=OK, Amber=Warn, Red=Fail) -->
-                            <Rectangle Canvas.Left="57" Canvas.Top="{Binding ColumnBarTopY}" Width="78" Height="{Binding ColumnBarHeight}" Fill="{Binding ColumnBarBrush}" />
+                            <Rectangle Canvas.Left="31" Canvas.Top="{Binding ColumnBarTopY}" Width="98" Height="{Binding ColumnBarHeight}" Fill="{Binding ColumnBarBrush}" Opacity="0.88" />
 
                             <!-- Center Zero Datum Line Across Bar (Y=144) -->
-                            <Line X1="56" X2="145" Y1="144" Y2="144" Stroke="#1E293B" StrokeThickness="1.3" />
+                            <Line X1="30" X2="132" Y1="144" Y2="144" Stroke="#111827" StrokeThickness="1.5" />
 
-                            <!-- 11-Step Clean Non-Bold Precision Ruler with Lines Inside Bar (X=56..144, Y=24..264, step=24px) -->
-                            <!-- 100% (Y=24) -->
-                            <Line X1="56" X2="144" Y1="24" Y2="24" Stroke="#334155" StrokeThickness="1.2" />
-                            <TextBlock Text="{Binding ScaleTick10Text}" Canvas.Left="148" Canvas.Top="18" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#475569" />
-                            <!-- 90% (Y=48) -->
-                            <Line X1="56" X2="142" Y1="48" Y2="48" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
-                            <TextBlock Text="{Binding ScaleTick9Text}" Canvas.Left="148" Canvas.Top="42" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
-                            <!-- 80% (Y=72) -->
-                            <Line X1="56" X2="142" Y1="72" Y2="72" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
-                            <TextBlock Text="{Binding ScaleTick8Text}" Canvas.Left="148" Canvas.Top="66" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
-                            <!-- 70% (Y=96) -->
-                            <Line X1="56" X2="142" Y1="96" Y2="96" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
-                            <TextBlock Text="{Binding ScaleTick7Text}" Canvas.Left="148" Canvas.Top="90" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
-                            <!-- 60% (Y=120) -->
-                            <Line X1="56" X2="142" Y1="120" Y2="120" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
-                            <TextBlock Text="{Binding ScaleTick6Text}" Canvas.Left="148" Canvas.Top="114" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
-                            <!-- 50% Zero Datum (Y=144) -->
-                            <TextBlock Text="{Binding ScaleTick5Text}" Canvas.Left="148" Canvas.Top="138" FontSize="8" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#0F172A" />
-                            <!-- 40% (Y=168) -->
-                            <Line X1="56" X2="142" Y1="168" Y2="168" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
-                            <TextBlock Text="{Binding ScaleTick4Text}" Canvas.Left="148" Canvas.Top="162" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
-                            <!-- 30% (Y=192) -->
-                            <Line X1="56" X2="142" Y1="192" Y2="192" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
-                            <TextBlock Text="{Binding ScaleTick3Text}" Canvas.Left="148" Canvas.Top="186" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
-                            <!-- 20% (Y=216) -->
-                            <Line X1="56" X2="142" Y1="216" Y2="216" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
-                            <TextBlock Text="{Binding ScaleTick2Text}" Canvas.Left="148" Canvas.Top="210" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
-                            <!-- 10% (Y=240) -->
-                            <Line X1="56" X2="142" Y1="240" Y2="240" Stroke="#1E293B" StrokeThickness="0.7" Opacity="0.38" />
-                            <TextBlock Text="{Binding ScaleTick1Text}" Canvas.Left="148" Canvas.Top="234" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#64748B" />
-                            <!-- 0% (Y=264) -->
-                            <Line X1="56" X2="144" Y1="264" Y2="264" Stroke="#334155" StrokeThickness="1.2" />
-                            <TextBlock Text="{Binding ScaleTick0Text}" Canvas.Left="148" Canvas.Top="258" FontSize="7.5" FontFamily="Segoe UI" FontWeight="Normal" Foreground="#475569" />
+                            <!-- 11 Major Scale Lines (Y=24..264, step=24px) & Right-Side Labels -->
+                            <Line X1="30" X2="132" Y1="24" Y2="24" Stroke="#111827" StrokeThickness="1.3" />
+                            <TextBlock Text="{Binding ScaleTick10Text}" Canvas.Left="137" Canvas.Top="18" FontSize="8" FontFamily="Segoe UI" Foreground="#1F2937" />
 
-                            <!-- Subtle Midpoint Minor Subdivisions Inside Bar (every 12px on left side) -->
-                            <Line X1="56" X2="86" Y1="36" Y2="36" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
-                            <Line X1="56" X2="86" Y1="60" Y2="60" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
-                            <Line X1="56" X2="86" Y1="84" Y2="84" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
-                            <Line X1="56" X2="86" Y1="108" Y2="108" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
-                            <Line X1="56" X2="86" Y1="132" Y2="132" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
-                            <Line X1="56" X2="86" Y1="156" Y2="156" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
-                            <Line X1="56" X2="86" Y1="180" Y2="180" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
-                            <Line X1="56" X2="86" Y1="204" Y2="204" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
-                            <Line X1="56" X2="86" Y1="228" Y2="228" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
-                            <Line X1="56" X2="86" Y1="252" Y2="252" Stroke="#334155" StrokeThickness="0.6" Opacity="0.26" />
+                            <Line X1="30" X2="132" Y1="48" Y2="48" Stroke="#111827" StrokeThickness="1.1" />
+                            <TextBlock Text="{Binding ScaleTick9Text}" Canvas.Left="137" Canvas.Top="42" FontSize="8" FontFamily="Segoe UI" Foreground="#1F2937" />
 
-                            <!-- Tolerance Threshold Lines with Clean Non-Bold Limit Values -->
-                            <!-- Upper Fail Limit (USL - Red) + Ruler Value Label -->
-                            <TextBlock Text="{Binding ColumnUslLabelText}"
-                                       FontSize="7.5"
-                                       FontFamily="Segoe UI"
-                                       FontWeight="Normal"
-                                       Foreground="#DC2626"
-                                       TextAlignment="Right"
-                                       Width="44"
-                                       Canvas.Left="0"
-                                       Canvas.Top="{Binding ColumnUslLabelTopY}" />
-                            <Line X1="49" X2="143" Y1="{Binding ColumnUslY}" Y2="{Binding ColumnUslY}" Stroke="#DC2626" StrokeThickness="1.6" />
-                            <Polygon Points="49,-4 56,0 49,4" Fill="#DC2626" Canvas.Top="{Binding ColumnUslY}" />
-                            <Polygon Points="143,-4 136,0 143,4" Fill="#DC2626" Canvas.Top="{Binding ColumnUslY}" />
+                            <Line X1="30" X2="132" Y1="72" Y2="72" Stroke="#111827" StrokeThickness="1.1" />
+                            <TextBlock Text="{Binding ScaleTick8Text}" Canvas.Left="137" Canvas.Top="66" FontSize="8" FontFamily="Segoe UI" Foreground="#1F2937" />
+
+                            <Line X1="30" X2="132" Y1="96" Y2="96" Stroke="#111827" StrokeThickness="1.1" />
+                            <TextBlock Text="{Binding ScaleTick7Text}" Canvas.Left="137" Canvas.Top="90" FontSize="8" FontFamily="Segoe UI" Foreground="#1F2937" />
+
+                            <Line X1="30" X2="132" Y1="120" Y2="120" Stroke="#111827" StrokeThickness="1.1" />
+                            <TextBlock Text="{Binding ScaleTick6Text}" Canvas.Left="137" Canvas.Top="114" FontSize="8" FontFamily="Segoe UI" Foreground="#1F2937" />
+
+                            <TextBlock Text="{Binding ScaleTick5Text}" Canvas.Left="137" Canvas.Top="138" FontSize="8" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#111827" />
+
+                            <Line X1="30" X2="132" Y1="168" Y2="168" Stroke="#111827" StrokeThickness="1.1" />
+                            <TextBlock Text="{Binding ScaleTick4Text}" Canvas.Left="137" Canvas.Top="162" FontSize="8" FontFamily="Segoe UI" Foreground="#1F2937" />
+
+                            <Line X1="30" X2="132" Y1="192" Y2="192" Stroke="#111827" StrokeThickness="1.1" />
+                            <TextBlock Text="{Binding ScaleTick3Text}" Canvas.Left="137" Canvas.Top="186" FontSize="8" FontFamily="Segoe UI" Foreground="#1F2937" />
+
+                            <Line X1="30" X2="132" Y1="216" Y2="216" Stroke="#111827" StrokeThickness="1.1" />
+                            <TextBlock Text="{Binding ScaleTick2Text}" Canvas.Left="137" Canvas.Top="210" FontSize="8" FontFamily="Segoe UI" Foreground="#1F2937" />
+
+                            <Line X1="30" X2="132" Y1="240" Y2="240" Stroke="#111827" StrokeThickness="1.1" />
+                            <TextBlock Text="{Binding ScaleTick1Text}" Canvas.Left="137" Canvas.Top="234" FontSize="8" FontFamily="Segoe UI" Foreground="#1F2937" />
+
+                            <Line X1="30" X2="132" Y1="264" Y2="264" Stroke="#111827" StrokeThickness="1.3" />
+                            <TextBlock Text="{Binding ScaleTick0Text}" Canvas.Left="137" Canvas.Top="258" FontSize="8" FontFamily="Segoe UI" Foreground="#1F2937" />
+
+                            <!-- Fine Minor Subdivisions Inside Left Half (4 subdivisions per major 24px step = every 4.8px) -->
+                            <Line X1="30" X2="82" Y1="28.8" Y2="28.8" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="33.6" Y2="33.6" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="38.4" Y2="38.4" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="43.2" Y2="43.2" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+
+                            <Line X1="30" X2="82" Y1="52.8" Y2="52.8" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="57.6" Y2="57.6" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="62.4" Y2="62.4" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="67.2" Y2="67.2" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+
+                            <Line X1="30" X2="82" Y1="76.8" Y2="76.8" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="81.6" Y2="81.6" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="86.4" Y2="86.4" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="91.2" Y2="91.2" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+
+                            <Line X1="30" X2="82" Y1="100.8" Y2="100.8" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="105.6" Y2="105.6" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="110.4" Y2="110.4" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="115.2" Y2="115.2" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+
+                            <Line X1="30" X2="82" Y1="124.8" Y2="124.8" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="129.6" Y2="129.6" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="134.4" Y2="134.4" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="139.2" Y2="139.2" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+
+                            <Line X1="30" X2="82" Y1="148.8" Y2="148.8" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="153.6" Y2="153.6" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="158.4" Y2="158.4" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="163.2" Y2="163.2" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+
+                            <Line X1="30" X2="82" Y1="172.8" Y2="172.8" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="177.6" Y2="177.6" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="182.4" Y2="182.4" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="187.2" Y2="187.2" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+
+                            <Line X1="30" X2="82" Y1="196.8" Y2="196.8" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="201.6" Y2="201.6" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="206.4" Y2="206.4" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="211.2" Y2="211.2" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+
+                            <Line X1="30" X2="82" Y1="220.8" Y2="220.8" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="225.6" Y2="225.6" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="230.4" Y2="230.4" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="235.2" Y2="235.2" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+
+                            <Line X1="30" X2="82" Y1="244.8" Y2="244.8" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="249.6" Y2="249.6" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="254.4" Y2="254.4" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+                            <Line X1="30" X2="82" Y1="259.2" Y2="259.2" Stroke="#334155" StrokeThickness="0.55" Opacity="0.45" />
+
+                            <!-- Upper Fail Limit (USL - Red) -->
+                            <Line X1="24" X2="136" Y1="{Binding ColumnUslY}" Y2="{Binding ColumnUslY}" Stroke="#DC2626" StrokeThickness="1.5" />
+                            <Polygon Points="24,-3.5 30,0 24,3.5" Fill="#DC2626" Canvas.Top="{Binding ColumnUslY}" />
+                            <Polygon Points="136,-3.5 130,0 136,3.5" Fill="#DC2626" Canvas.Top="{Binding ColumnUslY}" />
 
                             <!-- Upper Warning Limit (Warn High - Amber) -->
-                            <Line X1="51" X2="141" Y1="{Binding ColumnWarnHighY}" Y2="{Binding ColumnWarnHighY}" Stroke="#F59E0B" StrokeThickness="1.3" />
-                            <Polygon Points="51,-3.5 56,0 51,3.5" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnHighY}" />
-                            <Polygon Points="141,-3.5 136,0 141,3.5" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnHighY}" />
+                            <Line X1="25" X2="135" Y1="{Binding ColumnWarnHighY}" Y2="{Binding ColumnWarnHighY}" Stroke="#F59E0B" StrokeThickness="1.2" />
+                            <Polygon Points="25,-3 30,0 25,3" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnHighY}" />
+                            <Polygon Points="135,-3 130,0 135,3" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnHighY}" />
 
                             <!-- Lower Warning Limit (Warn Low - Amber) -->
-                            <Line X1="51" X2="141" Y1="{Binding ColumnWarnLowY}" Y2="{Binding ColumnWarnLowY}" Stroke="#F59E0B" StrokeThickness="1.3" />
-                            <Polygon Points="51,-3.5 56,0 51,3.5" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnLowY}" />
-                            <Polygon Points="141,-3.5 136,0 141,3.5" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnLowY}" />
+                            <Line X1="25" X2="135" Y1="{Binding ColumnWarnLowY}" Y2="{Binding ColumnWarnLowY}" Stroke="#F59E0B" StrokeThickness="1.2" />
+                            <Polygon Points="25,-3 30,0 25,3" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnLowY}" />
+                            <Polygon Points="135,-3 130,0 135,3" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnLowY}" />
 
-                            <!-- Lower Fail Limit (LSL - Red) + Ruler Value Label -->
-                            <TextBlock Text="{Binding ColumnLslLabelText}"
-                                       FontSize="7.5"
-                                       FontFamily="Segoe UI"
-                                       FontWeight="Normal"
-                                       Foreground="#DC2626"
-                                       TextAlignment="Right"
-                                       Width="44"
-                                       Canvas.Left="0"
-                                       Canvas.Top="{Binding ColumnLslLabelTopY}" />
-                            <Line X1="49" X2="143" Y1="{Binding ColumnLslY}" Y2="{Binding ColumnLslY}" Stroke="#DC2626" StrokeThickness="1.6" />
-                            <Polygon Points="49,-4 56,0 49,4" Fill="#DC2626" Canvas.Top="{Binding ColumnLslY}" />
-                            <Polygon Points="143,-4 136,0 143,4" Fill="#DC2626" Canvas.Top="{Binding ColumnLslY}" />
+                            <!-- Lower Fail Limit (LSL - Red) -->
+                            <Line X1="24" X2="136" Y1="{Binding ColumnLslY}" Y2="{Binding ColumnLslY}" Stroke="#DC2626" StrokeThickness="1.5" />
+                            <Polygon Points="24,-3.5 30,0 24,3.5" Fill="#DC2626" Canvas.Top="{Binding ColumnLslY}" />
+                            <Polygon Points="136,-3.5 130,0 136,3.5" Fill="#DC2626" Canvas.Top="{Binding ColumnLslY}" />
 
-                            <!-- Live Probe Reading Value: Crisp Meniscus Indicator Line & Pointers -->
-                            <Line X1="46" X2="146" Y1="{Binding ColumnLiveLineY}" Y2="{Binding ColumnLiveLineY}" Stroke="#0F172A" StrokeThickness="2.8" />
-                            <Polygon Points="46,-5 56,0 46,5" Fill="#0F172A" Canvas.Top="{Binding ColumnLiveLineY}" />
-                            <Polygon Points="146,-5 136,0 146,5" Fill="#0F172A" Canvas.Top="{Binding ColumnLiveLineY}" />
+                            <!-- Live Probe Reading Meniscus Line & Pointers -->
+                            <Line X1="22" X2="134" Y1="{Binding ColumnLiveLineY}" Y2="{Binding ColumnLiveLineY}" Stroke="#0F172A" StrokeThickness="2.2" />
+                            <Polygon Points="22,-4 30,0 22,4" Fill="#0F172A" Canvas.Top="{Binding ColumnLiveLineY}" />
+                            <Polygon Points="134,-4 130,0 134,4" Fill="#0F172A" Canvas.Top="{Binding ColumnLiveLineY}" />
                           </Canvas>
                         </Viewbox>
 
-                        <!-- High-Precision Digital Readout (DRO) Box (e.g. 0.359 mm, 0.8771 mm, 2.9354 mm) -->
-                        <Border Grid.Row="3" Background="#FFFFFF" BorderBrush="#94A3B8" BorderThickness="1.5" Margin="4,2">
-                          <TextBlock Text="{Binding DisplayValueString}"
-                                     FontFamily="Consolas, Segoe UI"
-                                     FontWeight="Bold"
-                                     FontSize="18"
+                        <!-- Right-Aligned Digital Readout Box -->
+                        <Border Grid.Row="3" Background="#FFFFFF" BorderBrush="#94A3B8" BorderThickness="1" Margin="4,2">
+                          <TextBlock Text="{Binding DisplayValueFormatted}"
+                                     FontFamily="Segoe UI"
+                                     FontWeight="SemiBold"
+                                     FontSize="20"
                                      Foreground="#0F172A"
-                                     HorizontalAlignment="Center"
-                                     VerticalAlignment="Center" />
+                                     HorizontalAlignment="Right"
+                                     VerticalAlignment="Center"
+                                     Margin="0,0,8,0" />
                         </Border>
 
-                        <!-- 3 Buttons in Horizontal Trio: Abs, Zero, Preset (Saves vertical space for value bar) -->
-                        <UniformGrid Grid.Row="4" Columns="3" Margin="3,2,3,4">
-                          <Button Command="{Binding AbsCommand}" Content="Abs" Height="26" Background="{Binding AbsButtonBackground}" BorderBrush="{Binding AbsButtonBorder}" BorderThickness="1" Foreground="{Binding AbsButtonForeground}" FontSize="11" Margin="1,0" Padding="0" />
-                          <Button Command="{Binding ZeroCommand}" Content="Zero" Height="26" Background="{Binding ZeroButtonBackground}" BorderBrush="{Binding ZeroButtonBorder}" BorderThickness="1" Foreground="{Binding ZeroButtonForeground}" FontSize="11" Margin="1,0" Padding="0" />
-                          <Button Command="{Binding PresetCommand}" Content="Preset" Height="26" Background="{Binding PresetButtonBackground}" BorderBrush="{Binding PresetButtonBorder}" BorderThickness="1" Foreground="{Binding PresetButtonForeground}" FontSize="11" Margin="1,0" Padding="0" />
-                        </UniformGrid>
+                        <!-- Three Stacked Buttons: Abs, Zero, Preset (Orbit GCS Style) -->
+                        <StackPanel Grid.Row="4" Margin="4,2,4,4">
+                          <Button Command="{Binding AbsCommand}" Content="Abs" Height="25" Background="{Binding AbsButtonBackground}" BorderBrush="{Binding AbsButtonBorder}" BorderThickness="1" Foreground="{Binding AbsButtonForeground}" FontSize="11" Margin="0,0,0,2" Padding="0" />
+                          <Button Command="{Binding ZeroCommand}" Content="Zero" Height="25" Background="{Binding ZeroButtonBackground}" BorderBrush="{Binding ZeroButtonBorder}" BorderThickness="1" Foreground="{Binding ZeroButtonForeground}" FontSize="11" Margin="0,0,0,2" Padding="0" />
+                          <Button Command="{Binding PresetCommand}" Content="Preset" Height="25" Background="{Binding PresetButtonBackground}" BorderBrush="{Binding PresetButtonBorder}" BorderThickness="1" Foreground="{Binding PresetButtonForeground}" FontSize="11" Margin="0" Padding="0" />
+                        </StackPanel>
                       </Grid>
                     </Border>
                   </DataTemplate>
