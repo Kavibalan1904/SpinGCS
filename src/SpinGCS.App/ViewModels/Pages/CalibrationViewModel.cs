@@ -319,6 +319,27 @@ public partial class CalibrationViewModel : ViewModelBase
     {
         if (SelectedChannelItem == null || !IsSensitivityWithinTolerance) return;
 
+        string modeLabel = HasMidMasterCaptured ? "3-Point Linearity" : "2-Point";
+        string confirmText =
+            $"Save {modeLabel} calibration for {SelectedChannelItem.ChannelName}?\n\n" +
+            $"Gain: {ComputedGain:F6}\n" +
+            $"Offset: {ComputedOffset:F6}\n" +
+            $"Sensitivity Deviation: {SensitivityDeviationPercent:F2}%\n" +
+            $"Validity: {ValidityDays} days";
+
+        var confirmResult = System.Windows.MessageBox.Show(
+            confirmText,
+            "Confirm Calibration Save",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Question,
+            System.Windows.MessageBoxResult.No);
+
+        if (confirmResult != System.Windows.MessageBoxResult.Yes)
+        {
+            ValidationMessage = $"Calibration save cancelled for {SelectedChannelItem.ChannelName}.";
+            return;
+        }
+
         int userId = _sessionService.CurrentUser?.Id ?? 1;
         var points = new List<CalibrationPoint>
         {
@@ -352,6 +373,19 @@ public partial class CalibrationViewModel : ViewModelBase
     public async Task PerformQuickZeroAsync()
     {
         if (SelectedChannelItem == null) return;
+
+        var confirmResult = System.Windows.MessageBox.Show(
+            $"Apply Quick Zero (Target: {QuickZeroTargetValue:F4} mm) to {SelectedChannelItem.ChannelName}?",
+            "Confirm Quick Zero",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Question,
+            System.Windows.MessageBoxResult.No);
+
+        if (confirmResult != System.Windows.MessageBoxResult.Yes)
+        {
+            QuickZeroStatusMessage = $"Quick Zero cancelled for {SelectedChannelItem.ChannelName}.";
+            return;
+        }
 
         int userId = _sessionService.CurrentUser?.Id ?? 1;
         var reading = _acquisitionEngine.GetLatestReading(SelectedChannelItem.ChannelId);

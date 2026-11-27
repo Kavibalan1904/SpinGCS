@@ -3121,16 +3121,34 @@
             </Grid.RowDefinitions>
 
             <!-- Wizard Step Title Header -->
-            <DockPanel Grid.Row="0" Margin="0,0,0,16">
-              <TextBlock Text="{Binding WizardStepTitle}"
-                         FontWeight="Bold"
-                         FontSize="{DynamicResource FontSizeSubtitle}"
-                         Foreground="{DynamicResource BrushTextPrimary}" />
-              <TextBlock DockPanel.Dock="Right"
+            <Grid Grid.Row="0" Margin="0,0,0,16">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{Binding WizardStepTitle}"
+                           FontWeight="Bold"
+                           FontSize="{DynamicResource FontSizeSubtitle}"
+                           Foreground="{DynamicResource BrushTextPrimary}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,12,0" />
+                <Border Background="{DynamicResource BrushAccent}"
+                        CornerRadius="4"
+                        Padding="10,4"
+                        VerticalAlignment="Center">
+                  <TextBlock Text="{Binding SelectedChannelItem.ChannelName, StringFormat='Selected: {0}', FallbackValue='No Probe Selected'}"
+                             FontWeight="Bold"
+                             FontSize="{DynamicResource FontSizeCaption}"
+                             Foreground="#FFFFFF" />
+                </Border>
+              </StackPanel>
+              <TextBlock Grid.Column="1"
                          Text="Marposs H10 Half-Bridge / LVDT Core"
                          FontSize="{DynamicResource FontSizeCaption}"
-                         Foreground="{DynamicResource BrushTextSecondary}" />
-            </DockPanel>
+                         Foreground="{DynamicResource BrushTextSecondary}"
+                         VerticalAlignment="Center" />
+            </Grid>
 
             <!-- Quick Zero / Preset Strip -->
             <Border Grid.Row="1"
@@ -3178,6 +3196,7 @@
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                       <TextBlock Text="SELECTED PROBE CHANNEL"
@@ -3187,10 +3206,25 @@
                       <TextBlock Text="{Binding SelectedChannelItem.ChannelName, FallbackValue='None Selected'}"
                                  FontWeight="Bold"
                                  FontSize="{DynamicResource FontSizeHeader}"
-                                 Foreground="{DynamicResource BrushTextPrimary}"
+                                 Foreground="{DynamicResource BrushAccent}"
                                  Margin="0,4,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1">
+                      <TextBlock Text="CURRENT GAIN / OFFSET"
+                                 FontWeight="Bold"
+                                 FontSize="{DynamicResource FontSizeCaption}"
+                                 Foreground="{DynamicResource BrushTextSecondary}" />
+                      <TextBlock FontFamily="Consolas"
+                                 FontWeight="SemiBold"
+                                 FontSize="{DynamicResource FontSizeBody}"
+                                 Foreground="{DynamicResource BrushTextPrimary}"
+                                 Margin="0,6,0,0">
+                        <Run Text="{Binding SelectedChannelItem.GainText, Mode=OneWay, FallbackValue='1.000000'}" />
+                        <Run Text=" / " />
+                        <Run Text="{Binding SelectedChannelItem.OffsetText, Mode=OneWay, FallbackValue='0.000000'}" />
+                      </TextBlock>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
                       <TextBlock Text="CALIBRATION DUE DATE"
                                  FontWeight="Bold"
                                  FontSize="{DynamicResource FontSizeCaption}"
@@ -3451,7 +3485,13 @@
                                  Width="60"
                                  Height="32"
                                  Padding="6,4"
-                                 FontFamily="Consolas" />
+                                 FontFamily="Consolas"
+                                 Margin="0,0,16,0" />
+                        <TextBlock Text="{Binding SelectedChannelItem.ChannelName, StringFormat='Saving to: {0}', FallbackValue='Saving to: None'}"
+                                   FontWeight="Bold"
+                                   FontSize="{DynamicResource FontSizeBody}"
+                                   Foreground="{DynamicResource BrushAccent}"
+                                   VerticalAlignment="Center" />
                       </StackPanel>
 
                       <Button DockPanel.Dock="Right"
