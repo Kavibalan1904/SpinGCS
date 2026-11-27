@@ -35,5 +35,5 @@ public interface IAcquisitionEngine : IAsyncDisposable
     void TriggerHold(int channelId);
     void ResetReadingCycle(int channelId);
     void ResetAllCycles();
-    void UpdateChannelCalibration(int channelId, double gain, double offset);
+    void UpdateChannelCalibration(int channelId, double gain, double offset, string? linearityTableJson = null);
 }

@@ -54,7 +54,22 @@ public partial class CalibrationViewModel : ViewModelBase
     private bool _hasLowMasterCaptured;
 
     [ObservableProperty]
-    private int _sampleAverageCount = 20;
+    private int _sampleAverageCount = 40;
+
+    // Optional Mid Master Capture (Multi-Point Linearity)
+    [ObservableProperty]
+    private double _midMasterTrueValue = 1.0;
+
+    [ObservableProperty]
+    private double _midMasterCapturedRaw = 0.0;
+
+    [ObservableProperty]
+    private string _midMasterCapturedDisplay = "--.------";
+
+    [ObservableProperty]
+    private bool _hasMidMasterCaptured;
+
+    private string? _computedLinearityTableJson;
 
     // Step 3: High Master Capture
     [ObservableProperty]
@@ -168,13 +183,46 @@ public partial class CalibrationViewModel : ViewModelBase
     {
         if (SelectedChannelItem == null) return;
         HasLowMasterCaptured = false;
+        HasMidMasterCaptured = false;
         HasHighMasterCaptured = false;
         LowMasterCapturedRaw = 0.0;
+        MidMasterCapturedRaw = 0.0;
         HighMasterCapturedRaw = 0.0;
         LowMasterCapturedDisplay = "--.------";
+        MidMasterCapturedDisplay = "--.------";
         HighMasterCapturedDisplay = "--.------";
+        _computedLinearityTableJson = null;
         ValidationMessage = string.Empty;
         GoToStep(2);
+    }
+
+    [RelayCommand]
+    public async Task CaptureMidMasterAsync()
+    {
+        if (SelectedChannelItem == null) return;
+
+        double sum = 0.0;
+        int count = Math.Max(1, SampleAverageCount);
+
+        for (int i = 0; i < count; i++)
+        {
+            var reading = _acquisitionEngine.GetLatestReading(SelectedChannelItem.ChannelId);
+            sum += reading.RawValue;
+            await Task.Delay(15);
+        }
+
+        MidMasterCapturedRaw = sum / count;
+        MidMasterCapturedDisplay = MidMasterCapturedRaw.ToString("F6", CultureInfo.InvariantCulture);
+        HasMidMasterCaptured = true;
+    }
+
+    [RelayCommand]
+    public void ClearMidMaster()
+    {
+        HasMidMasterCaptured = false;
+        MidMasterCapturedRaw = 0.0;
+        MidMasterCapturedDisplay = "--.------";
+        _computedLinearityTableJson = null;
     }
 
     [RelayCommand]
@@ -229,19 +277,38 @@ public partial class CalibrationViewModel : ViewModelBase
         double deltaTrue = HighMasterTrueValue - LowMasterTrueValue;
         double nominalSensitivity = (deltaRaw * deltaTrue < 0) ? -1.0 : 1.0;
 
-        // Perform calculation for Step 4
-        var result = _calibrationService.ComputeTwoPoint(
-            LowMasterCapturedRaw, LowMasterTrueValue,
-            HighMasterCapturedRaw, HighMasterTrueValue,
-            nominalSensitivity: nominalSensitivity,
-            maxDeviationPercent: 50.0);
+        // Perform calculation for Step 4 (3-point linearity if Mid Master captured, else 2-point)
+        CalibrationResult result;
+        if (HasMidMasterCaptured)
+        {
+            var pts = new List<CalibrationPoint>
+            {
+                new() { RawValue = LowMasterCapturedRaw, TrueValue = LowMasterTrueValue },
+                new() { RawValue = MidMasterCapturedRaw, TrueValue = MidMasterTrueValue },
+                new() { RawValue = HighMasterCapturedRaw, TrueValue = HighMasterTrueValue }
+            };
+            result = _calibrationService.ComputeMultiPoint(
+                pts,
+                nominalSensitivity: nominalSensitivity,
+                maxDeviationPercent: 50.0);
+        }
+        else
+        {
+            result = _calibrationService.ComputeTwoPoint(
+                LowMasterCapturedRaw, LowMasterTrueValue,
+                HighMasterCapturedRaw, HighMasterTrueValue,
+                nominalSensitivity: nominalSensitivity,
+                maxDeviationPercent: 50.0);
+        }
 
         ComputedGain = result.Gain;
         ComputedOffset = result.Offset;
+        _computedLinearityTableJson = result.LinearityTableJson;
         SensitivityDeviationPercent = result.SensitivityDeviationPercent;
         IsSensitivityWithinTolerance = result.Success;
+        string modeLabel = HasMidMasterCaptured ? "3-Point Linearity" : "2-Point";
         ValidationMessage = result.Success
-            ? $"Calibration Validated: Gain={result.Gain:F6}, Offset={result.Offset:F6}, Sensitivity Deviation={result.SensitivityDeviationPercent:F2}% (Within ±50%)."
+            ? $"{modeLabel} Calibration Validated: Gain={result.Gain:F6}, Offset={result.Offset:F6}, Sensitivity Deviation={result.SensitivityDeviationPercent:F2}% (Within ±50%)."
             : $"Validation Rejected: {result.ErrorMessage}";
 
         GoToStep(4);
@@ -256,8 +323,12 @@ public partial class CalibrationViewModel : ViewModelBase
         var points = new List<CalibrationPoint>
         {
             new() { RawValue = LowMasterCapturedRaw, TrueValue = LowMasterTrueValue },
-            new() { RawValue = HighMasterCapturedRaw, TrueValue = HighMasterTrueValue }
         };
+        if (HasMidMasterCaptured)
+        {
+            points.Add(new() { RawValue = MidMasterCapturedRaw, TrueValue = MidMasterTrueValue });
+        }
+        points.Add(new() { RawValue = HighMasterCapturedRaw, TrueValue = HighMasterTrueValue });
 
         var expiresUtc = DateTime.UtcNow.AddDays(ValidityDays);
 
@@ -267,10 +338,10 @@ public partial class CalibrationViewModel : ViewModelBase
             points,
             ComputedGain,
             ComputedOffset,
-            linearityTableJson: null,
+            linearityTableJson: _computedLinearityTableJson,
             expiresUtc: expiresUtc);
 
-        _acquisitionEngine.UpdateChannelCalibration(SelectedChannelItem.ChannelId, saved.Gain, saved.Offset);
+        _acquisitionEngine.UpdateChannelCalibration(SelectedChannelItem.ChannelId, saved.Gain, saved.Offset, saved.LinearityTableJson);
 
         ValidationMessage = $"Calibration saved successfully! Channel {SelectedChannelItem.ChannelName} calibrated until {expiresUtc:yyyy-MM-dd}.";
         await RefreshChannelsAsync();

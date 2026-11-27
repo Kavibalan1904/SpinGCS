@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using SpinGCS.Application.Processing;
@@ -170,11 +171,11 @@ public class AcquisitionEngine : IAcquisitionEngine
         }
     }
 
-    public void UpdateChannelCalibration(int channelId, double gain, double offset)
+    public void UpdateChannelCalibration(int channelId, double gain, double offset, string? linearityTableJson = null)
     {
         if (_channelWorkers.TryGetValue(channelId, out var worker))
         {
-            worker.UpdateCalibration(gain, offset);
+            worker.UpdateCalibration(gain, offset, linearityTableJson);
         }
     }
 
@@ -185,11 +186,14 @@ public class AcquisitionEngine : IAcquisitionEngine
         GC.SuppressFinalize(this);
     }
 
+    private sealed record LinearityPointEntry(double RawValue, double ErrorCorrection);
+
     private sealed class ChannelWorker
     {
         private readonly DomainChannel _channel;
         private double _gain;
         private double _offset;
+        private LinearityPointEntry[]? _linearityTable;
         private readonly IProbeDriver _driver;
         private readonly ILogger _logger;
         private readonly System.Threading.Channels.Channel<ChannelReading> _queue;
@@ -210,6 +214,7 @@ public class AcquisitionEngine : IAcquisitionEngine
             _channel = channel;
             _gain = calibration?.Gain ?? 1.0;
             _offset = calibration?.Offset ?? 0.0;
+            _linearityTable = ParseLinearityTable(calibration?.LinearityTableJson);
             _driver = driver;
             _logger = logger;
 
@@ -245,10 +250,59 @@ public class AcquisitionEngine : IAcquisitionEngine
             }
         }
 
-        public void UpdateCalibration(double gain, double offset)
+        public void UpdateCalibration(double gain, double offset, string? linearityTableJson = null)
         {
             Volatile.Write(ref _gain, gain);
             Volatile.Write(ref _offset, offset);
+            Volatile.Write(ref _linearityTable, ParseLinearityTable(linearityTableJson));
+        }
+
+        private static LinearityPointEntry[]? ParseLinearityTable(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            try
+            {
+                var parsed = JsonSerializer.Deserialize<List<LinearityPointEntry>>(json);
+                if (parsed == null || parsed.Count < 2) return null;
+                return parsed.OrderBy(p => p.RawValue).ToArray();
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static double ApplyLinearityCorrection(double rawValue, double nominalEng, LinearityPointEntry[]? table)
+        {
+            if (table == null || table.Length < 2) return nominalEng;
+
+            double error;
+            if (rawValue <= table[0].RawValue)
+            {
+                error = table[0].ErrorCorrection;
+            }
+            else if (rawValue >= table[^1].RawValue)
+            {
+                error = table[^1].ErrorCorrection;
+            }
+            else
+            {
+                error = 0.0;
+                for (int i = 0; i < table.Length - 1; i++)
+                {
+                    var p0 = table[i];
+                    var p1 = table[i + 1];
+                    if (rawValue >= p0.RawValue && rawValue <= p1.RawValue)
+                    {
+                        double span = p1.RawValue - p0.RawValue;
+                        double t = Math.Abs(span) > 1e-12 ? (rawValue - p0.RawValue) / span : 0.0;
+                        error = p0.ErrorCorrection + t * (p1.ErrorCorrection - p0.ErrorCorrection);
+                        break;
+                    }
+                }
+            }
+
+            return nominalEng - error;
         }
 
         private async Task AcquisitionLoopAsync(CancellationToken ct)
@@ -259,6 +313,7 @@ public class AcquisitionEngine : IAcquisitionEngine
                 {
                     double gain = Volatile.Read(ref _gain);
                     double offset = Volatile.Read(ref _offset);
+                    var table = Volatile.Read(ref _linearityTable);
                     bool isFault = raw.Quality != SampleQuality.Good;
 
                     if (isFault)
@@ -284,8 +339,8 @@ public class AcquisitionEngine : IAcquisitionEngine
                         continue;
                     }
 
-                    // 1. Gain & Offset conversion: engineering = Gain * (raw - Offset)
-                    double converted = gain * (raw.RawValue - offset);
+                    // 1. Gain & Offset conversion + optional piecewise linearity correction
+                    double converted = ApplyLinearityCorrection(raw.RawValue, gain * (raw.RawValue - offset), table);
 
                     // 2. Digital Filtering
                     double filtered = _filter.Process(converted);

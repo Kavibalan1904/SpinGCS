@@ -3260,6 +3260,72 @@
                   </StackPanel>
                 </Border>
 
+                <!-- Optional Mid Master (Linearity Correction) -->
+                <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                        CornerRadius="4"
+                        Padding="16"
+                        Margin="0,0,0,16">
+                  <StackPanel>
+                    <TextBlock Text="MID MASTER (OPTIONAL — LINEARITY CORRECTION)"
+                               FontWeight="Bold"
+                               FontSize="{DynamicResource FontSizeBody}"
+                               Foreground="{DynamicResource BrushTextPrimary}" />
+                    <TextBlock Text="Optional: Place a mid-range master (e.g. 1.000 mm) to remove mid-stroke 5–7 µm non-linearity."
+                               FontSize="{DynamicResource FontSizeCaption}"
+                               Foreground="{DynamicResource BrushTextSecondary}"
+                               Margin="0,2,0,12" />
+
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+
+                      <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="Mid Master True Value (mm):"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource BrushTextSecondary}" />
+                        <TextBox Text="{Binding MidMasterTrueValue, UpdateSourceTrigger=LostFocus}"
+                                 Height="34"
+                                 Padding="8,4"
+                                 FontFamily="Consolas"
+                                 Margin="0,4,0,0" />
+                      </StackPanel>
+
+                      <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="Captured Raw (Average N):"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource BrushTextSecondary}" />
+                        <TextBlock Text="{Binding MidMasterCapturedDisplay}"
+                                   FontFamily="Consolas"
+                                   FontWeight="Bold"
+                                   FontSize="{DynamicResource FontSizeBody}"
+                                   Foreground="{DynamicResource BrushTextPrimary}"
+                                   Margin="0,10,0,0" />
+                      </StackPanel>
+
+                      <Button Grid.Column="2"
+                              Command="{Binding CaptureMidMasterCommand}"
+                              Style="{DynamicResource IndustrialSecondaryButtonStyle}"
+                              MinHeight="34"
+                              Padding="14,4"
+                              Margin="0,0,8,0"
+                              VerticalAlignment="Bottom"
+                              Content="Capture Mid Master" />
+
+                      <Button Grid.Column="3"
+                              Command="{Binding ClearMidMasterCommand}"
+                              Style="{DynamicResource IndustrialSecondaryButtonStyle}"
+                              MinHeight="34"
+                              Padding="12,4"
+                              VerticalAlignment="Bottom"
+                              Content="Clear" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
                 <!-- Step 3: High Master Section -->
                 <Border Background="{DynamicResource BrushSurfaceSecondary}"
                         CornerRadius="4"
