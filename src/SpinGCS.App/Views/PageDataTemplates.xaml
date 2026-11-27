@@ -269,122 +269,122 @@
                         <Viewbox Grid.Row="2" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,4">
                           <Canvas Width="190" Height="288" ClipToBounds="False" Background="Transparent">
                             <!-- Outer Column Chamber (X=30 to X=130, Y=24 to Y=264) -->
-                            <Rectangle Canvas.Left="30" Canvas.Top="24" Width="100" Height="240" Fill="#FFFFFF" Stroke="#000000" StrokeThickness="1.1" />
+                            <Rectangle Canvas.Left="30" Canvas.Top="24" Width="100" Height="240" Fill="#FFFFFF" Stroke="#000000" StrokeThickness="0.65" />
 
                             <!-- Filled Color Column (Liquid Column: Green=OK, Amber=Warn, Red=Fail) -->
-                            <Rectangle Canvas.Left="31" Canvas.Top="{Binding ColumnBarTopY}" Width="98" Height="{Binding ColumnBarHeight}" Fill="{Binding ColumnBarBrush}" Opacity="0.88" />
+                            <Rectangle Canvas.Left="30.5" Canvas.Top="{Binding ColumnBarTopY}" Width="99" Height="{Binding ColumnBarHeight}" Fill="{Binding ColumnBarBrush}" Opacity="0.88" />
 
                             <!-- Center Zero Datum Line Across Bar (Y=144) -->
-                            <Line X1="30" X2="132" Y1="144" Y2="144" Stroke="#000000" StrokeThickness="1.8" />
+                            <Line X1="30" X2="132" Y1="144" Y2="144" Stroke="#000000" StrokeThickness="1.0" />
 
                             <!-- 11 Major Scale Lines (Y=24..264, step=24px) & Right-Side Labels -->
-                            <Line X1="30" X2="132" Y1="24" Y2="24" Stroke="#000000" StrokeThickness="1.5" />
+                            <Line X1="30" X2="132" Y1="24" Y2="24" Stroke="#000000" StrokeThickness="0.85" />
                             <TextBlock Text="{Binding ScaleTick10Text}" Canvas.Left="137" Canvas.Top="18" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" />
 
-                            <Line X1="30" X2="132" Y1="48" Y2="48" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="30" X2="132" Y1="48" Y2="48" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick9Text}" Canvas.Left="137" Canvas.Top="42" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" />
 
-                            <Line X1="30" X2="132" Y1="72" Y2="72" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="30" X2="132" Y1="72" Y2="72" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick8Text}" Canvas.Left="137" Canvas.Top="66" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" />
 
-                            <Line X1="30" X2="132" Y1="96" Y2="96" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="30" X2="132" Y1="96" Y2="96" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick7Text}" Canvas.Left="137" Canvas.Top="90" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" />
 
-                            <Line X1="30" X2="132" Y1="120" Y2="120" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="30" X2="132" Y1="120" Y2="120" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick6Text}" Canvas.Left="137" Canvas.Top="114" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" />
 
                             <TextBlock Text="{Binding ScaleTick5Text}" Canvas.Left="137" Canvas.Top="138" FontSize="8" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#000000" />
 
-                            <Line X1="30" X2="132" Y1="168" Y2="168" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="30" X2="132" Y1="168" Y2="168" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick4Text}" Canvas.Left="137" Canvas.Top="162" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" />
 
-                            <Line X1="30" X2="132" Y1="192" Y2="192" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="30" X2="132" Y1="192" Y2="192" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick3Text}" Canvas.Left="137" Canvas.Top="186" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" />
 
-                            <Line X1="30" X2="132" Y1="216" Y2="216" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="30" X2="132" Y1="216" Y2="216" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick2Text}" Canvas.Left="137" Canvas.Top="210" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" />
 
-                            <Line X1="30" X2="132" Y1="240" Y2="240" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="30" X2="132" Y1="240" Y2="240" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick1Text}" Canvas.Left="137" Canvas.Top="234" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" />
 
-                            <Line X1="30" X2="132" Y1="264" Y2="264" Stroke="#000000" StrokeThickness="1.5" />
+                            <Line X1="30" X2="132" Y1="264" Y2="264" Stroke="#000000" StrokeThickness="0.85" />
                             <TextBlock Text="{Binding ScaleTick0Text}" Canvas.Left="137" Canvas.Top="258" FontSize="8" FontFamily="Segoe UI" Foreground="#000000" />
 
                             <!-- Fine Minor Subdivisions Inside Left Half (4 subdivisions per major 24px step = every 4.8px) -->
-                            <Line X1="30" X2="82" Y1="28.8" Y2="28.8" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="33.6" Y2="33.6" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="38.4" Y2="38.4" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="43.2" Y2="43.2" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
+                            <Line X1="30" X2="82" Y1="28.8" Y2="28.8" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="33.6" Y2="33.6" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="38.4" Y2="38.4" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="43.2" Y2="43.2" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
 
-                            <Line X1="30" X2="82" Y1="52.8" Y2="52.8" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="57.6" Y2="57.6" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="62.4" Y2="62.4" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="67.2" Y2="67.2" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
+                            <Line X1="30" X2="82" Y1="52.8" Y2="52.8" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="57.6" Y2="57.6" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="62.4" Y2="62.4" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="67.2" Y2="67.2" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
 
-                            <Line X1="30" X2="82" Y1="76.8" Y2="76.8" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="81.6" Y2="81.6" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="86.4" Y2="86.4" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="91.2" Y2="91.2" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
+                            <Line X1="30" X2="82" Y1="76.8" Y2="76.8" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="81.6" Y2="81.6" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="86.4" Y2="86.4" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="91.2" Y2="91.2" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
 
-                            <Line X1="30" X2="82" Y1="100.8" Y2="100.8" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="105.6" Y2="105.6" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="110.4" Y2="110.4" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="115.2" Y2="115.2" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
+                            <Line X1="30" X2="82" Y1="100.8" Y2="100.8" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="105.6" Y2="105.6" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="110.4" Y2="110.4" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="115.2" Y2="115.2" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
 
-                            <Line X1="30" X2="82" Y1="124.8" Y2="124.8" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="129.6" Y2="129.6" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="134.4" Y2="134.4" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="139.2" Y2="139.2" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
+                            <Line X1="30" X2="82" Y1="124.8" Y2="124.8" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="129.6" Y2="129.6" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="134.4" Y2="134.4" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="139.2" Y2="139.2" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
 
-                            <Line X1="30" X2="82" Y1="148.8" Y2="148.8" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="153.6" Y2="153.6" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="158.4" Y2="158.4" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="163.2" Y2="163.2" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
+                            <Line X1="30" X2="82" Y1="148.8" Y2="148.8" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="153.6" Y2="153.6" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="158.4" Y2="158.4" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="163.2" Y2="163.2" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
 
-                            <Line X1="30" X2="82" Y1="172.8" Y2="172.8" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="177.6" Y2="177.6" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="182.4" Y2="182.4" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="187.2" Y2="187.2" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
+                            <Line X1="30" X2="82" Y1="172.8" Y2="172.8" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="177.6" Y2="177.6" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="182.4" Y2="182.4" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="187.2" Y2="187.2" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
 
-                            <Line X1="30" X2="82" Y1="196.8" Y2="196.8" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="201.6" Y2="201.6" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="206.4" Y2="206.4" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="211.2" Y2="211.2" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
+                            <Line X1="30" X2="82" Y1="196.8" Y2="196.8" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="201.6" Y2="201.6" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="206.4" Y2="206.4" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="211.2" Y2="211.2" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
 
-                            <Line X1="30" X2="82" Y1="220.8" Y2="220.8" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="225.6" Y2="225.6" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="230.4" Y2="230.4" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="235.2" Y2="235.2" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
+                            <Line X1="30" X2="82" Y1="220.8" Y2="220.8" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="225.6" Y2="225.6" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="230.4" Y2="230.4" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="235.2" Y2="235.2" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
 
-                            <Line X1="30" X2="82" Y1="244.8" Y2="244.8" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="249.6" Y2="249.6" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="254.4" Y2="254.4" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
-                            <Line X1="30" X2="82" Y1="259.2" Y2="259.2" Stroke="#000000" StrokeThickness="0.75" Opacity="0.85" />
+                            <Line X1="30" X2="82" Y1="244.8" Y2="244.8" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="249.6" Y2="249.6" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="254.4" Y2="254.4" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
+                            <Line X1="30" X2="82" Y1="259.2" Y2="259.2" Stroke="#000000" StrokeThickness="0.35" Opacity="0.9" />
 
                             <!-- Upper Fail Limit (USL - Red) -->
-                            <Line X1="24" X2="136" Y1="{Binding ColumnUslY}" Y2="{Binding ColumnUslY}" Stroke="#DC2626" StrokeThickness="1.5" />
-                            <Polygon Points="24,-3.5 30,0 24,3.5" Fill="#DC2626" Canvas.Top="{Binding ColumnUslY}" />
-                            <Polygon Points="136,-3.5 130,0 136,3.5" Fill="#DC2626" Canvas.Top="{Binding ColumnUslY}" />
+                            <Line X1="24" X2="136" Y1="{Binding ColumnUslY}" Y2="{Binding ColumnUslY}" Stroke="#DC2626" StrokeThickness="0.9" />
+                            <Polygon Points="24,-3 30,0 24,3" Fill="#DC2626" Canvas.Top="{Binding ColumnUslY}" />
+                            <Polygon Points="136,-3 130,0 136,3" Fill="#DC2626" Canvas.Top="{Binding ColumnUslY}" />
 
                             <!-- Upper Warning Limit (Warn High - Amber) -->
-                            <Line X1="25" X2="135" Y1="{Binding ColumnWarnHighY}" Y2="{Binding ColumnWarnHighY}" Stroke="#F59E0B" StrokeThickness="1.2" />
-                            <Polygon Points="25,-3 30,0 25,3" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnHighY}" />
-                            <Polygon Points="135,-3 130,0 135,3" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnHighY}" />
+                            <Line X1="25" X2="135" Y1="{Binding ColumnWarnHighY}" Y2="{Binding ColumnWarnHighY}" Stroke="#F59E0B" StrokeThickness="0.75" />
+                            <Polygon Points="25,-2.5 30,0 25,2.5" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnHighY}" />
+                            <Polygon Points="135,-2.5 130,0 135,2.5" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnHighY}" />
 
                             <!-- Lower Warning Limit (Warn Low - Amber) -->
-                            <Line X1="25" X2="135" Y1="{Binding ColumnWarnLowY}" Y2="{Binding ColumnWarnLowY}" Stroke="#F59E0B" StrokeThickness="1.2" />
-                            <Polygon Points="25,-3 30,0 25,3" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnLowY}" />
-                            <Polygon Points="135,-3 130,0 135,3" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnLowY}" />
+                            <Line X1="25" X2="135" Y1="{Binding ColumnWarnLowY}" Y2="{Binding ColumnWarnLowY}" Stroke="#F59E0B" StrokeThickness="0.75" />
+                            <Polygon Points="25,-2.5 30,0 25,2.5" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnLowY}" />
+                            <Polygon Points="135,-2.5 130,0 135,2.5" Fill="#F59E0B" Canvas.Top="{Binding ColumnWarnLowY}" />
 
                             <!-- Lower Fail Limit (LSL - Red) -->
-                            <Line X1="24" X2="136" Y1="{Binding ColumnLslY}" Y2="{Binding ColumnLslY}" Stroke="#DC2626" StrokeThickness="1.5" />
-                            <Polygon Points="24,-3.5 30,0 24,3.5" Fill="#DC2626" Canvas.Top="{Binding ColumnLslY}" />
-                            <Polygon Points="136,-3.5 130,0 136,3.5" Fill="#DC2626" Canvas.Top="{Binding ColumnLslY}" />
+                            <Line X1="24" X2="136" Y1="{Binding ColumnLslY}" Y2="{Binding ColumnLslY}" Stroke="#DC2626" StrokeThickness="0.9" />
+                            <Polygon Points="24,-3 30,0 24,3" Fill="#DC2626" Canvas.Top="{Binding ColumnLslY}" />
+                            <Polygon Points="136,-3 130,0 136,3" Fill="#DC2626" Canvas.Top="{Binding ColumnLslY}" />
 
                             <!-- Live Probe Reading Meniscus Line & Pointers -->
-                            <Line X1="22" X2="134" Y1="{Binding ColumnLiveLineY}" Y2="{Binding ColumnLiveLineY}" Stroke="#0F172A" StrokeThickness="2.2" />
-                            <Polygon Points="22,-4 30,0 22,4" Fill="#0F172A" Canvas.Top="{Binding ColumnLiveLineY}" />
-                            <Polygon Points="134,-4 130,0 134,4" Fill="#0F172A" Canvas.Top="{Binding ColumnLiveLineY}" />
+                            <Line X1="22" X2="134" Y1="{Binding ColumnLiveLineY}" Y2="{Binding ColumnLiveLineY}" Stroke="#000000" StrokeThickness="1.2" />
+                            <Polygon Points="22,-3.5 30,0 22,3.5" Fill="#000000" Canvas.Top="{Binding ColumnLiveLineY}" />
+                            <Polygon Points="134,-3.5 130,0 134,3.5" Fill="#000000" Canvas.Top="{Binding ColumnLiveLineY}" />
                           </Canvas>
                         </Viewbox>
 
@@ -452,114 +452,114 @@
                         <Viewbox Grid.Column="1" Stretch="Uniform" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="4,0">
                           <Canvas Width="440" Height="78" ClipToBounds="False" Background="Transparent">
                             <!-- Top Spine Line (X=20 to X=420, Y=8) -->
-                            <Line X1="20" X2="420" Y1="8" Y2="8" Stroke="#111827" StrokeThickness="1.5" />
+                            <Line X1="20" X2="420" Y1="8" Y2="8" Stroke="#000000" StrokeThickness="0.9" />
 
                             <!-- 11 Major Downward Ticks (Y=8..44, step=40px) + Vertical Rotated Labels -->
-                            <Line X1="20" X2="20" Y1="8" Y2="44" Stroke="#111827" StrokeThickness="1.4" />
+                            <Line X1="20" X2="20" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="0.85" />
                             <TextBlock Text="{Binding ScaleTick0Text}" FontSize="7" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="24" Canvas.Top="48">
                               <TextBlock.RenderTransform><RotateTransform Angle="90" /></TextBlock.RenderTransform>
                             </TextBlock>
 
-                            <Line X1="60" X2="60" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="60" X2="60" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick1Text}" FontSize="7" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="64" Canvas.Top="48">
                               <TextBlock.RenderTransform><RotateTransform Angle="90" /></TextBlock.RenderTransform>
                             </TextBlock>
 
-                            <Line X1="100" X2="100" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="100" X2="100" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick2Text}" FontSize="7" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="104" Canvas.Top="48">
                               <TextBlock.RenderTransform><RotateTransform Angle="90" /></TextBlock.RenderTransform>
                             </TextBlock>
 
-                            <Line X1="140" X2="140" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="140" X2="140" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick3Text}" FontSize="7" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="144" Canvas.Top="48">
                               <TextBlock.RenderTransform><RotateTransform Angle="90" /></TextBlock.RenderTransform>
                             </TextBlock>
 
-                            <Line X1="180" X2="180" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="180" X2="180" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick4Text}" FontSize="7" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="184" Canvas.Top="48">
                               <TextBlock.RenderTransform><RotateTransform Angle="90" /></TextBlock.RenderTransform>
                             </TextBlock>
 
-                            <Line X1="220" X2="220" Y1="8" Y2="46" Stroke="#111827" StrokeThickness="1.6" />
-                            <TextBlock Text="{Binding ScaleTick5Text}" FontSize="7" FontWeight="SemiBold" FontFamily="Segoe UI" Foreground="#111827" Canvas.Left="224" Canvas.Top="48">
+                            <Line X1="220" X2="220" Y1="8" Y2="46" Stroke="#000000" StrokeThickness="1.0" />
+                            <TextBlock Text="{Binding ScaleTick5Text}" FontSize="7" FontWeight="SemiBold" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="224" Canvas.Top="48">
                               <TextBlock.RenderTransform><RotateTransform Angle="90" /></TextBlock.RenderTransform>
                             </TextBlock>
 
-                            <Line X1="260" X2="260" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="260" X2="260" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick6Text}" FontSize="7" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="264" Canvas.Top="48">
                               <TextBlock.RenderTransform><RotateTransform Angle="90" /></TextBlock.RenderTransform>
                             </TextBlock>
 
-                            <Line X1="300" X2="300" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="300" X2="300" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick7Text}" FontSize="7" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="304" Canvas.Top="48">
                               <TextBlock.RenderTransform><RotateTransform Angle="90" /></TextBlock.RenderTransform>
                             </TextBlock>
 
-                            <Line X1="340" X2="340" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="340" X2="340" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick8Text}" FontSize="7" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="344" Canvas.Top="48">
                               <TextBlock.RenderTransform><RotateTransform Angle="90" /></TextBlock.RenderTransform>
                             </TextBlock>
 
-                            <Line X1="380" X2="380" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="1.3" />
+                            <Line X1="380" X2="380" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="0.7" />
                             <TextBlock Text="{Binding ScaleTick9Text}" FontSize="7" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="384" Canvas.Top="48">
                               <TextBlock.RenderTransform><RotateTransform Angle="90" /></TextBlock.RenderTransform>
                             </TextBlock>
 
-                            <Line X1="420" X2="420" Y1="8" Y2="44" Stroke="#111827" StrokeThickness="1.4" />
+                            <Line X1="420" X2="420" Y1="8" Y2="44" Stroke="#000000" StrokeThickness="0.85" />
                             <TextBlock Text="{Binding ScaleTick10Text}" FontSize="7" FontFamily="Segoe UI" Foreground="#000000" Canvas.Left="424" Canvas.Top="48">
                               <TextBlock.RenderTransform><RotateTransform Angle="90" /></TextBlock.RenderTransform>
                             </TextBlock>
 
                             <!-- Fine Minor Subdivisions (4 ticks per 40px major step = every 8px, Y=8..24) -->
-                            <Line X1="28" X2="28" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="36" X2="36" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="44" X2="44" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="52" X2="52" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
+                            <Line X1="28" X2="28" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="36" X2="36" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="44" X2="44" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="52" X2="52" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
 
-                            <Line X1="68" X2="68" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="76" X2="76" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="84" X2="84" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="92" X2="92" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
+                            <Line X1="68" X2="68" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="76" X2="76" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="84" X2="84" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="92" X2="92" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
 
-                            <Line X1="108" X2="108" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="116" X2="116" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="124" X2="124" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="132" X2="132" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
+                            <Line X1="108" X2="108" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="116" X2="116" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="124" X2="124" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="132" X2="132" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
 
-                            <Line X1="148" X2="148" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="156" X2="156" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="164" X2="164" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="172" X2="172" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
+                            <Line X1="148" X2="148" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="156" X2="156" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="164" X2="164" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="172" X2="172" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
 
-                            <Line X1="188" X2="188" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="196" X2="196" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="204" X2="204" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="212" X2="212" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
+                            <Line X1="188" X2="188" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="196" X2="196" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="204" X2="204" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="212" X2="212" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
 
-                            <Line X1="228" X2="228" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="236" X2="236" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="244" X2="244" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="252" X2="252" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
+                            <Line X1="228" X2="228" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="236" X2="236" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="244" X2="244" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="252" X2="252" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
 
-                            <Line X1="268" X2="268" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="276" X2="276" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="284" X2="284" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="292" X2="292" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
+                            <Line X1="268" X2="268" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="276" X2="276" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="284" X2="284" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="292" X2="292" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
 
-                            <Line X1="308" X2="308" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="316" X2="316" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="324" X2="324" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="332" X2="332" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
+                            <Line X1="308" X2="308" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="316" X2="316" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="324" X2="324" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="332" X2="332" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
 
-                            <Line X1="348" X2="348" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="356" X2="356" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="364" X2="364" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="372" X2="372" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
+                            <Line X1="348" X2="348" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="356" X2="356" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="364" X2="364" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="372" X2="372" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
 
-                            <Line X1="388" X2="388" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="396" X2="396" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="404" X2="404" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
-                            <Line X1="412" X2="412" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.8" />
+                            <Line X1="388" X2="388" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="396" X2="396" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="404" X2="404" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
+                            <Line X1="412" X2="412" Y1="8" Y2="24" Stroke="#000000" StrokeThickness="0.4" />
 
                             <!-- Limit Markers (Red USL/LSL & Amber Warning) -->
                             <Line X1="{Binding LslOffsetX}" X2="{Binding LslOffsetX}" Y1="6" Y2="46" Stroke="#DC2626" StrokeThickness="1.5" />
