@@ -362,7 +362,7 @@ public partial class CalibrationViewModel : ViewModelBase
             reading.RawValue,
             QuickZeroTargetValue);
 
-        _acquisitionEngine.UpdateChannelCalibration(SelectedChannelItem.ChannelId, saved.Gain, saved.Offset);
+        _acquisitionEngine.UpdateChannelCalibration(SelectedChannelItem.ChannelId, saved.Gain, saved.Offset, saved.LinearityTableJson);
 
         // Also seed Step 2 (Low Master) with the zeroed point so Step 3 can immediately compute from it
         LowMasterTrueValue = QuickZeroTargetValue;
