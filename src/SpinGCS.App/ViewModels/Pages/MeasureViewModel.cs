@@ -1190,43 +1190,43 @@ public partial class CharacteristicTileViewModel : ObservableObject
         {
             ZeroButtonBackground = "#E3F2FD";
             ZeroButtonBorder = "#1976D2";
-            ZeroButtonForeground = "#0D47A1";
+            ZeroButtonForeground = "#000000";
 
             AbsButtonBackground = "#F5F5F5";
-            AbsButtonBorder = "#CCCCCC";
-            AbsButtonForeground = "#424242";
+            AbsButtonBorder = "#9E9E9E";
+            AbsButtonForeground = "#000000";
 
             PresetButtonBackground = "#F5F5F5";
-            PresetButtonBorder = "#CCCCCC";
-            PresetButtonForeground = "#424242";
+            PresetButtonBorder = "#9E9E9E";
+            PresetButtonForeground = "#000000";
         }
         else if (IsAbsMode)
         {
             AbsButtonBackground = "#E3F2FD";
             AbsButtonBorder = "#1976D2";
-            AbsButtonForeground = "#0D47A1";
+            AbsButtonForeground = "#000000";
 
             ZeroButtonBackground = "#F5F5F5";
-            ZeroButtonBorder = "#CCCCCC";
-            ZeroButtonForeground = "#424242";
+            ZeroButtonBorder = "#9E9E9E";
+            ZeroButtonForeground = "#000000";
 
             PresetButtonBackground = "#F5F5F5";
-            PresetButtonBorder = "#CCCCCC";
-            PresetButtonForeground = "#424242";
+            PresetButtonBorder = "#9E9E9E";
+            PresetButtonForeground = "#000000";
         }
         else if (IsPresetMode)
         {
             PresetButtonBackground = "#E3F2FD";
             PresetButtonBorder = "#1976D2";
-            PresetButtonForeground = "#0D47A1";
+            PresetButtonForeground = "#000000";
 
             ZeroButtonBackground = "#F5F5F5";
-            ZeroButtonBorder = "#CCCCCC";
-            ZeroButtonForeground = "#424242";
+            ZeroButtonBorder = "#9E9E9E";
+            ZeroButtonForeground = "#000000";
 
             AbsButtonBackground = "#F5F5F5";
-            AbsButtonBorder = "#CCCCCC";
-            AbsButtonForeground = "#424242";
+            AbsButtonBorder = "#9E9E9E";
+            AbsButtonForeground = "#000000";
         }
     }
 
