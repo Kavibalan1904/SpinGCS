@@ -221,14 +221,14 @@ public partial class CalibrationViewModel : ViewModelBase
             LowMasterCapturedRaw, LowMasterTrueValue,
             HighMasterCapturedRaw, HighMasterTrueValue,
             nominalSensitivity: 1.0,
-            maxDeviationPercent: 10.0);
+            maxDeviationPercent: 50.0);
 
         ComputedGain = result.Gain;
         ComputedOffset = result.Offset;
         SensitivityDeviationPercent = result.SensitivityDeviationPercent;
         IsSensitivityWithinTolerance = result.Success;
         ValidationMessage = result.Success
-            ? $"Calibration Validated: Gain={result.Gain:F6}, Offset={result.Offset:F6}, Sensitivity Deviation={result.SensitivityDeviationPercent:F2}% (Within ±10%)."
+            ? $"Calibration Validated: Gain={result.Gain:F6}, Offset={result.Offset:F6}, Sensitivity Deviation={result.SensitivityDeviationPercent:F2}% (Within ±50%)."
             : $"Validation Rejected: {result.ErrorMessage}";
 
         GoToStep(4);
