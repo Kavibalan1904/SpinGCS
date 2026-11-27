@@ -140,10 +140,10 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
 
         if (IsColumnBarsMode || IsVerticalBarsMode)
         {
-            // Show 4 column gauges per screen (Orbit GCS style) or 3 vertical scales
-            BarsPerPage = IsColumnBarsMode ? 4 : 3;
-            NextButtonText = $"Next {BarsPerPage} ▶";
-            PrevButtonText = $"◀ Prev {BarsPerPage}";
+            // Show 4 gauges/rows per screen (Orbit GCS style)
+            BarsPerPage = 4;
+            NextButtonText = "Next 4 ▶";
+            PrevButtonText = "◀ Prev 4";
 
             int maxPages = Math.Max(1, (int)Math.Ceiling((double)TotalBarsCount / BarsPerPage));
             if (CurrentPageIndex >= maxPages)
