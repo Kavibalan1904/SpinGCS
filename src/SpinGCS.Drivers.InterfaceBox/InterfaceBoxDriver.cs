@@ -189,15 +189,22 @@ public class InterfaceBoxDriver : IProbeDriver
 
         if (profile.Parser == ParserType.Regex && !string.IsNullOrEmpty(profile.RegexPattern))
         {
-            var match = Regex.Match(trimmed, profile.RegexPattern);
-            if (match.Success)
+            try
             {
-                string valStr = match.Groups["val"].Success ? match.Groups["val"].Value : match.Value;
-                if (double.TryParse(valStr, NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
+                var match = Regex.Match(trimmed, profile.RegexPattern, RegexOptions.None, TimeSpan.FromMilliseconds(100));
+                if (match.Success)
                 {
-                    parsedValue = profile.OutputIsEngineeringUnits ? val : (val * profile.ScaleToMm);
-                    return true;
+                    string valStr = match.Groups["val"].Success ? match.Groups["val"].Value : match.Value;
+                    if (double.TryParse(valStr, NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
+                    {
+                        parsedValue = profile.OutputIsEngineeringUnits ? val : (val * profile.ScaleToMm);
+                        return true;
+                    }
                 }
+            }
+            catch (Exception ex) when (ex is ArgumentException or RegexMatchTimeoutException)
+            {
+                return false;
             }
             return false;
         }

@@ -72,6 +72,7 @@ public class DeviceRepository(SpinGcsDbContext context) : Repository<Device>(con
     public async Task<IReadOnlyList<Device>> GetEnabledWithChannelsAsync(CancellationToken ct = default)
     {
         return await DbSet
+            .AsNoTracking()
             .Include(d => d.Channels)
             .Where(d => d.Enabled)
             .ToListAsync(ct);
@@ -83,6 +84,7 @@ public class ChannelRepository(SpinGcsDbContext context) : Repository<Channel>(c
     public async Task<IReadOnlyList<Channel>> GetByDeviceIdAsync(int deviceId, CancellationToken ct = default)
     {
         return await DbSet
+            .AsNoTracking()
             .Where(c => c.DeviceId == deviceId)
             .ToListAsync(ct);
     }
@@ -115,6 +117,7 @@ public class CharacteristicRepository(SpinGcsDbContext context) : Repository<Cha
     public async Task<IReadOnlyList<Characteristic>> GetByPartIdAsync(int partId, CancellationToken ct = default)
     {
         return await DbSet
+            .AsNoTracking()
             .Where(c => c.PartId == partId)
             .ToListAsync(ct);
     }
@@ -136,6 +139,7 @@ public class MeasurementRepository(SpinGcsDbContext context) : Repository<Measur
     public async Task<IReadOnlyList<Measurement>> GetByBatchIdAsync(int batchId, CancellationToken ct = default)
     {
         return await DbSet
+            .AsNoTracking()
             .Where(m => m.BatchId == batchId)
             .OrderBy(m => m.TimestampUtc)
             .ToListAsync(ct);
@@ -144,6 +148,7 @@ public class MeasurementRepository(SpinGcsDbContext context) : Repository<Measur
     public async Task<IReadOnlyList<Measurement>> GetByCharacteristicIdAsync(int characteristicId, int limit, CancellationToken ct = default)
     {
         return await DbSet
+            .AsNoTracking()
             .Where(m => m.CharacteristicId == characteristicId)
             .OrderByDescending(m => m.TimestampUtc)
             .Take(limit)
@@ -172,6 +177,7 @@ public class AuditRepository(SpinGcsDbContext context) : IAuditRepository
     public async Task<IReadOnlyList<AuditEvent>> GetRecentAsync(int limit = 100, CancellationToken ct = default)
     {
         return await context.AuditEvents
+            .AsNoTracking()
             .OrderByDescending(a => a.TimestampUtc)
             .Take(limit)
             .ToListAsync(ct);
@@ -186,7 +192,7 @@ public class AuditRepository(SpinGcsDbContext context) : IAuditRepository
         int limit = 500,
         CancellationToken ct = default)
     {
-        var query = context.AuditEvents.AsQueryable();
+        var query = context.AuditEvents.AsNoTracking();
         if (fromUtc.HasValue) query = query.Where(a => a.TimestampUtc >= fromUtc.Value);
         if (toUtc.HasValue) query = query.Where(a => a.TimestampUtc <= toUtc.Value);
         if (!string.IsNullOrEmpty(entityType)) query = query.Where(a => a.EntityType == entityType);

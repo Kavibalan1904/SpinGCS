@@ -12,7 +12,7 @@
         Topmost="True">
 
   <Window.Resources>
-    <!-- Continuous Rotation Storyboard for Orbital Logo -->
+    <!-- Continuous Rotation Storyboard for Rotary Logo -->
     <Storyboard x:Key="RotateLogoStoryboard" RepeatBehavior="Forever">
       <DoubleAnimation Storyboard.TargetName="LogoRotateTransform"
                        Storyboard.TargetProperty="Angle"
@@ -55,7 +55,7 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <!-- 1. Header with Animated Orbital Gauge Logo & Branding -->
+      <!-- 1. Header with Animated Rotary Gauge Logo & Branding -->
       <Grid Grid.Row="0">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -63,7 +63,7 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <!-- Animated Metrology Orbital Logo -->
+        <!-- Animated Metrology Rotary Logo -->
         <Viewbox Grid.Column="0" Width="64" Height="64" Margin="0,0,20,0">
           <Canvas Width="100" Height="100">
             <!-- Pulsing outer glow ring -->
@@ -84,7 +84,7 @@
             <Line X1="5" Y1="50" X2="15" Y2="50" Stroke="#38BDF8" StrokeThickness="1.5" />
             <Line X1="85" Y1="50" X2="95" Y2="50" Stroke="#38BDF8" StrokeThickness="1.5" />
 
-            <!-- Rotating Orbital Ring with Notch -->
+            <!-- Rotating Rotary Ring with Notch -->
             <Canvas Width="100" Height="100">
               <Canvas.RenderTransform>
                 <RotateTransform x:Name="LogoRotateTransform" CenterX="50" CenterY="50" />
@@ -177,7 +177,7 @@
             <StackPanel Grid.Column="0">
               <TextBlock Text="SUBSYSTEM" FontSize="9" FontWeight="Bold" Foreground="#64748B" />
               <TextBlock Text="Real-Time Engine" FontSize="11" FontWeight="SemiBold" Foreground="#E2E8F0" Margin="0,2,0,0" />
-              <TextBlock Text="OrbitBus / Modbus" FontSize="10" Foreground="#38BDF8" />
+              <TextBlock Text="ProbeBus / Modbus" FontSize="10" Foreground="#38BDF8" />
             </StackPanel>
 
             <StackPanel Grid.Column="1">

@@ -7,6 +7,7 @@ using SpinGCS.App.ViewModels.Pages;
 using SpinGCS.Application.Acquisition;
 using SpinGCS.Application.Services;
 using SpinGCS.Domain.Common;
+using SpinGCS.Domain.Enums;
 
 namespace SpinGCS.App.ViewModels;
 
@@ -46,6 +47,7 @@ public partial class ShellViewModel : ViewModelBase
         IAppSessionService sessionService,
         IAcquisitionEngine acquisitionEngine,
         MeasureViewModel measureVm,
+        VisualGaugeViewModel visualGaugeVm,
         ChartsViewModel chartsVm,
         PartsViewModel partsVm,
         CalibrationViewModel calibrationVm,
@@ -65,18 +67,26 @@ public partial class ShellViewModel : ViewModelBase
         }
 
         NavigationItems.Add(new NavigationItem("Measure", "IconMeasure", "Alt+1", measureVm, new RelayCommand(() => NavigateTo(measureVm))));
-        NavigationItems.Add(new NavigationItem("Charts", "IconCharts", "Alt+2", chartsVm, new RelayCommand(() => NavigateTo(chartsVm))));
-        NavigationItems.Add(new NavigationItem("Parts", "IconParts", "Alt+3", partsVm, new RelayCommand(() => NavigateTo(partsVm))));
-        NavigationItems.Add(new NavigationItem("Calibration", "IconCalibration", "Alt+4", calibrationVm, new RelayCommand(() => NavigateTo(calibrationVm))));
-        NavigationItems.Add(new NavigationItem("Devices", "IconDevices", "Alt+5", devicesVm, new RelayCommand(() => NavigateTo(devicesVm))));
-        NavigationItems.Add(new NavigationItem("Reports", "IconReports", "Alt+6", reportsVm, new RelayCommand(() => NavigateTo(reportsVm))));
-        NavigationItems.Add(new NavigationItem("Audit", "IconAudit", "Alt+7", auditVm, new RelayCommand(() => NavigateTo(auditVm))));
-        NavigationItems.Add(new NavigationItem("Settings", "IconSettings", "Alt+8", settingsVm, new RelayCommand(() => NavigateTo(settingsVm))));
+        NavigationItems.Add(new NavigationItem("Visual Gauge", "IconVisualGauge", "Alt+2", visualGaugeVm, new RelayCommand(() => NavigateTo(visualGaugeVm))));
+        NavigationItems.Add(new NavigationItem("Charts", "IconCharts", "Alt+3", chartsVm, new RelayCommand(() => NavigateTo(chartsVm))));
+        NavigationItems.Add(new NavigationItem("Parts", "IconParts", "Alt+4", partsVm, new RelayCommand(() => NavigateTo(partsVm))));
+        NavigationItems.Add(new NavigationItem("Calibration", "IconCalibration", "Alt+5", calibrationVm, new RelayCommand(() => NavigateTo(calibrationVm))));
+        NavigationItems.Add(new NavigationItem("Devices", "IconDevices", "Alt+6", devicesVm, new RelayCommand(() => NavigateTo(devicesVm))));
+        NavigationItems.Add(new NavigationItem("Reports", "IconReports", "Alt+7", reportsVm, new RelayCommand(() => NavigateTo(reportsVm))));
+        NavigationItems.Add(new NavigationItem("Audit", "IconAudit", "Alt+8", auditVm, new RelayCommand(() => NavigateTo(auditVm))));
+        NavigationItems.Add(new NavigationItem("Settings", "IconSettings", "Alt+9", settingsVm, new RelayCommand(() => NavigateTo(settingsVm))));
 
         _currentPage = measureVm;
         NavigationItems[0].IsSelected = true;
 
+        _sessionService.CurrentUserChanged += (_, _) =>
+        {
+            UpdateUserDisplay();
+            UpdateNavigationPermissions();
+        };
+
         UpdateUserDisplay();
+        UpdateNavigationPermissions();
         UpdateClock();
 
         _clockTimer = new DispatcherTimer
@@ -90,7 +100,7 @@ public partial class ShellViewModel : ViewModelBase
     [RelayCommand]
     public void NavigateToIndex(int index)
     {
-        if (index >= 0 && index < NavigationItems.Count)
+        if (index >= 0 && index < NavigationItems.Count && NavigationItems[index].IsEnabled)
         {
             NavigateTo(NavigationItems[index].ViewModel);
         }
@@ -133,6 +143,12 @@ public partial class ShellViewModel : ViewModelBase
 
     private void NavigateTo(ViewModelBase targetViewModel)
     {
+        var targetItem = NavigationItems.FirstOrDefault(n => n.ViewModel == targetViewModel);
+        if (targetItem != null && !targetItem.IsEnabled)
+        {
+            return;
+        }
+
         CurrentPage = targetViewModel;
         foreach (var item in NavigationItems)
         {
@@ -143,17 +159,62 @@ public partial class ShellViewModel : ViewModelBase
         {
             _ = measureVm.InitializeAsync();
         }
+        else if (targetViewModel is VisualGaugeViewModel visualGaugeVm)
+        {
+            _ = visualGaugeVm.OnNavigatedToAsync();
+        }
+        else if (targetViewModel is ChartsViewModel chartsVm)
+        {
+            if (chartsVm.SelectedCharacteristic != null)
+            {
+                _ = chartsVm.RefreshAnalysisAsync();
+            }
+            else
+            {
+                _ = chartsVm.LoadInitialDataAsync();
+            }
+        }
+        else if (targetViewModel is ReportsViewModel reportsVm)
+        {
+            _ = reportsVm.LoadBatchesAsync();
+        }
+        else if (targetViewModel is AuditViewModel auditVm)
+        {
+            _ = auditVm.RefreshEventsAsync();
+        }
+        else if (targetViewModel is SettingsViewModel settingsVm)
+        {
+            _ = settingsVm.LoadUsersAsync();
+        }
     }
 
     private void UpdateUserDisplay()
     {
         if (_sessionService.CurrentUser != null)
         {
-            CurrentUserText = $"{_sessionService.CurrentUser.Name} ({_sessionService.CurrentUser.Role})";
+            CurrentUserText = _sessionService.IsDeveloper
+                ? $"{_sessionService.CurrentUser.Name} (Super Admin)"
+                : $"{_sessionService.CurrentUser.Name} ({_sessionService.CurrentUser.Role})";
         }
         else
         {
             CurrentUserText = "Not Logged In";
+        }
+    }
+
+    private void UpdateNavigationPermissions()
+    {
+        foreach (var item in NavigationItems)
+        {
+            item.IsEnabled = item.Title switch
+            {
+                "Calibration" => _sessionService.HasPermission(PermissionKind.Calibrate),
+                "Parts" => _sessionService.HasPermission(PermissionKind.ManageParts),
+                "Devices" => _sessionService.HasPermission(PermissionKind.ManageDevices),
+                "Reports" => _sessionService.HasPermission(PermissionKind.ExportReports),
+                "Audit" => _sessionService.HasPermission(PermissionKind.ViewAudit),
+                _ => true
+            };
         }
     }
 

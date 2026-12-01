@@ -467,6 +467,18 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
 
         SignalTestStatus = $"Testing input {EditingInputIndex} on {SelectedDevice.DriverId}...";
 
+        if (_acquisitionEngine != null && SelectedChannel != null)
+        {
+            var live = _acquisitionEngine.GetLatestReading(SelectedChannel.Id);
+            if (!live.IsFaulted && live.Quality == SpinGCS.Drivers.Abstractions.SampleQuality.Good)
+            {
+                IsSignalTestSuccess = true;
+                SignalTestValue = live.DisplayValue.ToString("F4", CultureInfo.InvariantCulture) + " " + EditingUnit.ToString().ToLowerInvariant();
+                SignalTestStatus = $"Signal Good (Live)! Verified at {TimeZoneHelper.FormatIst(DateTime.UtcNow, "HH:mm:ss")} IST.";
+                return;
+            }
+        }
+
         if (_deviceManagementService != null)
         {
             var res = await _deviceManagementService.TestLiveSignalAsync(
@@ -482,8 +494,8 @@ public partial class DevicesViewModel : ViewModelBase, IDisposable
             }
             else
             {
-                SignalTestValue = "FAULT";
-                SignalTestStatus = $"Signal Error: {res.ErrorMessage}";
+                SignalTestValue = "0.0000";
+                SignalTestStatus = $"No Probe Signal: {res.ErrorMessage}";
             }
         }
         else

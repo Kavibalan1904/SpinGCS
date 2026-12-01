@@ -14,7 +14,8 @@ public record BatchReportSummary(
     int OkCount,
     int WarningCount,
     int RejectCount,
-    IReadOnlyList<CharacteristicReportData> Characteristics);
+    IReadOnlyList<CharacteristicReportData> Characteristics,
+    string ScannerId = "");
 
 public record CharacteristicReportData(
     int CharacteristicId,

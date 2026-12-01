@@ -7,6 +7,16 @@ public enum UserRole
     Admin
 }
 
+public enum PermissionKind
+{
+    Calibrate,
+    ManageParts,
+    ManageDevices,
+    ExportReports,
+    ViewAudit,
+    ManageSettings
+}
+
 public enum ChannelUnit
 {
     Mm,

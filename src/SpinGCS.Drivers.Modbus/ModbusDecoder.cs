@@ -94,7 +94,7 @@ public static class ModbusDecoder
                     throw new ArgumentException("32-bit Modbus types require at least 2 registers", nameof(registers));
                 }
 
-                byte[] b = new byte[4];
+                Span<byte> b = stackalloc byte[4];
                 byte r0High = (byte)(registers[0] >> 8);
                 byte r0Low = (byte)(registers[0] & 0xFF);
                 byte r1High = (byte)(registers[1] >> 8);

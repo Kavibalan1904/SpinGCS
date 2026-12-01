@@ -16,16 +16,16 @@
   <Color x:Key="ColorTextSecondary">#8B949E</Color>
   <Color x:Key="ColorTextMuted">#6E7681</Color>
 
-  <!-- Accent (Dark Mode) -->
-  <Color x:Key="ColorAccent">#1F6FEB</Color>
-  <Color x:Key="ColorAccentHover">#388BFD</Color>
+  <!-- Accent (Precision Steel & Teal - Dark Mode) -->
+  <Color x:Key="ColorAccent">#14919B</Color>
+  <Color x:Key="ColorAccentHover">#1BA3AE</Color>
   <Color x:Key="ColorAccentText">#FFFFFF</Color>
 
   <!-- Industrial Rail Navigation (Dark Mode) -->
-  <Color x:Key="ColorRailBackground">#010409</Color>
-  <Color x:Key="ColorRailButtonHover">#21262D</Color>
-  <Color x:Key="ColorRailButtonActive">#1F6FEB</Color>
-  <Color x:Key="ColorRailText">#8B949E</Color>
+  <Color x:Key="ColorRailBackground">#10151A</Color>
+  <Color x:Key="ColorRailButtonHover">#1E2730</Color>
+  <Color x:Key="ColorRailButtonActive">#14919B</Color>
+  <Color x:Key="ColorRailText">#9FB0C0</Color>
   <Color x:Key="ColorRailTextActive">#FFFFFF</Color>
 
   <!-- Status Semantic Colors (Dark Mode) -->

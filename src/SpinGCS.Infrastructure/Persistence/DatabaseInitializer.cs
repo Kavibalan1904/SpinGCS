@@ -10,16 +10,99 @@ public static class DatabaseInitializer
     {
         await context.Database.EnsureCreatedAsync(ct);
 
+        // Ensure ScannerId column exists on existing SQLite databases
+        if (context.Database.IsSqlite())
+        {
+            var conn = context.Database.GetDbConnection();
+            bool needClose = conn.State != System.Data.ConnectionState.Open;
+            if (needClose) await conn.OpenAsync(ct);
+            try
+            {
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "PRAGMA table_info('Batches');";
+                bool hasScannerId = false;
+                using (var reader = await cmd.ExecuteReaderAsync(ct))
+                {
+                    while (await reader.ReadAsync(ct))
+                    {
+                        if (string.Equals(reader.GetString(1), "ScannerId", StringComparison.OrdinalIgnoreCase))
+                        {
+                            hasScannerId = true;
+                            break;
+                        }
+                    }
+                }
+                if (!hasScannerId)
+                {
+                    using var alterCmd = conn.CreateCommand();
+                    alterCmd.CommandText = "ALTER TABLE Batches ADD COLUMN ScannerId TEXT NOT NULL DEFAULT '';";
+                    await alterCmd.ExecuteNonQueryAsync(ct);
+                }
+
+                // Ensure permission columns exist on Users table for existing SQLite databases
+                var existingUserCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (var userInfoCmd = conn.CreateCommand())
+                {
+                    userInfoCmd.CommandText = "PRAGMA table_info('Users');";
+                    using var userReader = await userInfoCmd.ExecuteReaderAsync(ct);
+                    while (await userReader.ReadAsync(ct))
+                    {
+                        existingUserCols.Add(userReader.GetString(1));
+                    }
+                }
+
+                string[] permColumns =
+                [
+                    "CanCalibrate",
+                    "CanManageParts",
+                    "CanManageDevices",
+                    "CanExportReports",
+                    "CanViewAudit",
+                    "CanManageSettings"
+                ];
+
+                bool addedAnyPermCol = false;
+                foreach (string col in permColumns)
+                {
+                    if (!existingUserCols.Contains(col))
+                    {
+                        using var alterUserCmd = conn.CreateCommand();
+                        alterUserCmd.CommandText = $"ALTER TABLE Users ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0;";
+                        await alterUserCmd.ExecuteNonQueryAsync(ct);
+                        addedAnyPermCol = true;
+                    }
+                }
+
+                if (addedAnyPermCol)
+                {
+                    using var grantAdminCmd = conn.CreateCommand();
+                    grantAdminCmd.CommandText = $"UPDATE Users SET CanCalibrate = 0, CanManageParts = 1, CanManageDevices = 1, CanExportReports = 1, CanViewAudit = 1, CanManageSettings = 1 WHERE Role = {(int)UserRole.Admin} AND Name <> 'Developer';";
+                    await grantAdminCmd.ExecuteNonQueryAsync(ct);
+                }
+            }
+            finally
+            {
+                if (needClose) await conn.CloseAsync();
+            }
+        }
+
         // Seed default Admin user if none exists
         if (!await context.Users.AnyAsync(ct))
         {
             var hasher = new Security.Argon2idPasswordHasher();
+            string initialAdminPassword = Environment.GetEnvironmentVariable("SPINGCS_ADMIN_PASSWORD") ?? "admin";
             var admin = new User
             {
                 Name = "Administrator",
                 Role = UserRole.Admin,
-                PasswordHash = hasher.HashPassword("admin"),
+                PasswordHash = hasher.HashPassword(initialAdminPassword),
                 IsActive = true,
+                CanCalibrate = false,
+                CanManageParts = true,
+                CanManageDevices = true,
+                CanExportReports = true,
+                CanViewAudit = true,
+                CanManageSettings = true,
                 CreatedAtUtc = DateTime.UtcNow
             };
             await context.Users.AddAsync(admin, ct);
@@ -44,7 +127,7 @@ public static class DatabaseInitializer
                     Name = $"Probe {i + 1:D2}",
                     InputIndex = i,
                     Units = ChannelUnit.Mm,
-                    DecimalPlaces = 4,
+                    DecimalPlaces = 3,
                     FilterType = FilterType.None,
                     FilterWindow = 5,
                     SampleRateHz = 50.0,
@@ -54,6 +137,52 @@ public static class DatabaseInitializer
                 await context.Channels.AddAsync(ch, ct);
             }
 
+            await context.SaveChangesAsync(ct);
+        }
+
+        // Ensure default Operator user exists (runs for both fresh and existing databases)
+        if (!await context.Users.AnyAsync(u => u.Name == "Operator", ct))
+        {
+            var hasher = new Security.Argon2idPasswordHasher();
+            string operatorPassword = Environment.GetEnvironmentVariable("SPINGCS_OPERATOR_PASSWORD") ?? "operator";
+            var op = new User
+            {
+                Name = "Operator",
+                Role = UserRole.Operator,
+                PasswordHash = hasher.HashPassword(operatorPassword),
+                IsActive = true,
+                CanCalibrate = false,
+                CanManageParts = false,
+                CanManageDevices = false,
+                CanExportReports = true,
+                CanViewAudit = false,
+                CanManageSettings = false,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            await context.Users.AddAsync(op, ct);
+            await context.SaveChangesAsync(ct);
+        }
+
+        // Ensure Developer user exists (runs for both fresh and existing databases)
+        if (!await context.Users.AnyAsync(u => u.Name == "Developer", ct))
+        {
+            var hasher = new Security.Argon2idPasswordHasher();
+            string developerPassword = Environment.GetEnvironmentVariable("SPINGCS_DEVELOPER_PASSWORD") ?? "Dev@SpinGcs#2026!";
+            var developer = new User
+            {
+                Name = "Developer",
+                Role = UserRole.Admin,
+                PasswordHash = hasher.HashPassword(developerPassword),
+                IsActive = true,
+                CanCalibrate = true,
+                CanManageParts = true,
+                CanManageDevices = true,
+                CanExportReports = true,
+                CanViewAudit = true,
+                CanManageSettings = true,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            await context.Users.AddAsync(developer, ct);
             await context.SaveChangesAsync(ct);
         }
 

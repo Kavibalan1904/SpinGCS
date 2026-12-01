@@ -231,7 +231,7 @@ public partial class DimensionEditorViewModel : ObservableObject
     private FormulaPreset? _selectedBuilderPreset;
 
     // -------------------------------------------------------------
-    // MODAL DIALOG 2: PARAMETER MAPPING (Orbit GCS Inspiration)
+    // MODAL DIALOG 2: PARAMETER MAPPING (Spin GCS Inspiration)
     // -------------------------------------------------------------
     [ObservableProperty]
     private bool _isParameterMappingOpen;
@@ -353,6 +353,7 @@ public partial class DimensionEditorViewModel : ObservableObject
     private string _statusFeedback = string.Empty;
 
     public int? CurrentPartId { get; private set; }
+    public bool HasSavedChanges { get; private set; }
 
     public DimensionEditorViewModel(
         IPartService partService,
@@ -372,6 +373,7 @@ public partial class DimensionEditorViewModel : ObservableObject
     {
         int gen = Interlocked.Increment(ref _loadGeneration);
         CurrentPartId = partId;
+        HasSavedChanges = false;
         StatusFeedback = string.Empty;
         await LoadChannelOptionsAsync(gen);
         if (gen != _loadGeneration) return;
@@ -414,7 +416,8 @@ public partial class DimensionEditorViewModel : ObservableObject
 
         if (activeCharacteristics.Count > 0)
         {
-            int index = 1;
+            var loaded = new List<(Characteristic Ch, DimensionConfig Config)>(activeCharacteristics.Count);
+            int fallbackIndex = 1;
             foreach (var ch in activeCharacteristics)
             {
                 DimensionConfig config;
@@ -426,19 +429,32 @@ public partial class DimensionEditorViewModel : ObservableObject
                     }
                     catch
                     {
-                        config = CreateDefaultConfigFromCharacteristic(index, ch);
+                        config = CreateDefaultConfigFromCharacteristic(fallbackIndex, ch);
                     }
                 }
                 else
                 {
-                    config = CreateDefaultConfigFromCharacteristic(index, ch);
+                    config = CreateDefaultConfigFromCharacteristic(fallbackIndex, ch);
                 }
 
-                config.Index = index;
                 config.Name = ch.Name;
+                loaded.Add((ch, config));
+                fallbackIndex++;
+            }
+
+            // Preserve user-saved Reorder index first, falling back to DB Id
+            var ordered = loaded
+                .OrderBy(x => x.Config.Index > 0 ? x.Config.Index : int.MaxValue)
+                .ThenBy(x => x.Ch.Id)
+                .ToList();
+
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                int index = i + 1;
+                var (ch, config) = ordered[i];
+                config.Index = index;
                 var row = new DimensionRowViewModel(index, ch.Name, config.DimensionType, config, ch.Id);
                 DimensionsList.Add(row);
-                index++;
             }
         }
         else
@@ -498,44 +514,54 @@ public partial class DimensionEditorViewModel : ObservableObject
         };
     }
 
+    private bool _isLoadingDimension;
+
     partial void OnSelectedDimensionChanged(DimensionRowViewModel? value)
     {
         if (value == null) return;
 
-        var cfg = value.Config;
-        DimensionName = cfg.Name;
-        DisplayMode = cfg.DisplayMode;
-        IsEnabled = cfg.Enabled;
-        IsVisible = cfg.Visible;
-        IsStandardScale = cfg.IsStandardScale;
-        ScaleMax = cfg.ScaleMax;
-        ScaleMin = cfg.ScaleMin;
-        Resolution = cfg.Resolution;
-        Preset = cfg.Preset;
-        Colour = cfg.Colour;
+        _isLoadingDimension = true;
+        try
+        {
+            var cfg = value.Config;
+            DimensionName = cfg.Name;
+            DisplayMode = cfg.DisplayMode;
+            IsEnabled = cfg.Enabled;
+            IsVisible = cfg.Visible;
+            IsStandardScale = cfg.IsStandardScale;
+            ScaleMax = cfg.ScaleMax;
+            ScaleMin = cfg.ScaleMin;
+            Resolution = cfg.Resolution;
+            Preset = cfg.Preset;
+            Colour = cfg.Colour;
 
-        FormulaName = cfg.FormulaName;
-        FormulaExpression = cfg.FormulaExpression;
-        SelectedFormulaPreset = FormulaPresets.FirstOrDefault(p =>
-            string.Equals(p.Expression, cfg.FormulaExpression, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(p.Name, cfg.FormulaName, StringComparison.OrdinalIgnoreCase)) ?? FormulaPresets.Last();
+            FormulaName = cfg.FormulaName;
+            FormulaExpression = cfg.FormulaExpression;
+            SelectedFormulaPreset = FormulaPresets.FirstOrDefault(p =>
+                string.Equals(p.Expression, cfg.FormulaExpression, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(p.Name, cfg.FormulaName, StringComparison.OrdinalIgnoreCase)) ?? FormulaPresets.Last();
 
-        WarningLimitEnabled = cfg.WarningLimitEnabled;
-        WarningMax = cfg.WarningMax;
-        WarningMin = cfg.WarningMin;
-        WarningColour = cfg.WarningColour;
+            WarningLimitEnabled = cfg.WarningLimitEnabled;
+            WarningMax = cfg.WarningMax;
+            WarningMin = cfg.WarningMin;
+            WarningColour = cfg.WarningColour;
 
-        FailLimitEnabled = cfg.FailLimitEnabled;
-        FailMax = cfg.FailMax;
-        FailMin = cfg.FailMin;
-        FailColour = cfg.FailColour;
+            FailLimitEnabled = cfg.FailLimitEnabled;
+            FailMax = cfg.FailMax;
+            FailMin = cfg.FailMin;
+            FailColour = cfg.FailColour;
 
-        PeakTrackingEnabled = cfg.PeakTrackingEnabled;
-        PeakPlusColour = cfg.PeakPlusColour;
-        PeakMinusColour = cfg.PeakMinusColour;
-        DimensionUnits = cfg.Units;
+            PeakTrackingEnabled = cfg.PeakTrackingEnabled;
+            PeakPlusColour = cfg.PeakPlusColour;
+            PeakMinusColour = cfg.PeakMinusColour;
+            DimensionUnits = cfg.Units;
 
-        PopulateParametersList(cfg);
+            PopulateParametersList(cfg);
+        }
+        finally
+        {
+            _isLoadingDimension = false;
+        }
     }
 
     private void PopulateParametersList(DimensionConfig cfg)
@@ -563,11 +589,34 @@ public partial class DimensionEditorViewModel : ObservableObject
 
     partial void OnSelectedFormulaPresetChanged(FormulaPreset? value)
     {
+        if (_isLoadingDimension) return;
         if (value != null && !string.IsNullOrWhiteSpace(value.Expression))
         {
             FormulaName = value.Name;
+            if (SelectedDimension != null)
+            {
+                SelectedDimension.Config.FormulaName = value.Name;
+            }
             FormulaExpression = value.Expression;
         }
+    }
+
+    partial void OnFormulaExpressionChanged(string value)
+    {
+        if (_isLoadingDimension || SelectedDimension == null) return;
+
+        var cfg = SelectedDimension.Config;
+        // Preserve any channel mappings already chosen in the inline table
+        foreach (var row in ParametersList)
+        {
+            if (row.SelectedChannel?.Id != null)
+            {
+                cfg.ParameterMappings[row.ParameterName] = row.SelectedChannel.Id.Value;
+            }
+        }
+
+        cfg.FormulaExpression = value;
+        PopulateParametersList(cfg);
     }
 
     [RelayCommand]
@@ -720,7 +769,7 @@ public partial class DimensionEditorViewModel : ObservableObject
     }
 
     // -------------------------------------------------------------
-    // PARAMETER MAPPING COMMANDS (Orbit GCS Inspiration)
+    // PARAMETER MAPPING COMMANDS (Spin GCS Inspiration)
     // -------------------------------------------------------------
     [RelayCommand]
     public async Task OpenParameterMapping()
@@ -728,6 +777,8 @@ public partial class DimensionEditorViewModel : ObservableObject
         if (SelectedDimension == null) return;
 
         var cfg = SelectedDimension.Config;
+        cfg.FormulaName = FormulaName;
+        cfg.FormulaExpression = FormulaExpression;
         MappingHeaderTitle = $"Formula: {cfg.FormulaExpression}";
 
         // Extract parameters (A, B, C, etc.)
@@ -1004,19 +1055,21 @@ public partial class DimensionEditorViewModel : ObservableObject
     {
         int newIdx = DimensionsList.Count + 1;
         string name = $"Dimension {newIdx}";
+        string paramLetter = ((char)('A' + Math.Clamp(newIdx - 1, 0, 7))).ToString();
+        int channelId = Math.Clamp(newIdx, 1, 8);
         var cfg = new DimensionConfig
         {
             Index = newIdx,
             Name = name,
             DimensionType = "Readout",
             FormulaName = "None",
-            FormulaExpression = "A",
-            ParameterMappings = new Dictionary<string, int> { ["A"] = Math.Min(newIdx, 8) }
+            FormulaExpression = paramLetter,
+            ParameterMappings = new Dictionary<string, int> { [paramLetter] = channelId }
         };
         var row = new DimensionRowViewModel(newIdx, name, "Readout", cfg);
         DimensionsList.Add(row);
         SelectedDimension = row;
-        StatusFeedback = $"Added '{name}'.";
+        StatusFeedback = $"Added '{name}' ({paramLetter} → Probe {channelId:D2}).";
     }
 
     [RelayCommand]
@@ -1163,6 +1216,8 @@ public partial class DimensionEditorViewModel : ObservableObject
             }
         }
 
+        ReindexDimensions();
+
         int userId = _sessionService.CurrentUser?.Id ?? 1;
 
         try
@@ -1229,6 +1284,7 @@ public partial class DimensionEditorViewModel : ObservableObject
                 }
             }
 
+            HasSavedChanges = true;
             StatusFeedback = $"Successfully saved {DimensionsList.Count} dimensions to Part Program.";
         }
         catch (Exception ex)

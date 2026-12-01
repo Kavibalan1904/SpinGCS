@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -43,7 +44,7 @@ public record DimensionDefinition(
     string PeakMinusColour,
     string Units);
 
-public static class FormulaEngine
+public static partial class FormulaEngine
 {
     public static readonly IReadOnlyList<FormulaPreset> StandardPresets =
     [
@@ -74,11 +75,16 @@ public static class FormulaEngine
         "round", "floor", "ceil", "ceiling", "mod", "exp", "log", "log10", "pi", "if", "pmin", "pmax"
     };
 
+    [GeneratedRegex(@"\b[A-Za-z_][A-Za-z0-9_]*\b")]
+    private static partial Regex TokenRegex();
+
+    private static readonly ConcurrentDictionary<string, IExprNode> ExpressionCache = new(StringComparer.Ordinal);
+
     public static List<string> ExtractParameters(string expression)
     {
         if (string.IsNullOrWhiteSpace(expression)) return ["A"];
 
-        var matches = Regex.Matches(expression, @"\b[A-Za-z_][A-Za-z0-9_]*\b");
+        var matches = TokenRegex().Matches(expression);
         var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (Match m in matches)
@@ -102,10 +108,8 @@ public static class FormulaEngine
 
         try
         {
-            var detected = ExtractParameters(expression);
-            var dummyParams = detected.ToDictionary(k => k, _ => 1.0, StringComparer.OrdinalIgnoreCase);
-            var parser = new ExpressionParser(expression, dummyParams);
-            parser.Parse();
+            var compiler = new ExpressionCompiler(expression);
+            compiler.Compile();
             return (true, null);
         }
         catch (Exception ex)
@@ -123,8 +127,12 @@ public static class FormulaEngine
 
         try
         {
-            var parser = new ExpressionParser(expression, parameters);
-            return parser.Parse();
+            var node = ExpressionCache.GetOrAdd(expression, static expr =>
+            {
+                var compiler = new ExpressionCompiler(expr);
+                return compiler.Compile();
+            });
+            return node.Evaluate(parameters);
         }
         catch
         {
@@ -133,29 +141,136 @@ public static class FormulaEngine
         }
     }
 
-    private sealed class ExpressionParser
+    private interface IExprNode
+    {
+        double Evaluate(IReadOnlyDictionary<string, double> parameters);
+    }
+
+    private sealed class ConstantNode(double value) : IExprNode
+    {
+        public double Evaluate(IReadOnlyDictionary<string, double> parameters) => value;
+    }
+
+    private sealed class VariableNode(string name) : IExprNode
+    {
+        public double Evaluate(IReadOnlyDictionary<string, double> parameters)
+        {
+            if (parameters.TryGetValue(name, out double val)) return val;
+            foreach (var kvp in parameters)
+            {
+                if (string.Equals(kvp.Key, name, StringComparison.OrdinalIgnoreCase))
+                    return kvp.Value;
+            }
+            return 0.0;
+        }
+    }
+
+    private sealed class UnaryNode(char op, IExprNode child) : IExprNode
+    {
+        public double Evaluate(IReadOnlyDictionary<string, double> parameters)
+        {
+            double val = child.Evaluate(parameters);
+            return op == '-' ? -val : val;
+        }
+    }
+
+    private sealed class BinaryNode(char op, IExprNode left, IExprNode right) : IExprNode
+    {
+        public double Evaluate(IReadOnlyDictionary<string, double> parameters)
+        {
+            double l = left.Evaluate(parameters);
+            double r = right.Evaluate(parameters);
+            return op switch
+            {
+                '+' => l + r,
+                '-' => l - r,
+                '*' => l * r,
+                '/' => r != 0.0 ? l / r : 0.0,
+                '%' => r != 0.0 ? l % r : 0.0,
+                '^' => Math.Pow(l, r),
+                _ => 0.0
+            };
+        }
+    }
+
+    private sealed class FunctionNode(string name, IReadOnlyList<IExprNode> args) : IExprNode
+    {
+        public double Evaluate(IReadOnlyDictionary<string, double> parameters)
+        {
+            var evaluatedArgs = new double[args.Count];
+            for (int i = 0; i < args.Count; i++)
+            {
+                evaluatedArgs[i] = args[i].Evaluate(parameters);
+            }
+            return EvaluateFunction(name, evaluatedArgs);
+        }
+
+        private static double EvaluateFunction(string name, double[] args)
+        {
+            string func = name.ToLowerInvariant();
+            if (args.Length == 0)
+            {
+                return func == "pi" ? Math.PI : 0.0;
+            }
+
+            return func switch
+            {
+                "abs" => Math.Abs(args[0]),
+                "sqrt" => args[0] >= 0.0 ? Math.Sqrt(args[0]) : 0.0,
+                "sqr" => args[0] * args[0],
+                "max" or "pmax" => args.Max(),
+                "min" or "pmin" => args.Min(),
+                "avg" => args.Average(),
+                "med" => CalculateMedian(args),
+                "sin" => Math.Sin(args[0]),
+                "cos" => Math.Cos(args[0]),
+                "tan" => Math.Tan(args[0]),
+                "asin" => Math.Asin(Math.Clamp(args[0], -1.0, 1.0)),
+                "acos" => Math.Acos(Math.Clamp(args[0], -1.0, 1.0)),
+                "atan" => Math.Atan(args[0]),
+                "floor" => Math.Floor(args[0]),
+                "ceil" or "ceiling" => Math.Ceiling(args[0]),
+                "round" => args.Length > 1 ? Math.Round(args[0], (int)args[1]) : Math.Round(args[0]),
+                "exp" => Math.Exp(args[0]),
+                "log10" or "log" => args[0] > 0.0 ? Math.Log10(args[0]) : 0.0,
+                "mod" => args.Length > 1 && args[1] != 0.0 ? args[0] % args[1] : 0.0,
+                "pi" => Math.PI,
+                "if" => args.Length >= 3 ? (Math.Abs(args[0]) > 1e-9 ? args[1] : args[2]) : (args.Length > 0 ? args[0] : 0.0),
+                _ => args[0]
+            };
+        }
+
+        private static double CalculateMedian(double[] values)
+        {
+            if (values.Length == 0) return 0.0;
+            var sorted = (double[])values.Clone();
+            Array.Sort(sorted);
+            int mid = sorted.Length / 2;
+            return sorted.Length % 2 != 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2.0;
+        }
+    }
+
+    private sealed class ExpressionCompiler
     {
         private readonly string _expr;
-        private readonly IReadOnlyDictionary<string, double> _params;
         private int _pos;
 
-        public ExpressionParser(string expr, IReadOnlyDictionary<string, double> parameters)
+        public ExpressionCompiler(string expr)
         {
             _expr = expr;
-            _params = parameters;
             _pos = 0;
         }
 
-        public double Parse()
+        public IExprNode Compile()
         {
-            double result = ParseExpression();
+            var node = ParseExpression();
             SkipWhitespace();
-            return result;
+            return node;
         }
 
-        private double ParseExpression()
+        private IExprNode ParseExpression()
         {
-            double left = ParseTerm();
+            var left = ParseTerm();
             while (true)
             {
                 SkipWhitespace();
@@ -164,8 +279,8 @@ public static class FormulaEngine
                 if (op == '+' || op == '-')
                 {
                     _pos++;
-                    double right = ParseTerm();
-                    left = op == '+' ? left + right : left - right;
+                    var right = ParseTerm();
+                    left = new BinaryNode(op, left, right);
                 }
                 else
                 {
@@ -175,9 +290,9 @@ public static class FormulaEngine
             return left;
         }
 
-        private double ParseTerm()
+        private IExprNode ParseTerm()
         {
-            double left = ParsePower();
+            var left = ParsePower();
             while (true)
             {
                 SkipWhitespace();
@@ -186,10 +301,8 @@ public static class FormulaEngine
                 if (op == '*' || op == '/' || op == '%')
                 {
                     _pos++;
-                    double right = ParsePower();
-                    if (op == '*') left *= right;
-                    else if (op == '/') left = right != 0.0 ? left / right : 0.0;
-                    else left = right != 0.0 ? left % right : 0.0;
+                    var right = ParsePower();
+                    left = new BinaryNode(op, left, right);
                 }
                 else
                 {
@@ -199,20 +312,20 @@ public static class FormulaEngine
             return left;
         }
 
-        private double ParsePower()
+        private IExprNode ParsePower()
         {
-            double left = ParseUnary();
+            var left = ParseUnary();
             SkipWhitespace();
             if (_pos < _expr.Length && _expr[_pos] == '^')
             {
                 _pos++;
-                double right = ParsePower();
-                left = Math.Pow(left, right);
+                var right = ParsePower();
+                left = new BinaryNode('^', left, right);
             }
             return left;
         }
 
-        private double ParseUnary()
+        private IExprNode ParseUnary()
         {
             SkipWhitespace();
             if (_pos < _expr.Length)
@@ -220,26 +333,26 @@ public static class FormulaEngine
                 if (_expr[_pos] == '+')
                 {
                     _pos++;
-                    return ParseUnary();
+                    return new UnaryNode('+', ParseUnary());
                 }
                 if (_expr[_pos] == '-')
                 {
                     _pos++;
-                    return -ParseUnary();
+                    return new UnaryNode('-', ParseUnary());
                 }
             }
             return ParsePrimary();
         }
 
-        private double ParsePrimary()
+        private IExprNode ParsePrimary()
         {
             SkipWhitespace();
-            if (_pos >= _expr.Length) return 0.0;
+            if (_pos >= _expr.Length) return new ConstantNode(0.0);
 
             if (_expr[_pos] == '(')
             {
                 _pos++;
-                double result = ParseExpression();
+                var result = ParseExpression();
                 SkipWhitespace();
                 if (_pos < _expr.Length && _expr[_pos] == ')') _pos++;
                 return result;
@@ -262,9 +375,9 @@ public static class FormulaEngine
                 string numStr = _expr[start.._pos];
                 if (double.TryParse(numStr, NumberStyles.Float, CultureInfo.InvariantCulture, out double num))
                 {
-                    return num;
+                    return new ConstantNode(num);
                 }
-                return 0.0;
+                return new ConstantNode(0.0);
             }
 
             if (char.IsLetter(_expr[_pos]) || _expr[_pos] == '_')
@@ -279,9 +392,8 @@ public static class FormulaEngine
                 SkipWhitespace();
                 if (_pos < _expr.Length && _expr[_pos] == '(')
                 {
-                    // Function call: ident(arg1, arg2, ...)
                     _pos++; // skip '('
-                    var args = new List<double>();
+                    var args = new List<IExprNode>();
                     SkipWhitespace();
                     if (_pos < _expr.Length && _expr[_pos] != ')')
                     {
@@ -300,66 +412,14 @@ public static class FormulaEngine
                         }
                     }
                     if (_pos < _expr.Length && _expr[_pos] == ')') _pos++;
-
-                    return EvaluateFunction(ident, args);
+                    return new FunctionNode(ident, args);
                 }
 
-                // Variable identifier
-                foreach (var kvp in _params)
-                {
-                    if (string.Equals(kvp.Key, ident, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return kvp.Value;
-                    }
-                }
-                return 0.0;
+                return new VariableNode(ident);
             }
 
             _pos++;
-            return 0.0;
-        }
-
-        private static double EvaluateFunction(string name, List<double> args)
-        {
-            string func = name.ToLowerInvariant();
-            if (args.Count == 0)
-            {
-                return func == "pi" ? Math.PI : 0.0;
-            }
-
-            return func switch
-            {
-                "abs" => Math.Abs(args[0]),
-                "sqrt" => args[0] >= 0.0 ? Math.Sqrt(args[0]) : 0.0,
-                "sqr" => args[0] * args[0],
-                "max" or "pmax" => args.Max(),
-                "min" or "pmin" => args.Min(),
-                "avg" => args.Average(),
-                "med" => CalculateMedian(args),
-                "sin" => Math.Sin(args[0]),
-                "cos" => Math.Cos(args[0]),
-                "tan" => Math.Tan(args[0]),
-                "asin" => Math.Asin(Math.Clamp(args[0], -1.0, 1.0)),
-                "acos" => Math.Acos(Math.Clamp(args[0], -1.0, 1.0)),
-                "atan" => Math.Atan(args[0]),
-                "floor" => Math.Floor(args[0]),
-                "ceil" or "ceiling" => Math.Ceiling(args[0]),
-                "round" => args.Count > 1 ? Math.Round(args[0], (int)args[1]) : Math.Round(args[0]),
-                "exp" => Math.Exp(args[0]),
-                "log10" or "log" => args[0] > 0.0 ? Math.Log10(args[0]) : 0.0,
-                "mod" => args.Count > 1 && args[1] != 0.0 ? args[0] % args[1] : 0.0,
-                "pi" => Math.PI,
-                "if" => args.Count >= 3 ? (Math.Abs(args[0]) > 1e-9 ? args[1] : args[2]) : (args.Count > 0 ? args[0] : 0.0),
-                _ => args[0]
-            };
-        }
-
-        private static double CalculateMedian(List<double> values)
-        {
-            if (values.Count == 0) return 0.0;
-            var sorted = values.OrderBy(v => v).ToList();
-            int mid = sorted.Count / 2;
-            return sorted.Count % 2 != 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2.0;
+            return new ConstantNode(0.0);
         }
 
         private void SkipWhitespace()

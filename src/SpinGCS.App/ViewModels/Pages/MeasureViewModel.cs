@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Globalization;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -47,7 +48,13 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     private string _shiftInput = "Shift 1";
 
     [ObservableProperty]
+    private string _scannerIdInput = string.Empty;
+
+    [ObservableProperty]
     private bool _isBatchActive;
+
+    [ObservableProperty]
+    private bool _isMeasuring;
 
     [ObservableProperty]
     private int _currentSubgroupNumber = 1;
@@ -55,7 +62,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     // Measurement Tiles
     public ObservableCollection<CharacteristicTileViewModel> CharacteristicTiles { get; } = [];
 
-    // Filtered Tiles for live display based on Orbit GCS Screen Layout limits
+    // Filtered Tiles for live display based on Spin GCS Screen Layout limits
     public ObservableCollection<CharacteristicTileViewModel> DisplayedTiles { get; } = [];
 
     [ObservableProperty]
@@ -107,7 +114,11 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
 
     public void RefreshDisplayedTiles()
     {
-        if (CharacteristicTiles.Count == 0)
+        var visibleTiles = CharacteristicTiles
+            .Where(t => t.Config == null || t.Config.Visible)
+            .ToList();
+
+        if (visibleTiles.Count == 0)
         {
             DisplayedTiles.Clear();
             HasMultiplePages = false;
@@ -129,21 +140,24 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         {
             limit = layout.NumericReadoutCount;
         }
+        else if (IsDialGaugeMode)
+        {
+            limit = Math.Max(layout.VerticalBarsCount, Math.Min(visibleTiles.Count, DialsPerPage));
+        }
         else
         {
             // Column gauges or Vertical scales
             limit = layout.VerticalBarsCount;
         }
 
-        limit = Math.Clamp(limit, 1, CharacteristicTiles.Count);
+        limit = Math.Clamp(limit, 1, visibleTiles.Count);
         TotalBarsCount = limit;
 
-        if (IsColumnBarsMode || IsVerticalBarsMode)
+        if (IsColumnBarsMode || IsVerticalBarsMode || IsDroMatrixMode || IsDialGaugeMode)
         {
-            // Show 4 gauges/rows per screen (Orbit GCS style)
-            BarsPerPage = 4;
-            NextButtonText = "Next 4 ▶";
-            PrevButtonText = "◀ Prev 4";
+            BarsPerPage = IsDialGaugeMode ? Math.Clamp(DialsPerPage, 4, 32) : 4;
+            NextButtonText = $"Next {BarsPerPage} ▶";
+            PrevButtonText = $"◀ Prev {BarsPerPage}";
 
             int maxPages = Math.Max(1, (int)Math.Ceiling((double)TotalBarsCount / BarsPerPage));
             if (CurrentPageIndex >= maxPages)
@@ -170,7 +184,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
             DisplayedTiles.Clear();
             for (int i = 0; i < count; i++)
             {
-                DisplayedTiles.Add(CharacteristicTiles[startIndex + i]);
+                DisplayedTiles.Add(visibleTiles[startIndex + i]);
             }
         }
         else if (IsHorizontalBarsMode)
@@ -207,7 +221,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
             DisplayedTiles.Clear();
             for (int i = 0; i < count; i++)
             {
-                DisplayedTiles.Add(CharacteristicTiles[startIndex + i]);
+                DisplayedTiles.Add(visibleTiles[startIndex + i]);
             }
         }
         else
@@ -220,9 +234,11 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
             DisplayedTiles.Clear();
             for (int i = 0; i < limit; i++)
             {
-                DisplayedTiles.Add(CharacteristicTiles[i]);
+                DisplayedTiles.Add(visibleTiles[i]);
             }
         }
+
+        RefreshAvailableOverlayCharacteristics();
     }
 
     // Subgroup Stats
@@ -235,7 +251,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private long _latchSpreadMicroseconds;
 
-    // Display Modes (Orbit GCS visual options)
+    // Display Modes (Spin GCS visual options)
     [ObservableProperty]
     private bool _isColumnBarsMode = true;
 
@@ -249,7 +265,117 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     private bool _isDroMatrixMode = false;
 
     [ObservableProperty]
+    private bool _isDialGaugeMode = false;
+
+    [ObservableProperty]
     private bool _isCardsMode = false;
+
+    [ObservableProperty]
+    private bool _isDrawingCanvasMode = false;
+
+    // Part Drawing / Blueprint Gauge Canvas
+    public ObservableCollection<ProbeOverlayViewModel> ProbeOverlays { get; } = [];
+    public ObservableCollection<CharacteristicTileViewModel> AvailableOverlayCharacteristics { get; } = [];
+    public string[] AvailableOverlayFormats { get; } = ["Horizontal", "Vertical", "Dial", "Dro", "Pill"];
+
+    public bool CanAddProbeOverlay => AvailableOverlayCharacteristics.Count > 0 && SelectedOverlayCharacteristic != null;
+
+    [ObservableProperty]
+    private string? _drawingBackgroundImagePath;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanAddProbeOverlay))]
+    private CharacteristicTileViewModel? _selectedOverlayCharacteristic;
+
+    [ObservableProperty]
+    private string _selectedOverlayFormat = "Horizontal";
+
+    [ObservableProperty]
+    private bool _isEditingDrawingLayout = false;
+
+    [ObservableProperty]
+    private bool _isVisualGaugeSetupOpen = false;
+
+    [ObservableProperty]
+    private bool _isVisualGaugeCompactMode = false;
+
+    [ObservableProperty]
+    private bool _isBigGaugeMode = false;
+
+    public int[] AvailableDialsPerPage { get; } = [4, 8, 12, 16, 20, 24, 28, 32];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DialGridRows))]
+    [NotifyPropertyChangedFor(nameof(DialGridColumns))]
+    private int _dialsPerPage = 4;
+
+    public int DialGridRows => DialsPerPage switch
+    {
+        <= 4 => 2,
+        <= 8 => 2,
+        <= 12 => 3,
+        _ => 4
+    };
+
+    public int DialGridColumns => DialsPerPage switch
+    {
+        <= 4 => 2,
+        <= 8 => 4,
+        <= 12 => 4,
+        <= 16 => 4,
+        <= 20 => 5,
+        <= 24 => 6,
+        <= 28 => 7,
+        _ => 8
+    };
+
+    partial void OnDialsPerPageChanged(int value)
+    {
+        int snapped = Math.Clamp(((value + 2) / 4) * 4, 4, 32);
+        if (snapped != value)
+        {
+            DialsPerPage = snapped;
+            return;
+        }
+        CurrentPageIndex = 0;
+        if (!_isInitializing)
+        {
+            _userPreferences?.Update(p => p.DialsPerPage = snapped);
+        }
+        RefreshDisplayedTiles();
+    }
+
+    [RelayCommand]
+    public void ToggleBigGaugeMode()
+    {
+        IsBigGaugeMode = !IsBigGaugeMode;
+    }
+
+    public void AdjustAllProbeOverlayScales(double delta)
+    {
+        foreach (var overlay in ProbeOverlays)
+        {
+            double next = Math.Round((overlay.Scale + delta) * 4.0) / 4.0;
+            overlay.Scale = Math.Clamp(next, 0.5, 2.0);
+        }
+    }
+
+    [RelayCommand]
+    public void OpenVisualGaugeSetup()
+    {
+        IsVisualGaugeSetupOpen = true;
+        IsEditingDrawingLayout = true;
+    }
+
+    [RelayCommand]
+    public void CloseVisualGaugeSetup()
+    {
+        IsVisualGaugeSetupOpen = false;
+        IsEditingDrawingLayout = false;
+    }
+
+    private double _drawingCanvasWidth = 1000.0;
+    private double _drawingCanvasHeight = 600.0;
 
     [RelayCommand]
     public void SetDisplayMode(string mode)
@@ -258,14 +384,20 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         IsVerticalBarsMode = (mode == "Vertical" || mode == "Needle" || mode == "Ruler");
         IsHorizontalBarsMode = (mode == "Horizontal");
         IsDroMatrixMode = (mode == "Dro");
+        IsDialGaugeMode = (mode == "Dial");
         IsCardsMode = (mode == "Cards");
+        IsDrawingCanvasMode = (mode == "Drawing");
         CurrentPageIndex = 0;
         if (!_isInitializing)
         {
             _userPreferences?.Update(p => p.MeasureDisplayMode = mode);
         }
         RefreshDisplayedTiles();
-        StatusBannerMessage = $"Viewing mode: {(IsColumnBarsMode ? "Column Gauges" : IsVerticalBarsMode ? "Vertical Scales" : IsDroMatrixMode ? "Big DRO Screen" : IsHorizontalBarsMode ? "Horizontal Analogue Scales" : "Card Tiles")}";
+        if (IsDrawingCanvasMode)
+        {
+            LoadDrawingLayoutForSelectedPart();
+        }
+        StatusBannerMessage = $"Viewing mode: {(IsColumnBarsMode ? "Column Gauges" : IsVerticalBarsMode ? "Vertical Scales" : IsDroMatrixMode ? "Big DRO Screen" : IsHorizontalBarsMode ? "Horizontal Analogue Scales" : IsDialGaugeMode ? "Dial Meters" : IsDrawingCanvasMode ? "Part Drawing Canvas" : "Card Tiles")}";
     }
 
     [ObservableProperty]
@@ -445,14 +577,176 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         if (_isSyncingLayout) return;
         if (SelectedPart != null && _screenLayoutService != null)
         {
-            _screenLayoutService.SaveLayout(SelectedPart.Id, new PartScreenLayout
-            {
-                VerticalBarsCount = Math.Clamp(VerticalBarsReadoutCount, 1, 32),
-                HorizontalBarsCount = Math.Clamp(HorizontalBarsReadoutCount, 1, 32),
-                NumericReadoutCount = Math.Clamp(NumericReadoutCount, 1, 32)
-            });
+            var layout = _screenLayoutService.GetLayout(SelectedPart.Id);
+            layout.VerticalBarsCount = Math.Clamp(VerticalBarsReadoutCount, 1, 32);
+            layout.HorizontalBarsCount = Math.Clamp(HorizontalBarsReadoutCount, 1, 32);
+            layout.NumericReadoutCount = Math.Clamp(NumericReadoutCount, 1, 32);
+            _screenLayoutService.SaveLayout(SelectedPart.Id, layout);
         }
         RefreshDisplayedTiles();
+    }
+
+    public void UpdateDrawingCanvasSize(double width, double height)
+    {
+        if (width <= 1 || height <= 1) return;
+        _drawingCanvasWidth = width;
+        _drawingCanvasHeight = height;
+        foreach (var overlay in ProbeOverlays)
+        {
+            overlay.UpdatePixelPosition(width, height);
+        }
+    }
+
+    private int? _drawingLoadedPartId;
+
+    private void RefreshAvailableOverlayCharacteristics()
+    {
+        var visibleTiles = CharacteristicTiles
+            .Where(t => t.Config == null || t.Config.Visible)
+            .ToList();
+
+        int activeCount = TotalBarsCount > 0 ? Math.Min(TotalBarsCount, visibleTiles.Count) : visibleTiles.Count;
+        var activeMeasureTiles = visibleTiles.Take(activeCount).ToList();
+        var placedIds = ProbeOverlays.Select(p => p.CharacteristicId).ToHashSet();
+
+        int? previousSelectedId = SelectedOverlayCharacteristic?.CharacteristicId;
+        AvailableOverlayCharacteristics.Clear();
+        foreach (var t in activeMeasureTiles)
+        {
+            if (!placedIds.Contains(t.CharacteristicId))
+            {
+                AvailableOverlayCharacteristics.Add(t);
+            }
+        }
+
+        SelectedOverlayCharacteristic = (previousSelectedId.HasValue
+            ? AvailableOverlayCharacteristics.FirstOrDefault(t => t.CharacteristicId == previousSelectedId.Value)
+            : null) ?? AvailableOverlayCharacteristics.FirstOrDefault();
+
+        OnPropertyChanged(nameof(CanAddProbeOverlay));
+    }
+
+    public void LoadDrawingLayoutForSelectedPart()
+    {
+        if (_isInitializing || _isInitializingAsync) return;
+
+        // Only clear when the user switches to a different non-null part; never wipe during transient null/re-init
+        if (SelectedPart == null)
+        {
+            return;
+        }
+
+        if (_drawingLoadedPartId.HasValue && _drawingLoadedPartId.Value != SelectedPart.Id)
+        {
+            ProbeOverlays.Clear();
+            DrawingBackgroundImagePath = null;
+        }
+
+        _drawingLoadedPartId = SelectedPart.Id;
+        RefreshAvailableOverlayCharacteristics();
+    }
+
+    [RelayCommand]
+    public void UploadPartImage()
+    {
+        if (SelectedPart == null)
+        {
+            StatusBannerMessage = "Select a Part Program before uploading a drawing or image.";
+            return;
+        }
+
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Select Part Drawing or Design Image",
+            Filter = "Image Files (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|All Files (*.*)|*.*"
+        };
+
+        if (dlg.ShowDialog() != true) return;
+
+        try
+        {
+            string imgDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SpinGCS",
+                "PartImages");
+            Directory.CreateDirectory(imgDir);
+
+            string ext = Path.GetExtension(dlg.FileName);
+            string destPath = Path.Combine(imgDir, $"part_{SelectedPart.Id}_{Guid.NewGuid():N}{ext}");
+            File.Copy(dlg.FileName, destPath, overwrite: true);
+
+            ProbeOverlays.Clear();
+            DrawingBackgroundImagePath = destPath;
+            _drawingLoadedPartId = SelectedPart.Id;
+            RefreshAvailableOverlayCharacteristics();
+            StatusBannerMessage = $"Uploaded part drawing '{Path.GetFileName(dlg.FileName)}'.";
+        }
+        catch (Exception ex)
+        {
+            StatusBannerMessage = $"Failed to upload image: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    public void ClearPartImage()
+    {
+        ProbeOverlays.Clear();
+        DrawingBackgroundImagePath = null;
+        RefreshAvailableOverlayCharacteristics();
+        StatusBannerMessage = "Part drawing image and probes cleared.";
+    }
+
+    [RelayCommand]
+    public void AddProbeOverlay()
+    {
+        var tile = SelectedOverlayCharacteristic ?? AvailableOverlayCharacteristics.FirstOrDefault();
+        if (tile == null)
+        {
+            StatusBannerMessage = "All active Measure dimensions are already placed on the drawing.";
+            return;
+        }
+
+        if (ProbeOverlays.Any(p => p.CharacteristicId == tile.CharacteristicId))
+        {
+            RefreshAvailableOverlayCharacteristics();
+            return;
+        }
+
+        int idx = ProbeOverlays.Count;
+        double xPct = Math.Clamp(0.08 + ((idx % 4) * 0.22), 0.05, 0.78);
+        double yPct = Math.Clamp(0.10 + ((idx / 4) * 0.22), 0.05, 0.78);
+        var model = new ProbeOverlayItem
+        {
+            CharacteristicId = tile.CharacteristicId,
+            VisualFormat = string.IsNullOrWhiteSpace(SelectedOverlayFormat) ? "Horizontal" : SelectedOverlayFormat,
+            XPercent = xPct,
+            YPercent = yPct,
+            TargetXPercent = Math.Clamp(xPct + 0.06, 0.02, 0.96),
+            TargetYPercent = Math.Clamp(yPct + 0.16, 0.02, 0.96)
+        };
+
+        var overlay = new ProbeOverlayViewModel(model, tile);
+        overlay.UpdatePixelPosition(_drawingCanvasWidth, _drawingCanvasHeight);
+        ProbeOverlays.Add(overlay);
+
+        RefreshAvailableOverlayCharacteristics();
+        SaveDrawingLayout();
+        StatusBannerMessage = $"Placed '{tile.Name}' ({overlay.VisualFormat}) on drawing. Drag to position.";
+    }
+
+    [RelayCommand]
+    public void RemoveProbeOverlay(ProbeOverlayViewModel overlay)
+    {
+        if (overlay == null) return;
+        ProbeOverlays.Remove(overlay);
+        RefreshAvailableOverlayCharacteristics();
+        SaveDrawingLayout();
+    }
+
+    [RelayCommand]
+    public void SaveDrawingLayout()
+    {
+        StatusBannerMessage = $"Active session layout updated ({ProbeOverlays.Count} probes placed; clears on new image or app close).";
     }
 
     [RelayCommand]
@@ -486,7 +780,18 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     public void ZeroAll()
     {
-        foreach (var tile in CharacteristicTiles) tile.Zero();
+        foreach (var tile in CharacteristicTiles)
+        {
+            if (tile.IsCalculatedFormula)
+            {
+                // Keep calculated formula dimensions un-tared so A+B reflects the sum of source dimensions
+                tile.Absolute();
+            }
+            else
+            {
+                tile.Zero();
+            }
+        }
         StatusBannerMessage = "All active probes tared to ZERO (0.0000 mm). Relative measurement mode active.";
     }
 
@@ -509,6 +814,91 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     {
         foreach (var tile in CharacteristicTiles) tile.ClearMinMax();
         StatusBannerMessage = "Min / Max / TIR tracking cleared across all active probes.";
+    }
+
+    // -------------------------------------------------------------
+    // SET CUSTOM PRESET / MASTER CENTER DIALOG
+    // -------------------------------------------------------------
+    [ObservableProperty]
+    private bool _isSetPresetDialogOpen;
+
+    [ObservableProperty]
+    private string _setPresetValueInput = "0.0000";
+
+    [ObservableProperty]
+    private string _setPresetErrorText = string.Empty;
+
+    [ObservableProperty]
+    private CharacteristicTileViewModel? _selectedSetPresetTarget;
+
+    [ObservableProperty]
+    private bool _applyPresetToAllDimensions;
+
+    public ObservableCollection<CharacteristicTileViewModel> SetPresetTargetOptions { get; } = [];
+
+    [RelayCommand]
+    public void OpenSetPresetDialog(CharacteristicTileViewModel? targetTile = null)
+    {
+        SetPresetTargetOptions.Clear();
+        foreach (var t in CharacteristicTiles)
+        {
+            SetPresetTargetOptions.Add(t);
+        }
+
+        var chosen = targetTile ?? CharacteristicTiles.FirstOrDefault();
+        SelectedSetPresetTarget = chosen;
+        ApplyPresetToAllDimensions = false;
+        SetPresetErrorText = string.Empty;
+
+        if (chosen != null)
+        {
+            int dec = Math.Clamp(chosen.Resolution, 0, 6);
+            string fmt = dec == 0 ? "0" : $"0.{new string('0', dec)}";
+            SetPresetValueInput = chosen.Nominal.ToString(fmt, CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            SetPresetValueInput = "0.0000";
+        }
+
+        IsSetPresetDialogOpen = true;
+    }
+
+    [RelayCommand]
+    public void CloseSetPresetDialog()
+    {
+        IsSetPresetDialogOpen = false;
+    }
+
+    [RelayCommand]
+    public void ApplySetPreset()
+    {
+        string normalized = (SetPresetValueInput ?? string.Empty).Trim().Replace(',', '.');
+        if (!decimal.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal presetVal))
+        {
+            SetPresetErrorText = "Please enter a valid number (e.g. 1.2345).";
+            return;
+        }
+
+        if (ApplyPresetToAllDimensions)
+        {
+            foreach (var tile in CharacteristicTiles)
+            {
+                if (!tile.IsCalculatedFormula)
+                {
+                    tile.SetCustomPreset(presetVal);
+                }
+            }
+            StatusBannerMessage = $"Preset center set to {presetVal} mm across all probe dimensions.";
+        }
+        else if (SelectedSetPresetTarget != null)
+        {
+            SelectedSetPresetTarget.SetCustomPreset(presetVal);
+            StatusBannerMessage = $"{SelectedSetPresetTarget.DimensionLabel}: Preset center set to {presetVal} mm.";
+        }
+
+        UpdateLiveTileReadings();
+        IsSetPresetDialogOpen = false;
     }
 
     public MeasureViewModel(
@@ -535,16 +925,37 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
             _isInitializing = true;
             var prefs = _userPreferences.Current;
             _decimalPlaces = Math.Clamp(prefs.DecimalPlaces, 0, 6);
+            _dialsPerPage = prefs.DialsPerPage >= 4 ? Math.Clamp(((prefs.DialsPerPage + 2) / 4) * 4, 4, 32) : 4;
             if (!string.IsNullOrWhiteSpace(prefs.SelectedShift))
             {
                 _shiftInput = prefs.SelectedShift;
             }
-            if (!string.IsNullOrWhiteSpace(prefs.MeasureDisplayMode))
+            if (!string.IsNullOrWhiteSpace(prefs.SelectedScannerId))
             {
-                SetDisplayMode(prefs.MeasureDisplayMode);
+                _scannerIdInput = prefs.SelectedScannerId;
             }
             _isInitializing = false;
+
+            _userPreferences.PreferencesChanged += (_, updated) =>
+            {
+                int nextDecimals = Math.Clamp(updated.DecimalPlaces, 0, 6);
+                if (DecimalPlaces != nextDecimals)
+                {
+                    _isInitializing = true;
+                    try
+                    {
+                        DecimalPlaces = nextDecimals;
+                    }
+                    finally
+                    {
+                        _isInitializing = false;
+                    }
+                }
+            };
         }
+
+        // Always boot application on Column Gauges screen
+        SetDisplayMode("Column");
 
         _screenLayoutService.LayoutChanged += (partId, layout) =>
         {
@@ -585,37 +996,76 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
     public async Task CloseDimensionEditorAsync()
     {
         IsDimensionEditorOpen = false;
-        if (SelectedPart != null)
+        if (SelectedPart != null && DimensionEditor.HasSavedChanges)
         {
             await LoadCharacteristicsForPartAsync(SelectedPart);
         }
     }
 
+    private bool _isInitializingAsync;
+
     [RelayCommand]
     public async Task InitializeAsync()
     {
+        if (_isInitializingAsync) return;
+        _isInitializingAsync = true;
         try
         {
+            int? previousPartId = SelectedPart?.Id;
             var parts = await _partService.GetAllPartsAsync(activeOnly: true);
-            AvailableParts.Clear();
-            foreach (var p in parts)
+
+            _isInitializing = true;
+            try
             {
-                AvailableParts.Add(p);
+                AvailableParts.Clear();
+                foreach (var p in parts)
+                {
+                    AvailableParts.Add(p);
+                }
+            }
+            finally
+            {
+                _isInitializing = false;
             }
 
-            ActiveBatch = await _measurementService.GetActiveBatchAsync();
+            if (!_hasClosedLeftoverBatchOnStartup)
+            {
+                _hasClosedLeftoverBatchOnStartup = true;
+                var leftoverBatch = await _measurementService.GetActiveBatchAsync();
+                if (leftoverBatch != null)
+                {
+                    int userId = _sessionService.CurrentUser?.Id ?? 1;
+                    await _measurementService.EndBatchAsync(leftoverBatch.Id, userId);
+                }
+                ActiveBatch = null;
+                IsBatchActive = false;
+            }
+            else
+            {
+                ActiveBatch = await _measurementService.GetActiveBatchAsync();
+            }
+
             if (ActiveBatch != null)
             {
                 IsBatchActive = true;
                 SelectedPart = AvailableParts.FirstOrDefault(p => p.Id == ActiveBatch.PartId);
                 StatusBannerMessage = $"Active Batch '{ActiveBatch.Lot}' in progress on {SelectedPart?.Name}.";
             }
-            else if (AvailableParts.Count > 0 && SelectedPart == null)
+            else if (AvailableParts.Count > 0)
             {
-                int? savedPartId = _userPreferences?.Current.SelectedPartId;
-                SelectedPart = (savedPartId.HasValue
-                    ? AvailableParts.FirstOrDefault(p => p.Id == savedPartId.Value)
+                int? targetPartId = previousPartId ?? _userPreferences?.Current.SelectedPartId;
+                var target = (targetPartId.HasValue
+                    ? AvailableParts.FirstOrDefault(p => p.Id == targetPartId.Value)
                     : null) ?? AvailableParts[0];
+
+                if (SelectedPart?.Id != target.Id)
+                {
+                    SelectedPart = target;
+                }
+                else if (CharacteristicTiles.Count == 0)
+                {
+                    await LoadCharacteristicsForPartAsync(target);
+                }
             }
 
             // Once the software is booted up and ready, run gauge self-test sweep to max and return to zero default
@@ -625,10 +1075,15 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         {
             StatusBannerMessage = $"Initialization error: {ex.Message}";
         }
+        finally
+        {
+            _isInitializingAsync = false;
+        }
     }
 
     private static bool _hasCompletedBootSweep;
     private static bool _isBootSweepRunning;
+    private static bool _hasClosedLeftoverBatchOnStartup;
 
     [ObservableProperty]
     private bool _isBootSweepActive;
@@ -716,6 +1171,14 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         }
     }
 
+    partial void OnScannerIdInputChanged(string value)
+    {
+        if (!_isInitializing)
+        {
+            _userPreferences?.Update(p => p.SelectedScannerId = value?.Trim() ?? string.Empty);
+        }
+    }
+
     partial void OnSelectedPartChanged(Part? value)
     {
         if (!_isInitializing && value != null)
@@ -725,65 +1188,149 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         _ = LoadCharacteristicsForPartAsync(value);
     }
 
+    private int? _loadedPartId;
+    private int _loadCharGeneration;
+
     private async Task LoadCharacteristicsForPartAsync(Part? part)
     {
-        CharacteristicTiles.Clear();
-        CurrentPageIndex = 0;
-        if (part == null) return;
-
-        var fullPart = await _partService.GetPartWithCharacteristicsAsync(part.Id);
-        var existingChars = fullPart?.Characteristics?
-            .Where(c => !c.IsDeleted)
-            .OrderBy(c => c.Id)
-            .ToList() ?? [];
-
-        for (int i = 1; i <= existingChars.Count; i++)
+        int gen = Interlocked.Increment(ref _loadCharGeneration);
+        try
         {
-            var ch = existingChars[i - 1];
-            string chName = $"Probe {ch.ChannelId:D2}";
-            var tile = new CharacteristicTileViewModel(ch, i, ch.Name, chName);
-            if (!string.IsNullOrWhiteSpace(ch.FormulaJson))
+            Dictionary<int, (decimal TareOffset, bool IsZero, bool IsAbs, bool IsPreset, bool HasInitialTare, decimal MinVal, decimal MaxVal, decimal TirVal)>? preservedStates = null;
+            if (part != null && _loadedPartId == part.Id && CharacteristicTiles.Count > 0)
             {
-                try
+                preservedStates = new();
+                foreach (var t in CharacteristicTiles)
                 {
-                    var cfg = JsonSerializer.Deserialize<DimensionConfig>(ch.FormulaJson);
-                    if (cfg != null) tile.ApplyConfig(cfg);
+                    preservedStates[t.CharacteristicId] = t.CaptureRuntimeState();
                 }
-                catch { }
             }
-            tile.SetResolution(DecimalPlaces);
-            CharacteristicTiles.Add(tile);
+
+            if (part == null)
+            {
+                CharacteristicTiles.Clear();
+                CurrentPageIndex = 0;
+                _loadedPartId = null;
+                RefreshDisplayedTiles();
+                LoadDrawingLayoutForSelectedPart();
+                return;
+            }
+
+            var fullPart = await _partService.GetPartWithCharacteristicsAsync(part.Id);
+            if (gen != _loadCharGeneration) return;
+
+            CharacteristicTiles.Clear();
+            CurrentPageIndex = 0;
+            _loadedPartId = part.Id;
+
+            var existingChars = fullPart?.Characteristics?
+                .Where(c => !c.IsDeleted)
+                .Select(c =>
+                {
+                    DimensionConfig? cfg = null;
+                    if (!string.IsNullOrWhiteSpace(c.FormulaJson))
+                    {
+                        try { cfg = JsonSerializer.Deserialize<DimensionConfig>(c.FormulaJson); }
+                        catch { }
+                    }
+                    return (Ch: c, Cfg: cfg);
+                })
+                .OrderBy(x => x.Cfg != null && x.Cfg.Index > 0 ? x.Cfg.Index : int.MaxValue)
+                .ThenBy(x => x.Ch.Id)
+                .ToList() ?? [];
+
+            for (int i = 1; i <= existingChars.Count; i++)
+            {
+                var (ch, cfg) = existingChars[i - 1];
+                string chName = $"Probe {ch.ChannelId:D2}";
+                var tile = new CharacteristicTileViewModel(ch, i, ch.Name, chName);
+                if (cfg != null)
+                {
+                    tile.ApplyConfig(cfg);
+                }
+                else
+                {
+                    tile.SetResolution(DecimalPlaces);
+                }
+                if (preservedStates != null && preservedStates.TryGetValue(ch.Id, out var state))
+                {
+                    tile.RestoreRuntimeState(state);
+                }
+                CharacteristicTiles.Add(tile);
+            }
+            RefreshDisplayedTiles();
+            LoadDrawingLayoutForSelectedPart();
         }
-        RefreshDisplayedTiles();
+        catch (Exception ex)
+        {
+            StatusBannerMessage = $"Failed to load dimensions: {ex.Message}";
+        }
     }
 
     private void UpdateLiveTileReadings()
     {
         if (CharacteristicTiles.Count == 0 || IsBootSweepActive) return;
 
+        // Pass 1: Update all direct (non-formula) probe tiles first so their Zero/Abs/Preset
+        // tared CurrentValue is up-to-date before calculated formula dimensions reference them.
         foreach (var tile in CharacteristicTiles)
         {
-            if (tile.HasFormula && tile.Config?.ParameterMappings.Count > 0)
-            {
-                var dict = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
-                bool hasFault = false;
-                SampleQuality quality = SampleQuality.Good;
+            if (tile.Config != null && !tile.Config.Enabled) continue;
+            if (tile.IsCalculatedFormula && tile.Config?.ParameterMappings.Count > 0) continue;
 
-                foreach (var (paramKey, chId) in tile.Config.ParameterMappings)
+            int effectiveChannelId = tile.EffectiveChannelId;
+            var reading = _acquisitionEngine.GetLatestReading(effectiveChannelId);
+            tile.UpdateReading(reading.DisplayValue, reading.Quality, reading.IsFaulted);
+        }
+
+        // Pass 2: Evaluate calculated formula dimensions using the matching source dimension's
+        // tared CurrentValue (falling back to raw channel reading if no standalone tile exists).
+        foreach (var tile in CharacteristicTiles)
+        {
+            if (tile.Config != null && !tile.Config.Enabled) continue;
+            if (!(tile.IsCalculatedFormula && tile.Config?.ParameterMappings.Count > 0)) continue;
+
+            var dict = tile.FormulaParamsBuffer;
+            dict.Clear();
+            bool hasFault = false;
+            SampleQuality quality = SampleQuality.Good;
+
+            foreach (var (paramKey, chId) in tile.Config.ParameterMappings)
+            {
+                var chReading = _acquisitionEngine.GetLatestReading(chId);
+                CharacteristicTileViewModel? sourceTile = null;
+                foreach (var candidate in CharacteristicTiles)
                 {
-                    var chReading = _acquisitionEngine.GetLatestReading(chId);
-                    dict[paramKey] = (double)chReading.DisplayValue;
-                    if (chReading.IsFaulted) hasFault = true;
-                    if (chReading.Quality != SampleQuality.Good) quality = chReading.Quality;
+                    if (!candidate.IsCalculatedFormula && candidate.EffectiveChannelId == chId)
+                    {
+                        sourceTile = candidate;
+                        break;
+                    }
                 }
 
-                double val = FormulaEngine.Evaluate(tile.Config.FormulaExpression, dict);
-                tile.UpdateReading((decimal)val, quality, hasFault);
+                dict[paramKey] = sourceTile != null
+                    ? (double)sourceTile.CurrentValue
+                    : (double)chReading.DisplayValue;
+
+                if (chReading.IsFaulted) hasFault = true;
+                if (chReading.Quality != SampleQuality.Good) quality = chReading.Quality;
+            }
+                                                    
+            double val = FormulaEngine.Evaluate(tile.Config.FormulaExpression, dict);
+            tile.UpdateReading((decimal)val, quality, hasFault);
+        }
+
+        bool anyMeasuring = CharacteristicTiles.Any(t => !t.IsFaulted);
+        if (IsMeasuring != anyMeasuring)
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher != null && !dispatcher.CheckAccess())
+            {
+                dispatcher.BeginInvoke(() => IsMeasuring = anyMeasuring);
             }
             else
             {
-                var reading = _acquisitionEngine.GetLatestReading(tile.ChannelId);
-                tile.UpdateReading(reading.DisplayValue, reading.Quality, reading.IsFaulted);
+                IsMeasuring = anyMeasuring;
             }
         }
     }
@@ -798,7 +1345,7 @@ public partial class MeasureViewModel : ViewModelBase, IDisposable
         }
 
         int userId = _sessionService.CurrentUser?.Id ?? 1;
-        var batch = await _measurementService.StartBatchAsync(SelectedPart.Id, LotInput, ShiftInput, userId);
+        var batch = await _measurementService.StartBatchAsync(SelectedPart.Id, LotInput, ShiftInput, userId, ScannerIdInput);
         ActiveBatch = batch;
         IsBatchActive = true;
         CurrentSubgroupNumber = 1;
@@ -877,6 +1424,24 @@ public partial class CharacteristicTileViewModel : ObservableObject
     public decimal Usl { get; set; }
     public decimal Lsl { get; set; }
     public double WarningPercent { get; set; }
+    public Dictionary<string, double> FormulaParamsBuffer { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly string[] PrecisionFormats =
+    [
+        "0",
+        "0.0",
+        "0.00",
+        "0.000",
+        "0.0000",
+        "0.00000",
+        "0.000000"
+    ];
+
+    private static string GetPrecisionFormat(int precision)
+    {
+        int p = Math.Clamp(precision, 0, 6);
+        return PrecisionFormats[p];
+    }
 
     [ObservableProperty]
     private decimal _currentValue;
@@ -964,31 +1529,31 @@ public partial class CharacteristicTileViewModel : ObservableObject
     private bool _showLimitMarkers = false;
 
     [ObservableProperty]
-    private bool _isZeroMode = true; // Default to relative Zero/Mastering mode so 0.0000 rests at center 0.00E0
+    private bool _isZeroMode = false;
 
     [ObservableProperty]
-    private bool _isAbsMode = false;
+    private bool _isAbsMode = true; // Default to Abs mode as in Spin GCS reference image
 
     [ObservableProperty]
     private bool _isPresetMode = false;
 
     [ObservableProperty]
-    private string _zeroButtonBackground = "#E3F2FD";
+    private string _zeroButtonBackground = "#F5F5F5";
 
     [ObservableProperty]
-    private string _zeroButtonBorder = "#1976D2";
+    private string _zeroButtonBorder = "#CCCCCC";
 
     [ObservableProperty]
-    private string _zeroButtonForeground = "#0D47A1";
+    private string _zeroButtonForeground = "#000000";
 
     [ObservableProperty]
-    private string _absButtonBackground = "#F5F5F5";
+    private string _absButtonBackground = "#E3F2FD";
 
     [ObservableProperty]
-    private string _absButtonBorder = "#CCCCCC";
+    private string _absButtonBorder = "#1976D2";
 
     [ObservableProperty]
-    private string _absButtonForeground = "#424242";
+    private string _absButtonForeground = "#000000";
 
     [ObservableProperty]
     private string _presetButtonBackground = "#F5F5F5";
@@ -997,7 +1562,7 @@ public partial class CharacteristicTileViewModel : ObservableObject
     private string _presetButtonBorder = "#CCCCCC";
 
     [ObservableProperty]
-    private string _presetButtonForeground = "#424242";
+    private string _presetButtonForeground = "#000000";
 
     private bool _hasInitialTare;
 
@@ -1009,6 +1574,23 @@ public partial class CharacteristicTileViewModel : ObservableObject
 
     public DimensionConfig? Config { get; set; }
     public bool HasFormula => Config != null && !string.IsNullOrWhiteSpace(Config.FormulaExpression);
+
+    public int EffectiveChannelId =>
+        Config != null && Config.ParameterMappings.Count == 1
+            ? Config.ParameterMappings.Values.First()
+            : ChannelId;
+
+    public bool IsCalculatedFormula
+    {
+        get
+        {
+            if (Config == null || string.IsNullOrWhiteSpace(Config.FormulaExpression)) return false;
+            if (string.Equals(Config.DimensionType, "Logic", StringComparison.OrdinalIgnoreCase)) return true;
+            if (Config.ParameterMappings.Count > 1) return true;
+            string expr = Config.FormulaExpression.Trim();
+            return !(expr.Length == 1 && char.IsLetter(expr[0]));
+        }
+    }
 
     [ObservableProperty]
     private string _displayMode = "Track"; // Track, Peak+, Peak-, Diff
@@ -1034,7 +1616,7 @@ public partial class CharacteristicTileViewModel : ObservableObject
     [ObservableProperty]
     private string _peakTrackingString = "Min: -- | Max: -- | TIR: --";
 
-    // Column Gauge (Filled Bar Representation from Orbit GCS)
+    // Column Gauge (Filled Bar Representation from Spin GCS)
     [ObservableProperty]
     private string _columnBarBrush = "#43A047"; // Green by default
 
@@ -1058,6 +1640,28 @@ public partial class CharacteristicTileViewModel : ObservableObject
 
     [ObservableProperty]
     private double _columnLslY = 216.0;
+
+    // Dial Meter Gauge Properties
+    [ObservableProperty]
+    private double _dialValue = 0.0;
+
+    [ObservableProperty]
+    private double _dialScaleMin = -5.0;
+
+    [ObservableProperty]
+    private double _dialScaleMax = 5.0;
+
+    [ObservableProperty]
+    private double _dialLsl = -1.0;
+
+    [ObservableProperty]
+    private double _dialUsl = 1.0;
+
+    [ObservableProperty]
+    private double _dialWarnLow = -0.5;
+
+    [ObservableProperty]
+    private double _dialWarnHigh = 0.5;
 
     [ObservableProperty]
     private double _columnUslLabelTopY = 66.0;
@@ -1193,11 +1797,11 @@ public partial class CharacteristicTileViewModel : ObservableObject
             ZeroButtonForeground = "#000000";
 
             AbsButtonBackground = "#F5F5F5";
-            AbsButtonBorder = "#9E9E9E";
+            AbsButtonBorder = "#CCCCCC";
             AbsButtonForeground = "#000000";
 
             PresetButtonBackground = "#F5F5F5";
-            PresetButtonBorder = "#9E9E9E";
+            PresetButtonBorder = "#CCCCCC";
             PresetButtonForeground = "#000000";
         }
         else if (IsAbsMode)
@@ -1207,11 +1811,11 @@ public partial class CharacteristicTileViewModel : ObservableObject
             AbsButtonForeground = "#000000";
 
             ZeroButtonBackground = "#F5F5F5";
-            ZeroButtonBorder = "#9E9E9E";
+            ZeroButtonBorder = "#CCCCCC";
             ZeroButtonForeground = "#000000";
 
             PresetButtonBackground = "#F5F5F5";
-            PresetButtonBorder = "#9E9E9E";
+            PresetButtonBorder = "#CCCCCC";
             PresetButtonForeground = "#000000";
         }
         else if (IsPresetMode)
@@ -1221,22 +1825,35 @@ public partial class CharacteristicTileViewModel : ObservableObject
             PresetButtonForeground = "#000000";
 
             ZeroButtonBackground = "#F5F5F5";
-            ZeroButtonBorder = "#9E9E9E";
+            ZeroButtonBorder = "#CCCCCC";
             ZeroButtonForeground = "#000000";
 
             AbsButtonBackground = "#F5F5F5";
-            AbsButtonBorder = "#9E9E9E";
+            AbsButtonBorder = "#CCCCCC";
             AbsButtonForeground = "#000000";
         }
+    }
+
+    private static decimal GetUnitMultiplier(string? units)
+    {
+        if (string.IsNullOrWhiteSpace(units)) return 1m;
+        return units.Trim().ToLowerInvariant() switch
+        {
+            "cm" => 0.1m,
+            "m" => 0.001m,
+            "um" or "µm" or "micron" or "microns" => 1000m,
+            "in" or "inch" or "inches" => 1m / 25.4m,
+            _ => 1m // mm
+        };
     }
 
     public void ApplyConfig(DimensionConfig cfg)
     {
         Config = cfg;
         DimensionLabel = cfg.Name;
-        DisplayMode = cfg.DisplayMode;
+        DisplayMode = string.IsNullOrWhiteSpace(cfg.DisplayMode) ? "Track" : cfg.DisplayMode;
         Resolution = cfg.Resolution;
-        Units = cfg.Units;
+        Units = string.IsNullOrWhiteSpace(cfg.Units) ? "mm" : cfg.Units.Trim();
 
         Nominal = (decimal)cfg.Preset;
         Usl = (decimal)(cfg.Preset + cfg.FailMax);
@@ -1256,19 +1873,40 @@ public partial class CharacteristicTileViewModel : ObservableObject
         {
             ChannelSubtitle = cfg.FormulaName;
         }
+
+        if (!cfg.Enabled)
+        {
+            DisplayValueFormatted = "DISABLED";
+            DisplayValueString = "DISABLED";
+            StatusBadgeText = "OFF";
+            ColumnBarHeight = 0;
+            ColumnBarBrush = "#9E9E9E";
+        }
+    }
+
+    private void ResetPeakTracking()
+    {
+        MinValue = 999999m;
+        MaxValue = -999999m;
+        TirValue = 0m;
     }
 
     [RelayCommand]
     public void Zero()
     {
-        TareOffset = RawDisplayValue;
+        decimal scaledRaw = IsCalculatedFormula ? RawDisplayValue : RawDisplayValue * GetUnitMultiplier(Units);
+        TareOffset = scaledRaw;
         IsZeroMode = true;
         IsAbsMode = false;
         IsPresetMode = false;
         _hasInitialTare = true;
+        ResetPeakTracking();
         UpdateModeStyles();
         UpdateReading(RawDisplayValue, SampleQuality.Good, IsFaulted);
     }
+
+    [RelayCommand]
+    public void Abs() => Absolute();
 
     [RelayCommand]
     public void Absolute()
@@ -1277,6 +1915,7 @@ public partial class CharacteristicTileViewModel : ObservableObject
         IsZeroMode = false;
         IsAbsMode = true;
         IsPresetMode = false;
+        ResetPeakTracking();
         UpdateModeStyles();
         UpdateReading(RawDisplayValue, SampleQuality.Good, IsFaulted);
     }
@@ -1284,12 +1923,32 @@ public partial class CharacteristicTileViewModel : ObservableObject
     [RelayCommand]
     public void Preset()
     {
-        TareOffset = RawDisplayValue - Nominal;
+        decimal scaledRaw = IsCalculatedFormula ? RawDisplayValue : RawDisplayValue * GetUnitMultiplier(Units);
+        TareOffset = scaledRaw - Nominal;
         IsZeroMode = false;
         IsAbsMode = false;
         IsPresetMode = true;
+        ResetPeakTracking();
         UpdateModeStyles();
         UpdateReading(RawDisplayValue, SampleQuality.Good, IsFaulted);
+    }
+
+    public void SetCustomPreset(decimal presetValue)
+    {
+        decimal upperTol = Usl - Nominal;
+        decimal lowerTol = Nominal - Lsl;
+        if (upperTol <= 0) upperTol = 1.0m;
+        if (lowerTol <= 0) lowerTol = 1.0m;
+
+        Nominal = presetValue;
+        Usl = presetValue + upperTol;
+        Lsl = presetValue - lowerTol;
+
+        int dec = Math.Clamp(Resolution, 0, 6);
+        string fmt = GetPrecisionFormat(dec);
+        NominalString = presetValue.ToString(fmt, CultureInfo.InvariantCulture);
+
+        Preset();
     }
 
     [RelayCommand]
@@ -1301,12 +1960,27 @@ public partial class CharacteristicTileViewModel : ObservableObject
         PeakTrackingString = $"Min: {MinValue:F4} | Max: {MaxValue:F4} | TIR: 0.0000";
     }
 
+    public (decimal TareOffset, bool IsZero, bool IsAbs, bool IsPreset, bool HasInitialTare, decimal MinVal, decimal MaxVal, decimal TirVal) CaptureRuntimeState()
+        => (TareOffset, IsZeroMode, IsAbsMode, IsPresetMode, _hasInitialTare, MinValue, MaxValue, TirValue);
+
+    public void RestoreRuntimeState((decimal TareOffset, bool IsZero, bool IsAbs, bool IsPreset, bool HasInitialTare, decimal MinVal, decimal MaxVal, decimal TirVal) state)
+    {
+        TareOffset = state.TareOffset;
+        IsZeroMode = state.IsZero;
+        IsAbsMode = state.IsAbs;
+        IsPresetMode = state.IsPreset;
+        _hasInitialTare = state.HasInitialTare;
+        MinValue = state.MinVal;
+        MaxValue = state.MaxVal;
+        TirValue = state.TirVal;
+        UpdateModeStyles();
+    }
+
     public void UpdateSweepReading(decimal sweepVal)
     {
         CurrentValue = sweepVal;
 
-        int sweepDec = Math.Clamp(Resolution, 0, 6);
-        string fmt = sweepDec == 0 ? "0" : $"0.{new string('0', sweepDec)}";
+        string fmt = GetPrecisionFormat(Resolution);
         DisplayValueFormatted = sweepVal.ToString(fmt, CultureInfo.InvariantCulture);
         DisplayValueString = $"{sweepVal.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
         DeviationString = $"Δ: {sweepVal.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
@@ -1349,8 +2023,16 @@ public partial class CharacteristicTileViewModel : ObservableObject
         double sMin;
         if (Config != null && Config.ScaleMax > Config.ScaleMin)
         {
-            sMax = Config.ScaleMax;
-            sMin = Config.ScaleMin;
+            double halfSpan = (Config.ScaleMax - Config.ScaleMin) / 2.0;
+            sMax = (double)effectiveNominal + halfSpan;
+            sMin = (double)effectiveNominal - halfSpan;
+
+            // Sliding Scale: re-center the scale window if the live/displayed value moves outside it
+            if (!Config.IsStandardScale && ((double)sweepVal < sMin || (double)sweepVal > sMax))
+            {
+                sMax = (double)sweepVal + halfSpan;
+                sMin = (double)sweepVal - halfSpan;
+            }
         }
         else if (IsZeroMode)
         {
@@ -1370,6 +2052,14 @@ public partial class CharacteristicTileViewModel : ObservableObject
         ColumnBarHeight = readingRatio * colHeight;
         ColumnBarTopY = colBottom - ColumnBarHeight;
         ColumnLiveLineY = ColumnBarTopY;
+
+        DialScaleMin = sMin;
+        DialScaleMax = sMax;
+        DialLsl = (double)effectiveLsl;
+        DialUsl = (double)effectiveUsl;
+        DialWarnLow = (double)warnLower;
+        DialWarnHigh = (double)warnUpper;
+        DialValue = (double)sweepVal;
 
         string okColor = Config != null && !string.IsNullOrWhiteSpace(Config.Colour) ? Config.Colour : "#43A047";
         string warnColor = Config != null && !string.IsNullOrWhiteSpace(Config.WarningColour) ? Config.WarningColour : "#FFA000";
@@ -1402,34 +2092,41 @@ public partial class CharacteristicTileViewModel : ObservableObject
     {
         RawDisplayValue = rawVal;
         IsFaulted = isFault;
+        string fmt = GetPrecisionFormat(Resolution);
 
+        decimal effectiveVal;
         if (isFault)
         {
-            DisplayValueFormatted = "FAULT";
-            DisplayValueString = "FAULT";
-            DeviationString = "NO SIGNAL";
-            StatusBadgeText = quality.ToString().ToUpperInvariant();
-            StatusColorKey = "BrushStatusReject";
-            return;
+            // Keep scale ticks, limits, and Preset center updated even when no probe is connected
+            effectiveVal = IsPresetMode ? Nominal : 0m;
+            CurrentValue = effectiveVal;
         }
-
-        if (IsZeroMode && !_hasInitialTare)
+        else
         {
-            TareOffset = rawVal;
-            _hasInitialTare = true;
+            decimal scaledRaw = IsCalculatedFormula ? rawVal : rawVal * GetUnitMultiplier(Units);
+
+            if (IsZeroMode && !_hasInitialTare)
+            {
+                TareOffset = scaledRaw;
+                _hasInitialTare = true;
+            }
+
+            effectiveVal = scaledRaw - TareOffset;
+            CurrentValue = effectiveVal;
+
+            if (MinValue == 999999m || effectiveVal < MinValue) MinValue = effectiveVal;
+            if (MaxValue == -999999m || effectiveVal > MaxValue) MaxValue = effectiveVal;
+            TirValue = (MaxValue >= MinValue) ? (MaxValue - MinValue) : 0m;
+            PeakTrackingString = $"Min: {MinValue:F4} | Max: {MaxValue:F4} | TIR: {TirValue:F4}";
         }
 
-        decimal effectiveVal = rawVal - TareOffset;
-        CurrentValue = effectiveVal;
-
-        if (MinValue == 999999m || effectiveVal < MinValue) MinValue = effectiveVal;
-        if (MaxValue == -999999m || effectiveVal > MaxValue) MaxValue = effectiveVal;
-        TirValue = (MaxValue >= MinValue) ? (MaxValue - MinValue) : 0m;
-        PeakTrackingString = $"Min: {MinValue:F4} | Max: {MaxValue:F4} | TIR: {TirValue:F4}";
+        decimal valueToDisplay = effectiveVal;
+        if (DisplayMode == "Peak+") valueToDisplay = MaxValue;
+        else if (DisplayMode == "Peak-") valueToDisplay = MinValue;
+        else if (DisplayMode == "Diff") valueToDisplay = TirValue;
 
         // Evaluate Status and Needle Position:
-        // When in Zero mode (Relative measurement mode), reference datum is 0.0000 mm.
-        // Tolerances are ±(USL - Nominal) and ±(Nominal - LSL) around 0.
+        // When in Zero mode (Relative measurement mode), reference datum is 0.0000.
         // In Preset or Absolute mode, reference datum is Nominal.
         decimal upperTol = Usl - Nominal;
         decimal lowerTol = Nominal - Lsl;
@@ -1446,14 +2143,14 @@ public partial class CharacteristicTileViewModel : ObservableObject
             effectiveNominal = 0.0000m;
             effectiveUsl = upperTol;
             effectiveLsl = -lowerTol;
-            devFromTarget = effectiveVal;
+            devFromTarget = valueToDisplay;
         }
         else
         {
             effectiveNominal = Nominal;
             effectiveUsl = Usl;
             effectiveLsl = Lsl;
-            devFromTarget = effectiveVal - Nominal;
+            devFromTarget = valueToDisplay - Nominal;
         }
 
         decimal warnUpper = effectiveNominal + (upperTol * (decimal)(WarningPercent / 100.0));
@@ -1463,14 +2160,14 @@ public partial class CharacteristicTileViewModel : ObservableObject
         string warnColor = Config != null && !string.IsNullOrWhiteSpace(Config.WarningColour) ? Config.WarningColour : "#FFA000";
         string failColor = Config != null && !string.IsNullOrWhiteSpace(Config.FailColour) ? Config.FailColour : "#E53935";
 
-        if (effectiveVal >= effectiveUsl || effectiveVal <= effectiveLsl)
+        if (valueToDisplay >= effectiveUsl || valueToDisplay <= effectiveLsl)
         {
             Status = MeasurementStatus.Reject;
             StatusBadgeText = "FAIL";
             StatusColorKey = "BrushStatusReject";
             ColumnBarBrush = failColor;
         }
-        else if (effectiveVal >= warnUpper || effectiveVal <= warnLower)
+        else if (valueToDisplay >= warnUpper || valueToDisplay <= warnLower)
         {
             Status = MeasurementStatus.Warning;
             StatusBadgeText = "WARN";
@@ -1485,13 +2182,6 @@ public partial class CharacteristicTileViewModel : ObservableObject
             ColumnBarBrush = okColor;
         }
 
-        decimal valueToDisplay = effectiveVal;
-        if (DisplayMode == "Peak+") valueToDisplay = MaxValue;
-        else if (DisplayMode == "Peak-") valueToDisplay = MinValue;
-        else if (DisplayMode == "Diff") valueToDisplay = TirValue;
-
-        int droDec = Math.Clamp(Resolution, 0, 6);
-        string fmt = droDec == 0 ? "0" : $"0.{new string('0', droDec)}";
         DisplayValueFormatted = valueToDisplay.ToString(fmt, CultureInfo.InvariantCulture);
         DisplayValueString = $"{valueToDisplay.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
         DeviationString = $"Δ: {devFromTarget.ToString(fmt, CultureInfo.InvariantCulture)} {Units}";
@@ -1509,7 +2199,7 @@ public partial class CharacteristicTileViewModel : ObservableObject
         double needleX = 220.0 + (ratio * 40.0);
         PointerOffsetX = Math.Clamp(needleX, 20.0, 420.0);
 
-        // Column Gauge (Filled Bar Representation from Orbit GCS)
+        // Column Gauge (Filled Bar Representation from Spin GCS)
         // Canvas Height=300: Column Top=24, Bottom=264, Span=240px
         double colTop = 24.0;
         double colBottom = 264.0;
@@ -1519,8 +2209,16 @@ public partial class CharacteristicTileViewModel : ObservableObject
         double sMin;
         if (Config != null && Config.ScaleMax > Config.ScaleMin)
         {
-            sMax = Config.ScaleMax;
-            sMin = Config.ScaleMin;
+            double halfSpan = (Config.ScaleMax - Config.ScaleMin) / 2.0;
+            sMax = (double)effectiveNominal + halfSpan;
+            sMin = (double)effectiveNominal - halfSpan;
+
+            // Sliding Scale: re-center the scale window if the live/displayed value moves outside it
+            if (!Config.IsStandardScale && ((double)valueToDisplay < sMin || (double)valueToDisplay > sMax))
+            {
+                sMax = (double)valueToDisplay + halfSpan;
+                sMin = (double)valueToDisplay - halfSpan;
+            }
         }
         else if (IsZeroMode)
         {
@@ -1536,20 +2234,50 @@ public partial class CharacteristicTileViewModel : ObservableObject
         double span = sMax - sMin;
         if (Math.Abs(span) < 1e-6) span = 1.0;
 
-        double readingRatio = Math.Clamp(((double)effectiveVal - sMin) / span, 0.0, 1.0);
+        double readingRatio = Math.Clamp(((double)valueToDisplay - sMin) / span, 0.0, 1.0);
         ColumnBarHeight = readingRatio * colHeight;
         ColumnBarTopY = colBottom - ColumnBarHeight;
         ColumnLiveLineY = ColumnBarTopY;
 
-        ColumnUslY = Math.Clamp(colBottom - ((((double)effectiveUsl - sMin) / span) * colHeight), colTop, colBottom);
-        ColumnWarnHighY = Math.Clamp(colBottom - ((((double)warnUpper - sMin) / span) * colHeight), colTop, colBottom);
-        ColumnWarnLowY = Math.Clamp(colBottom - ((((double)warnLower - sMin) / span) * colHeight), colTop, colBottom);
-        ColumnLslY = Math.Clamp(colBottom - ((((double)effectiveLsl - sMin) / span) * colHeight), colTop, colBottom);
-        ColumnUslLabelTopY = ColumnUslY - 6.0;
-        ColumnLslLabelTopY = ColumnLslY - 6.0;
+        DialScaleMin = sMin;
+        DialScaleMax = sMax;
+        DialLsl = (double)effectiveLsl;
+        DialUsl = (double)effectiveUsl;
+        DialWarnLow = (double)warnLower;
+        DialWarnHigh = (double)warnUpper;
+        DialValue = (double)valueToDisplay;
 
-        ColumnScaleMaxText = Math.Abs(sMax) >= 1000 ? $"{sMax:+0.00E0;-0.00E0;0.00E0}" : $"{sMax:F4}";
-        ColumnScaleMinText = Math.Abs(sMin) >= 1000 ? $"{sMin:+0.00E0;-0.00E0;0.00E0}" : $"{sMin:F4}";
+        double targetUslY = Math.Clamp(colBottom - ((((double)effectiveUsl - sMin) / span) * colHeight), colTop, colBottom);
+        if (Math.Abs(ColumnUslY - targetUslY) > 0.1)
+        {
+            ColumnUslY = targetUslY;
+            ColumnUslLabelTopY = targetUslY - 6.0;
+        }
+
+        double targetWarnHighY = Math.Clamp(colBottom - ((((double)warnUpper - sMin) / span) * colHeight), colTop, colBottom);
+        if (Math.Abs(ColumnWarnHighY - targetWarnHighY) > 0.1)
+        {
+            ColumnWarnHighY = targetWarnHighY;
+        }
+
+        double targetWarnLowY = Math.Clamp(colBottom - ((((double)warnLower - sMin) / span) * colHeight), colTop, colBottom);
+        if (Math.Abs(ColumnWarnLowY - targetWarnLowY) > 0.1)
+        {
+            ColumnWarnLowY = targetWarnLowY;
+        }
+
+        double targetLslY = Math.Clamp(colBottom - ((((double)effectiveLsl - sMin) / span) * colHeight), colTop, colBottom);
+        if (Math.Abs(ColumnLslY - targetLslY) > 0.1)
+        {
+            ColumnLslY = targetLslY;
+            ColumnLslLabelTopY = targetLslY - 6.0;
+        }
+
+        string maxText = Math.Abs(sMax) >= 1000 ? $"{sMax:+0.00E0;-0.00E0;0.00E0}" : $"{sMax:F4}";
+        if (ColumnScaleMaxText != maxText) ColumnScaleMaxText = maxText;
+
+        string minText = Math.Abs(sMin) >= 1000 ? $"{sMin:+0.00E0;-0.00E0;0.00E0}" : $"{sMin:F4}";
+        if (ColumnScaleMinText != minText) ColumnScaleMinText = minText;
 
         double val75 = sMin + 0.75 * span;
         double val25 = sMin + 0.25 * span;

@@ -11,7 +11,7 @@ public class DimensionConfig
     public bool IsStandardScale { get; set; } = true;      // true = Standard, false = Sliding Scale
     public double ScaleMax { get; set; } = 5.0;
     public double ScaleMin { get; set; } = -5.0;
-    public int Resolution { get; set; } = 4;
+    public int Resolution { get; set; } = 3;
     public double Preset { get; set; }
     public string Colour { get; set; } = "#2E7D32";        // Green
 

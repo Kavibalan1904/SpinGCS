@@ -37,7 +37,7 @@ public class MeasurementService : IMeasurementService
         return await _unitOfWork.Batches.GetActiveBatchAsync(ct);
     }
 
-    public async Task<Batch> StartBatchAsync(int partId, string lot, string shift, int userId, CancellationToken ct = default)
+    public async Task<Batch> StartBatchAsync(int partId, string lot, string shift, int userId, string scannerId = "", CancellationToken ct = default)
     {
         var existing = await _unitOfWork.Batches.GetActiveBatchAsync(ct);
         if (existing != null)
@@ -53,6 +53,7 @@ public class MeasurementService : IMeasurementService
             PartId = partId,
             Lot = string.IsNullOrWhiteSpace(lot) ? "LOT-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmm", System.Globalization.CultureInfo.InvariantCulture) : lot.Trim(),
             Shift = string.IsNullOrWhiteSpace(shift) ? "Shift 1" : shift.Trim(),
+            ScannerId = scannerId?.Trim() ?? string.Empty,
             UserId = userId,
             StartUtc = DateTime.UtcNow,
             CreatedAtUtc = DateTime.UtcNow
@@ -74,6 +75,7 @@ public class MeasurementService : IMeasurementService
                 saved.PartId,
                 saved.Lot,
                 saved.Shift,
+                saved.ScannerId,
                 saved.StartUtc
             })
         };

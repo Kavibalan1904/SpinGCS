@@ -7,6 +7,7 @@ using SpinGCS.Application.Calibrations;
 using SpinGCS.Application.Services;
 using SpinGCS.Domain.Common;
 using SpinGCS.Domain.Entities;
+using SpinGCS.Domain.Enums;
 using DomainCalibration = SpinGCS.Domain.Entities.Calibration;
 
 namespace SpinGCS.App.ViewModels.Pages;
@@ -117,6 +118,8 @@ public partial class CalibrationViewModel : ViewModelBase
     [ObservableProperty]
     private string _overrideStatusMessage = string.Empty;
 
+    public bool CanCalibrate => _sessionService.HasPermission(PermissionKind.Calibrate);
+
     public CalibrationViewModel(
         ICalibrationService calibrationService,
         IAcquisitionEngine acquisitionEngine,
@@ -126,6 +129,7 @@ public partial class CalibrationViewModel : ViewModelBase
         _acquisitionEngine = acquisitionEngine;
         _sessionService = sessionService;
 
+        _sessionService.CurrentUserChanged += (_, _) => OnPropertyChanged(nameof(CanCalibrate));
         _ = RefreshChannelsAsync();
     }
 
@@ -181,6 +185,11 @@ public partial class CalibrationViewModel : ViewModelBase
     [RelayCommand]
     public void StartWizard()
     {
+        if (!CanCalibrate)
+        {
+            ValidationMessage = "Calibration settings are restricted to Admin or authorized users.";
+            return;
+        }
         if (SelectedChannelItem == null) return;
         HasLowMasterCaptured = false;
         HasMidMasterCaptured = false;
@@ -317,6 +326,11 @@ public partial class CalibrationViewModel : ViewModelBase
     [RelayCommand]
     public async Task AcceptCalibrationAsync()
     {
+        if (!CanCalibrate)
+        {
+            ValidationMessage = "Calibration settings are restricted to Admin or authorized users.";
+            return;
+        }
         if (SelectedChannelItem == null || !IsSensitivityWithinTolerance) return;
 
         string modeLabel = HasMidMasterCaptured ? "3-Point Linearity" : "2-Point";
@@ -372,6 +386,11 @@ public partial class CalibrationViewModel : ViewModelBase
     [RelayCommand]
     public async Task PerformQuickZeroAsync()
     {
+        if (!CanCalibrate)
+        {
+            QuickZeroStatusMessage = "Calibration settings are restricted to Admin or authorized users.";
+            return;
+        }
         if (SelectedChannelItem == null) return;
 
         var confirmResult = System.Windows.MessageBox.Show(
@@ -411,6 +430,11 @@ public partial class CalibrationViewModel : ViewModelBase
     [RelayCommand]
     public async Task AuthorizeSupervisorOverrideAsync()
     {
+        if (!CanCalibrate)
+        {
+            OverrideStatusMessage = "Calibration settings are restricted to Admin or authorized users.";
+            return;
+        }
         if (SelectedChannelItem == null) return;
         int supervisorId = _sessionService.CurrentUser?.Id ?? 1;
 

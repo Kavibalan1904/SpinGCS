@@ -80,87 +80,92 @@ public partial class App : System.Windows.Application
 
             string dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "spingcs.db");
             Log.Information("Using SQLite database at {DbPath}", dbPath);
-            splash.UpdateStatus("Configuring services & metrology database...", 25);
 
-            _host = Host.CreateDefaultBuilder()
-                .UseSerilog()
-                .ConfigureServices((_, services) =>
-                {
-                    // Persistence
-                    services.AddDbContext<SpinGcsDbContext>(options =>
-                        options.UseSqlite($"Data Source={dbPath}"));
-                    services.AddScoped<IUnitOfWork, UnitOfWork>();
-
-                    // Driver Factory & Acquisition
-                    services.AddSingleton<IProbeDriverFactory, ProbeDriverFactory>();
-                    services.AddSingleton<IAcquisitionEngine, AcquisitionEngine>();
-
-                    // Core Application Services
-                    services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
-                    services.AddSingleton<IAppSessionService, AppSessionService>();
-                    services.AddScoped<IAuthService, AuthService>();
-                    services.AddScoped<IAuditService, AuditService>();
-                    services.AddScoped<ICalibrationService, CalibrationService>();
-                    services.AddScoped<IDeviceManagementService, DeviceManagementService>();
-                    services.AddScoped<IPartService, PartService>();
-                    services.AddSingleton<IPartScreenLayoutService, PartScreenLayoutService>();
-                    services.AddSingleton<IUserPreferencesService, UserPreferencesService>();
-                    services.AddScoped<IMeasurementService, MeasurementService>();
-                    services.AddScoped<ISpcAnalysisService, SpcAnalysisService>();
-                    services.AddScoped<IReportService, ReportService>();
-                    services.AddScoped<IDatabaseBackupService, SqliteBackupService>();
-
-                    // ViewModels
-                    services.AddSingleton<ShellViewModel>();
-                    services.AddTransient<DimensionEditorViewModel>();
-                    services.AddTransient<MeasureViewModel>();
-                    services.AddTransient<ChartsViewModel>();
-                    services.AddTransient<PartsViewModel>();
-                    services.AddTransient<CalibrationViewModel>();
-                    services.AddTransient<DevicesViewModel>();
-                    services.AddSingleton<ReportsViewModel>();
-                    services.AddSingleton<AuditViewModel>();
-                    services.AddSingleton<SettingsViewModel>();
-
-                    // Views
-                    services.AddSingleton<MainWindow>();
-                })
-                .Build();
-
-            splash.UpdateStatus("Starting application host...", 45);
-            await _host.StartAsync();
-
-            splash.UpdateStatus("Verifying database schema & default configuration...", 60);
-            // Ensure database is initialized with default admin and simulator device
-            using (var scope = _host.Services.CreateScope())
+            await Task.Run(async () =>
             {
-                var db = scope.ServiceProvider.GetRequiredService<SpinGcsDbContext>();
-                await DatabaseInitializer.InitializeAsync(db);
+                splash.UpdateStatus("Configuring services & metrology database...", 25);
 
-                splash.UpdateStatus("Initializing acquisition engine & probe drivers...", 75);
-                // Start real-time acquisition engine across all enabled devices and channels
-                var acq = _host.Services.GetRequiredService<IAcquisitionEngine>();
-                var devices = await db.Devices.Where(d => d.Enabled).ToListAsync();
-                var channels = await db.Channels.ToListAsync();
-                var calibrations = await db.Calibrations.Where(c => c.IsActive).ToListAsync();
-                if (devices.Count > 0 && channels.Count > 0)
+                _host = Host.CreateDefaultBuilder()
+                    .UseSerilog()
+                    .ConfigureServices((_, services) =>
+                    {
+                        // Persistence
+                        services.AddDbContext<SpinGcsDbContext>(options =>
+                            options.UseSqlite($"Data Source={dbPath}"));
+                        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+                        // Driver Factory & Acquisition
+                        services.AddSingleton<IProbeDriverFactory, ProbeDriverFactory>();
+                        services.AddSingleton<IAcquisitionEngine, AcquisitionEngine>();
+
+                        // Core Application Services
+                        services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
+                        services.AddSingleton<IAppSessionService, AppSessionService>();
+                        services.AddScoped<IAuthService, AuthService>();
+                        services.AddScoped<IAuditService, AuditService>();
+                        services.AddScoped<ICalibrationService, CalibrationService>();
+                        services.AddScoped<IDeviceManagementService, DeviceManagementService>();
+                        services.AddScoped<IPartService, PartService>();
+                        services.AddSingleton<IPartScreenLayoutService, PartScreenLayoutService>();
+                        services.AddSingleton<IUserPreferencesService, UserPreferencesService>();
+                        services.AddScoped<IMeasurementService, MeasurementService>();
+                        services.AddScoped<ISpcAnalysisService, SpcAnalysisService>();
+                        services.AddScoped<IReportService, ReportService>();
+                        services.AddScoped<IDatabaseBackupService, SqliteBackupService>();
+
+                        // ViewModels
+                        services.AddSingleton<ShellViewModel>();
+                        services.AddTransient<DimensionEditorViewModel>();
+                        services.AddSingleton<MeasureViewModel>();
+                        services.AddSingleton<VisualGaugeViewModel>();
+                        services.AddTransient<ChartsViewModel>();
+                        services.AddTransient<PartsViewModel>();
+                        services.AddTransient<CalibrationViewModel>();
+                        services.AddTransient<DevicesViewModel>();
+                        services.AddSingleton<ReportsViewModel>();
+                        services.AddSingleton<AuditViewModel>();
+                        services.AddSingleton<SettingsViewModel>();
+
+                        // Views
+                        services.AddSingleton<MainWindow>();
+                    })
+                    .Build();
+
+                splash.UpdateStatus("Starting application host...", 45);
+                await _host.StartAsync();
+
+                splash.UpdateStatus("Verifying database schema & default configuration...", 60);
+                // Ensure database is initialized with default admin and simulator device
+                using (var scope = _host.Services.CreateScope())
                 {
-                    await acq.StartAsync(devices, channels, calibrations);
-                    Log.Information("Acquisition engine started successfully with {ChannelCount} channels across {DeviceCount} devices.",
-                        channels.Count, devices.Count);
+                    var db = scope.ServiceProvider.GetRequiredService<SpinGcsDbContext>();
+                    await DatabaseInitializer.InitializeAsync(db);
+
+                    splash.UpdateStatus("Initializing acquisition engine & probe drivers...", 75);
+                    // Start real-time acquisition engine across all enabled devices and channels
+                    var acq = _host.Services.GetRequiredService<IAcquisitionEngine>();
+                    var devices = await db.Devices.Where(d => d.Enabled).ToListAsync();
+                    var channels = await db.Channels.ToListAsync();
+                    var calibrations = await db.Calibrations.Where(c => c.IsActive).ToListAsync();
+                    if (devices.Count > 0 && channels.Count > 0)
+                    {
+                        await acq.StartAsync(devices, channels, calibrations);
+                        Log.Information("Acquisition engine started successfully with {ChannelCount} channels across {DeviceCount} devices.",
+                            channels.Count, devices.Count);
+                    }
                 }
-            }
+            });
 
             splash.UpdateStatus("Loading main workspace & measurement layout...", 90);
-            var mainWindow = _host.Services.GetRequiredService<MainWindow>();
+            var mainWindow = _host!.Services.GetRequiredService<MainWindow>();
             MainWindow = mainWindow;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
 
             splash.UpdateStatus("Ready.", 100);
-            await Task.Delay(400); // Smooth visual finish so user sees 100% completion
+            await Task.Delay(350); // Smooth visual finish so user sees 100% completion
 
             mainWindow.Show();
-            splash.Close();
+            await splash.FadeOutAndCloseAsync();
             Log.Information("Spin GCS MainWindow displayed successfully.");
         }
         catch (Exception ex)
@@ -176,6 +181,30 @@ public partial class App : System.Windows.Application
     {
         if (_host != null)
         {
+            try
+            {
+                using var scope = _host.Services.CreateScope();
+                var measService = scope.ServiceProvider.GetService<IMeasurementService>();
+                var sessionService = scope.ServiceProvider.GetService<IAppSessionService>();
+                if (measService != null)
+                {
+                    var activeBatch = await measService.GetActiveBatchAsync();
+                    if (activeBatch != null)
+                    {
+                        await measService.EndBatchAsync(activeBatch.Id, sessionService?.CurrentUser?.Id ?? 1);
+                    }
+                }
+
+                var prefsService = scope.ServiceProvider.GetService<IUserPreferencesService>();
+                var backupService = scope.ServiceProvider.GetService<IDatabaseBackupService>();
+                if (prefsService?.Current.AutoBackupOnExit == true && backupService != null)
+                {
+                    string backupDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Backups");
+                    await backupService.BackupDatabaseAsync(backupDir);
+                }
+            }
+            catch { }
+
             var acq = _host.Services.GetService<IAcquisitionEngine>();
             if (acq != null)
             {

@@ -26,6 +26,20 @@ public static class SpcCalculations
         return max - min;
     }
 
+    public static (double Min, double Max) CalculateMinMax(IReadOnlyList<double> values)
+    {
+        if (values.Count == 0) return (0.0, 0.0);
+        double min = values[0];
+        double max = values[0];
+        for (int i = 1; i < values.Count; i++)
+        {
+            double v = values[i];
+            if (v < min) min = v;
+            if (v > max) max = v;
+        }
+        return (min, max);
+    }
+
     public static double CalculateSampleStdDev(IReadOnlyList<double> values)
     {
         if (values.Count < 2) return 0.0;

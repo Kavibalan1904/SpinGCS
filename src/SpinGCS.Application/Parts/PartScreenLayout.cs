@@ -4,17 +4,49 @@ using System.Text.Json;
 
 namespace SpinGCS.Application.Parts;
 
+public class ProbeOverlayItem
+{
+    public int CharacteristicId { get; set; }
+    public string VisualFormat { get; set; } = "Horizontal";
+    public double XPercent { get; set; } = 0.5;
+    public double YPercent { get; set; } = 0.5;
+    public double Width { get; set; } = 190.0;
+    public double Height { get; set; } = 74.0;
+    public bool HasPointer { get; set; }
+    public double TargetXPercent { get; set; } = 0.5;
+    public double TargetYPercent { get; set; } = 0.5;
+    public double Scale { get; set; } = 1.0;
+
+    public ProbeOverlayItem Clone() => new()
+    {
+        CharacteristicId = CharacteristicId,
+        VisualFormat = VisualFormat,
+        XPercent = XPercent,
+        YPercent = YPercent,
+        Width = Width,
+        Height = Height,
+        HasPointer = HasPointer,
+        TargetXPercent = TargetXPercent,
+        TargetYPercent = TargetYPercent,
+        Scale = Scale
+    };
+}
+
 public class PartScreenLayout
 {
     public int VerticalBarsCount { get; set; } = 8;
     public int HorizontalBarsCount { get; set; } = 8;
     public int NumericReadoutCount { get; set; } = 8;
+    public string? BackgroundImagePath { get; set; }
+    public List<ProbeOverlayItem> ProbeOverlays { get; set; } = [];
 
     public PartScreenLayout Clone() => new()
     {
         VerticalBarsCount = VerticalBarsCount,
         HorizontalBarsCount = HorizontalBarsCount,
-        NumericReadoutCount = NumericReadoutCount
+        NumericReadoutCount = NumericReadoutCount,
+        BackgroundImagePath = BackgroundImagePath,
+        ProbeOverlays = ProbeOverlays.Select(p => p.Clone()).ToList()
     };
 }
 

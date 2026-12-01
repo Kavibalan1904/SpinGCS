@@ -78,6 +78,22 @@ public class RangeChartControl : FrameworkElement
     private static readonly Typeface MonoTypeface = new("Consolas");
     private static readonly Typeface MonoBoldTypeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
+    private static readonly SolidColorBrush BgBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(250, 250, 250)));
+    private static readonly Pen BorderPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(224, 224, 224)), 1.0));
+    private static readonly SolidColorBrush PlotBgBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(255, 255, 255)));
+    private static readonly Pen PlotBorderPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(200, 200, 200)), 1.0));
+    private static readonly Pen UclPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(229, 57, 53)), 2.0) { DashStyle = new DashStyle(new double[] { 4, 2 }, 0) });
+    private static readonly Pen ClPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(46, 125, 50)), 2.0));
+    private static readonly Pen LinePen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(0, 137, 123)), 2.0));
+    private static readonly SolidColorBrush NodeBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(0, 137, 123)));
+    private static readonly Pen NodeBorderPen = FreezePen(new Pen(Brushes.White, 1.5));
+    private static readonly SolidColorBrush TextDarkBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(33, 33, 33)));
+    private static readonly SolidColorBrush TextUclBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(198, 40, 40)));
+    private static readonly SolidColorBrush TextClBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(46, 125, 50)));
+
+    private static SolidColorBrush FreezeBrush(SolidColorBrush b) { b.Freeze(); return b; }
+    private static Pen FreezePen(Pen p) { p.Freeze(); return p; }
+
     private readonly List<(Point ScreenPos, int Index, double Value)> _cachedPoints = new();
     private int _hoveredIndex = -1;
     private double _lastLeftMargin;
@@ -157,11 +173,7 @@ public class RangeChartControl : FrameworkElement
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
         // Background
-        var bgBrush = new SolidColorBrush(Color.FromRgb(250, 250, 250));
-        bgBrush.Freeze();
-        var borderPen = new Pen(new SolidColorBrush(Color.FromRgb(224, 224, 224)), 1.0);
-        borderPen.Freeze();
-        drawingContext.DrawRoundedRectangle(bgBrush, borderPen, new Rect(0, 0, w, h), 4, 4);
+        drawingContext.DrawRoundedRectangle(BgBrush, BorderPen, new Rect(0, 0, w, h), 4, 4);
 
         // Determine points and limits
         IReadOnlyList<double> points;
@@ -217,11 +229,7 @@ public class RangeChartControl : FrameworkElement
         double MapX(int index, int count) => leftMargin + (count <= 1 ? plotW / 2.0 : ((double)index / (count - 1)) * plotW);
 
         // Plot Area Background
-        var plotBgBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-        plotBgBrush.Freeze();
-        var plotBorderPen = new Pen(new SolidColorBrush(Color.FromRgb(200, 200, 200)), 1.0);
-        plotBorderPen.Freeze();
-        drawingContext.DrawRectangle(plotBgBrush, plotBorderPen, new Rect(leftMargin, topMargin, plotW, plotH));
+        drawingContext.DrawRectangle(PlotBgBrush, PlotBorderPen, new Rect(leftMargin, topMargin, plotW, plotH));
 
         // Title
         var titleText = new FormattedText(
@@ -230,7 +238,7 @@ public class RangeChartControl : FrameworkElement
             FlowDirection.LeftToRight,
             BoldTypeface,
             12.0,
-            new SolidColorBrush(Color.FromRgb(33, 33, 33)),
+            TextDarkBrush,
             dpi);
         drawingContext.DrawText(titleText, new Point(leftMargin, 8));
 
@@ -239,12 +247,7 @@ public class RangeChartControl : FrameworkElement
         // Draw Limits: RUCL, RBar, RLCL
         // 1. RUCL
         double ruclY = MapY(rucl);
-        var uclPen = new Pen(new SolidColorBrush(Color.FromRgb(229, 57, 53)), 2.0)
-        {
-            DashStyle = new DashStyle(new double[] { 4, 2 }, 0)
-        };
-        uclPen.Freeze();
-        drawingContext.DrawLine(uclPen, new Point(leftMargin, ruclY), new Point(leftMargin + plotW, ruclY));
+        drawingContext.DrawLine(UclPen, new Point(leftMargin, ruclY), new Point(leftMargin + plotW, ruclY));
 
         var uclLabel = new FormattedText(
             $"UCL_R: {rucl.ToString(numFmt, CultureInfo.InvariantCulture)}",
@@ -252,15 +255,13 @@ public class RangeChartControl : FrameworkElement
             FlowDirection.LeftToRight,
             MonoTypeface,
             9.5,
-            new SolidColorBrush(Color.FromRgb(198, 40, 40)),
+            TextUclBrush,
             dpi);
         drawingContext.DrawText(uclLabel, new Point(leftMargin + plotW + 6, ruclY - 6));
 
         // 2. R-Bar
         double rbarY = MapY(rbar);
-        var clPen = new Pen(new SolidColorBrush(Color.FromRgb(46, 125, 50)), 2.0);
-        clPen.Freeze();
-        drawingContext.DrawLine(clPen, new Point(leftMargin, rbarY), new Point(leftMargin + plotW, rbarY));
+        drawingContext.DrawLine(ClPen, new Point(leftMargin, rbarY), new Point(leftMargin + plotW, rbarY));
 
         var rbarLabel = new FormattedText(
             $"R̄:     {rbar.ToString(numFmt, CultureInfo.InvariantCulture)}",
@@ -268,7 +269,7 @@ public class RangeChartControl : FrameworkElement
             FlowDirection.LeftToRight,
             MonoTypeface,
             9.5,
-            new SolidColorBrush(Color.FromRgb(46, 125, 50)),
+            TextClBrush,
             dpi);
         drawingContext.DrawText(rbarLabel, new Point(leftMargin + plotW + 6, rbarY - 6));
 
@@ -276,12 +277,7 @@ public class RangeChartControl : FrameworkElement
         if (rlcl > 0)
         {
             double rlclY = MapY(rlcl);
-            var lclPen = new Pen(new SolidColorBrush(Color.FromRgb(229, 57, 53)), 2.0)
-            {
-                DashStyle = new DashStyle(new double[] { 4, 2 }, 0)
-            };
-            lclPen.Freeze();
-            drawingContext.DrawLine(lclPen, new Point(leftMargin, rlclY), new Point(leftMargin + plotW, rlclY));
+            drawingContext.DrawLine(UclPen, new Point(leftMargin, rlclY), new Point(leftMargin + plotW, rlclY));
 
             var lclLabel = new FormattedText(
                 $"LCL_R: {rlcl.ToString(numFmt, CultureInfo.InvariantCulture)}",
@@ -289,15 +285,12 @@ public class RangeChartControl : FrameworkElement
                 FlowDirection.LeftToRight,
                 MonoTypeface,
                 9.5,
-                new SolidColorBrush(Color.FromRgb(198, 40, 40)),
+                TextUclBrush,
                 dpi);
             drawingContext.DrawText(lclLabel, new Point(leftMargin + plotW + 6, rlclY - 6));
         }
 
         // Draw Connected Polyline
-        var linePen = new Pen(new SolidColorBrush(Color.FromRgb(0, 137, 123)), 2.0); // Teal
-        linePen.Freeze();
-
         Point? prevPoint = null;
         for (int i = 0; i < points.Count; i++)
         {
@@ -307,23 +300,18 @@ public class RangeChartControl : FrameworkElement
 
             if (prevPoint.HasValue)
             {
-                drawingContext.DrawLine(linePen, prevPoint.Value, curPoint);
+                drawingContext.DrawLine(LinePen, prevPoint.Value, curPoint);
             }
             prevPoint = curPoint;
         }
 
         // Draw Nodes
-        var nodeBrush = new SolidColorBrush(Color.FromRgb(0, 137, 123));
-        nodeBrush.Freeze();
-        var nodeBorderPen = new Pen(Brushes.White, 1.5);
-        nodeBorderPen.Freeze();
-
         for (int i = 0; i < points.Count; i++)
         {
             double px = MapX(i, points.Count);
             double py = MapY(points[i]);
             _cachedPoints.Add((new Point(px, py), i, points[i]));
-            drawingContext.DrawEllipse(nodeBrush, nodeBorderPen, new Point(px, py), 4.0, 4.0);
+            drawingContext.DrawEllipse(NodeBrush, NodeBorderPen, new Point(px, py), 4.0, 4.0);
 
             // X-Axis Subgroup Number Labels
             int stepInterval = Math.Max(1, points.Count / 15);
@@ -339,7 +327,7 @@ public class RangeChartControl : FrameworkElement
                     dpi);
                 drawingContext.DrawText(xLabel, new Point(px - (xLabel.Width / 2.0), topMargin + plotH + 5));
 
-                drawingContext.DrawLine(plotBorderPen, new Point(px, topMargin + plotH), new Point(px, topMargin + plotH + 3));
+                drawingContext.DrawLine(PlotBorderPen, new Point(px, topMargin + plotH), new Point(px, topMargin + plotH + 3));
             }
         }
 

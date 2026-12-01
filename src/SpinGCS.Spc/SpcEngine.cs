@@ -164,16 +164,24 @@ public static class SpcEngine
         if (subgroupSize > 1)
         {
             // Subgrouped: R-bar / d2
-            var subgroups = new List<List<double>>();
-            for (int i = 0; i < values.Count; i += subgroupSize)
+            int completeSubgroups = values.Count / subgroupSize;
+            if (completeSubgroups > 0)
             {
-                var group = values.Skip(i).Take(subgroupSize).ToList();
-                if (group.Count == subgroupSize) subgroups.Add(group);
-            }
-            if (subgroups.Count > 0)
-            {
-                var ranges = subgroups.Select(g => SpcCalculations.CalculateRange(g)).ToList();
-                double rBar = SpcCalculations.CalculateMean(ranges);
+                double sumRanges = 0.0;
+                for (int s = 0; s < completeSubgroups; s++)
+                {
+                    int offset = s * subgroupSize;
+                    double gMin = values[offset];
+                    double gMax = values[offset];
+                    for (int j = 1; j < subgroupSize; j++)
+                    {
+                        double gVal = values[offset + j];
+                        if (gVal < gMin) gMin = gVal;
+                        if (gVal > gMax) gMax = gVal;
+                    }
+                    sumRanges += (gMax - gMin);
+                }
+                double rBar = sumRanges / completeSubgroups;
                 double d2 = SpcConstants.GetFactors(subgroupSize).D2;
                 stdDevWithin = rBar / d2;
             }
@@ -185,9 +193,13 @@ public static class SpcEngine
         else
         {
             // Single readings: MR-bar / d2 (d2 = 1.128)
-            var mr = new List<double>();
-            for (int i = 1; i < values.Count; i++) mr.Add(Math.Abs(values[i] - values[i - 1]));
-            double mrBar = mr.Count > 0 ? SpcCalculations.CalculateMean(mr) : 0.0;
+            double sumMr = 0.0;
+            int mrCount = values.Count - 1;
+            for (int i = 1; i < values.Count; i++)
+            {
+                sumMr += Math.Abs(values[i] - values[i - 1]);
+            }
+            double mrBar = mrCount > 0 ? (sumMr / mrCount) : 0.0;
             stdDevWithin = mrBar / 1.128;
         }
 
@@ -206,21 +218,35 @@ public static class SpcEngine
         double ppl = (mean - lsl) / (3.0 * stdDevOverall);
         double ppk = Math.Min(ppu, ppl);
 
-        // Histogram calculation
-        double minVal = Math.Min(lsl, values.Min());
-        double maxVal = Math.Max(usl, values.Max());
+        // Histogram calculation in single pass
+        (double minSample, double maxSample) = SpcCalculations.CalculateMinMax(values);
+        double minVal = Math.Min(lsl, minSample);
+        double maxVal = Math.Max(usl, maxSample);
         double span = (maxVal - minVal) * 1.05;
+        if (span < 1e-12) span = 1.0;
         double start = minVal - (span * 0.025);
         double binWidth = span / binCount;
+        double invBinWidth = 1.0 / binWidth;
 
-        var bins = new List<HistogramBin>();
+        int[] binCounts = new int[binCount];
+        for (int i = 0; i < values.Count; i++)
+        {
+            double v = values[i];
+            int b = (int)((v - start) * invBinWidth);
+            if (b < 0) b = 0;
+            else if (b >= binCount) b = binCount - 1;
+            binCounts[b]++;
+        }
+
+        var bins = new List<HistogramBin>(binCount);
+        double invTotal = 1.0 / values.Count;
         for (int b = 0; b < binCount; b++)
         {
             double bLow = start + b * binWidth;
             double bHigh = bLow + binWidth;
-            double mid = (bLow + bHigh) / 2.0;
-            int count = values.Count(v => v >= bLow && (b == binCount - 1 ? v <= bHigh : v < bHigh));
-            double relFreq = (double)count / values.Count;
+            double mid = (bLow + bHigh) * 0.5;
+            int count = binCounts[b];
+            double relFreq = count * invTotal;
             bins.Add(new HistogramBin(bLow, bHigh, mid, count, relFreq));
         }
 
@@ -260,13 +286,22 @@ public static class SpcEngine
         var violations = new List<RunRuleViolation>();
         if (points == null || points.Count == 0 || sigma <= 1e-12) return violations;
 
+        // Pre-calculate zone boundaries
+        double threeSigma = 3.0 * sigma;
+        double twoSigma = 2.0 * sigma;
+        double oneSigma = 1.0 * sigma;
+        double zoneAPos = center + twoSigma;
+        double zoneANeg = center - twoSigma;
+        double zoneBPos = center + oneSigma;
+        double zoneBNeg = center - oneSigma;
+
         for (int i = 0; i < points.Count; i++)
         {
             double val = points[i];
             double dev = Math.Abs(val - center);
 
             // Rule 1: 1 point beyond 3 sigma
-            if (dev > 3.0 * sigma)
+            if (dev > threeSigma)
             {
                 violations.Add(new RunRuleViolation(
                     RunRuleType.Rule1_PointBeyond3Sigma, i, val,
@@ -280,8 +315,10 @@ public static class SpcEngine
                 bool allBelow = true;
                 for (int k = i - 8; k <= i; k++)
                 {
-                    if (points[k] <= center) allAbove = false;
-                    if (points[k] >= center) allBelow = false;
+                    double pk = points[k];
+                    if (pk <= center) allAbove = false;
+                    if (pk >= center) allBelow = false;
+                    if (!allAbove && !allBelow) break;
                 }
                 if (allAbove || allBelow)
                 {
@@ -298,8 +335,11 @@ public static class SpcEngine
                 bool decreasing = true;
                 for (int k = i - 5; k < i; k++)
                 {
-                    if (points[k + 1] <= points[k]) increasing = false;
-                    if (points[k + 1] >= points[k]) decreasing = false;
+                    double pCurr = points[k + 1];
+                    double pPrev = points[k];
+                    if (pCurr <= pPrev) increasing = false;
+                    if (pCurr >= pPrev) decreasing = false;
+                    if (!increasing && !decreasing) break;
                 }
                 if (increasing || decreasing)
                 {
@@ -334,8 +374,9 @@ public static class SpcEngine
                 int belowCount = 0;
                 for (int k = i - 2; k <= i; k++)
                 {
-                    if (points[k] > center + 2.0 * sigma) aboveCount++;
-                    if (points[k] < center - 2.0 * sigma) belowCount++;
+                    double pk = points[k];
+                    if (pk > zoneAPos) aboveCount++;
+                    if (pk < zoneANeg) belowCount++;
                 }
                 if (aboveCount >= 2 || belowCount >= 2)
                 {
@@ -352,8 +393,9 @@ public static class SpcEngine
                 int belowCount = 0;
                 for (int k = i - 4; k <= i; k++)
                 {
-                    if (points[k] > center + 1.0 * sigma) aboveCount++;
-                    if (points[k] < center - 1.0 * sigma) belowCount++;
+                    double pk = points[k];
+                    if (pk > zoneBPos) aboveCount++;
+                    if (pk < zoneBNeg) belowCount++;
                 }
                 if (aboveCount >= 4 || belowCount >= 4)
                 {
@@ -369,7 +411,7 @@ public static class SpcEngine
                 bool allInZoneC = true;
                 for (int k = i - 14; k <= i; k++)
                 {
-                    if (Math.Abs(points[k] - center) >= 1.0 * sigma) { allInZoneC = false; break; }
+                    if (Math.Abs(points[k] - center) >= oneSigma) { allInZoneC = false; break; }
                 }
                 if (allInZoneC)
                 {
@@ -385,7 +427,7 @@ public static class SpcEngine
                 bool allOutsideC = true;
                 for (int k = i - 7; k <= i; k++)
                 {
-                    if (Math.Abs(points[k] - center) <= 1.0 * sigma) { allOutsideC = false; break; }
+                    if (Math.Abs(points[k] - center) <= oneSigma) { allOutsideC = false; break; }
                 }
                 if (allOutsideC)
                 {

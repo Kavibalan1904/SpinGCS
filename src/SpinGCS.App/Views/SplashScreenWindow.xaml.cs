@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media.Animation;
 
 namespace SpinGCS.App.Views;
@@ -15,12 +16,12 @@ public partial class SplashScreenWindow : Window
     {
         if (TryFindResource("RotateLogoStoryboard") is Storyboard rotateSb)
         {
-            rotateSb.Begin();
+            rotateSb.Begin(this, isControllable: true);
         }
 
         if (TryFindResource("PulseGlowStoryboard") is Storyboard pulseSb)
         {
-            pulseSb.Begin();
+            pulseSb.Begin(this, isControllable: true);
         }
     }
 
@@ -28,12 +29,48 @@ public partial class SplashScreenWindow : Window
     {
         if (!Dispatcher.CheckAccess())
         {
-            Dispatcher.Invoke(() => UpdateStatus(message, percent));
+            Dispatcher.BeginInvoke(() => UpdateStatus(message, percent));
             return;
         }
 
         StatusTextBlock.Text = message;
-        StartupProgressBar.Value = Math.Clamp(percent, 0, 100);
-        PercentageTextBlock.Text = $"{(int)Math.Clamp(percent, 0, 100)}%";
+        double clamped = Math.Clamp(percent, 0, 100);
+        PercentageTextBlock.Text = $"{(int)clamped}%";
+
+        // Smoothly animate progress bar to target value
+        var anim = new DoubleAnimation
+        {
+            To = clamped,
+            Duration = TimeSpan.FromMilliseconds(280),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+        StartupProgressBar.BeginAnimation(RangeBase.ValueProperty, anim);
+    }
+
+    public async Task FadeOutAndCloseAsync()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            await Dispatcher.InvokeAsync(FadeOutAndCloseAsync);
+            return;
+        }
+
+        var fadeAnim = new DoubleAnimation
+        {
+            From = 1.0,
+            To = 0.0,
+            Duration = TimeSpan.FromMilliseconds(220),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut }
+        };
+
+        var tcs = new TaskCompletionSource();
+        fadeAnim.Completed += (_, _) =>
+        {
+            Close();
+            tcs.TrySetResult();
+        };
+
+        BeginAnimation(OpacityProperty, fadeAnim);
+        await tcs.Task;
     }
 }

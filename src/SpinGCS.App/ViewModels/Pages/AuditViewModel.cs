@@ -30,6 +30,7 @@ public partial class AuditViewModel : ViewModelBase
     public AuditViewModel(IAuditService auditService)
     {
         _auditService = auditService;
+        _ = RefreshEventsAsync();
     }
 
     [RelayCommand]

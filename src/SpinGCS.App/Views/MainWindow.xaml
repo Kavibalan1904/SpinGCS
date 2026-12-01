@@ -155,6 +155,8 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Button Command="{Binding SelectCommand}"
+                          IsEnabled="{Binding IsEnabled}"
+                          Visibility="{Binding IsEnabled, Converter={StaticResource BooleanToVisibilityConverter}}"
                           MinHeight="32"
                           Margin="2,0"
                           Padding="10,5"
@@ -201,6 +203,10 @@
                                   <Setter TargetName="TitleText" Property="FontWeight" Value="SemiBold" />
                                   <Setter TargetName="IconPath" Property="Fill" Value="{DynamicResource BrushRailTextActive}" />
                                 </DataTrigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                  <Setter Property="Opacity" Value="0.4" />
+                                  <Setter Property="Cursor" Value="Arrow" />
+                                </Trigger>
                               </ControlTemplate.Triggers>
                             </ControlTemplate>
                           </Setter.Value>

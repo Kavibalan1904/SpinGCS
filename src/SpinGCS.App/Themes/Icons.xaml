@@ -3,6 +3,9 @@
   <!-- Industrial SVG Path Vector Icons -->
   <!-- Measure (Ruler / Gauge) -->
   <Geometry x:Key="IconMeasure">M2,6 L22,6 L22,18 L2,18 Z M6,6 L6,11 M10,6 L10,9 M14,6 L14,11 M18,6 L18,9</Geometry>
+
+  <!-- Visual Gauge (Blueprint / Pin Overlay) -->
+  <Geometry x:Key="IconVisualGauge">M3,4 L21,4 L21,20 L3,20 Z M6,8 L12,8 L12,13 L6,13 Z M14,10 L18,10 M14,14 L18,14 M7,16 L17,16</Geometry>
   
   <!-- Charts (Trend / Histogram) -->
   <Geometry x:Key="IconCharts">M3,3 L3,21 L21,21 M7,17 L7,13 M12,17 L12,9 M17,17 L17,6</Geometry>

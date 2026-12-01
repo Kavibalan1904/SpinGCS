@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -36,6 +37,9 @@ public class SerialAsciiConfig
 
 public static class SerialAsciiParser
 {
+    private static readonly ConcurrentDictionary<string, Regex> RegexCache = new();
+    private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(100);
+
     public static bool TryParse(
         string rawLine,
         SerialChannelConfig channelConfig,
@@ -49,24 +53,32 @@ public static class SerialAsciiParser
         // 1. Regex Parsing
         if (!string.IsNullOrEmpty(channelConfig.RegexPattern))
         {
-            var match = Regex.Match(trimmed, channelConfig.RegexPattern);
-            if (match.Success)
+            try
             {
-                string matchStr = match.Groups["val"].Success ? match.Groups["val"].Value : match.Value;
-                if (double.TryParse(matchStr, NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
+                var regex = RegexCache.GetOrAdd(channelConfig.RegexPattern, p => new Regex(p, RegexOptions.Compiled, RegexTimeout));
+                var match = regex.Match(trimmed);
+                if (match.Success)
                 {
-                    parsedValue = val * channelConfig.Scale + channelConfig.Offset;
-                    return true;
+                    string matchStr = match.Groups["val"].Success ? match.Groups["val"].Value : match.Value;
+                    if (double.TryParse(matchStr, NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
+                    {
+                        parsedValue = val * channelConfig.Scale + channelConfig.Offset;
+                        return true;
+                    }
                 }
+            }
+            catch (Exception ex) when (ex is ArgumentException or RegexMatchTimeoutException)
+            {
+                return false;
             }
             return false;
         }
 
-        // 2. Substring Parsing
+        // 2. Substring Parsing with Spans (Zero Allocations)
         if (channelConfig.SubstringLength > 0 && channelConfig.SubstringStart + channelConfig.SubstringLength <= trimmed.Length)
         {
-            string sub = trimmed.Substring(channelConfig.SubstringStart, channelConfig.SubstringLength).Trim();
-            if (double.TryParse(sub, NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
+            var subSpan = trimmed.AsSpan(channelConfig.SubstringStart, channelConfig.SubstringLength).Trim();
+            if (double.TryParse(subSpan, NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
             {
                 parsedValue = val * channelConfig.Scale + channelConfig.Offset;
                 return true;
@@ -74,8 +86,8 @@ public static class SerialAsciiParser
             return false;
         }
 
-        // 3. Fallback direct numeric parse
-        if (double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double directVal))
+        // 3. Fallback direct numeric parse with Span
+        if (double.TryParse(trimmed.AsSpan(), NumberStyles.Float, CultureInfo.InvariantCulture, out double directVal))
         {
             parsedValue = directVal * channelConfig.Scale + channelConfig.Offset;
             return true;

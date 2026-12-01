@@ -104,6 +104,31 @@ public class HistogramChartControl : FrameworkElement
     private static readonly Typeface MonoTypeface = new("Consolas");
     private static readonly Typeface MonoBoldTypeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
+    private static readonly SolidColorBrush BgBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(250, 250, 250)));
+    private static readonly Pen BorderPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(224, 224, 224)), 1.0));
+    private static readonly SolidColorBrush PlotBgBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(255, 255, 255)));
+    private static readonly Pen PlotBorderPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(200, 200, 200)), 1.0));
+    private static readonly Pen GridPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(240, 240, 240)), 1.0));
+    private static readonly SolidColorBrush BarFillBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(66, 165, 245)));
+    private static readonly Pen BarStrokePen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(25, 118, 210)), 1.0));
+    private static readonly SolidColorBrush BarHighlightBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(33, 150, 243)));
+    private static readonly Pen BarHighlightPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(13, 71, 161)), 2.0));
+    private static readonly Pen CurvePen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(142, 36, 170)), 2.5));
+    private static readonly Pen LslPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(211, 47, 47)), 2.0) { DashStyle = new DashStyle(new double[] { 5, 3 }, 0) });
+    private static readonly Pen UslPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(211, 47, 47)), 2.0) { DashStyle = new DashStyle(new double[] { 5, 3 }, 0) });
+    private static readonly Pen NomPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(46, 125, 50)), 2.0));
+    private static readonly SolidColorBrush BadgeBgBrush = FreezeBrush(new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)));
+    private static readonly Pen BadgeBorderPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(200, 200, 200)), 1.0));
+    private static readonly SolidColorBrush TextDarkBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(33, 33, 33)));
+    private static readonly SolidColorBrush TextMutedBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(150, 150, 150)));
+    private static readonly SolidColorBrush TextLabelBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(30, 70, 120)));
+    private static readonly SolidColorBrush TextAxisBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(100, 100, 100)));
+    private static readonly SolidColorBrush TextLslBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(211, 47, 47)));
+    private static readonly SolidColorBrush TextNomBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(46, 125, 50)));
+
+    private static SolidColorBrush FreezeBrush(SolidColorBrush b) { b.Freeze(); return b; }
+    private static Pen FreezePen(Pen p) { p.Freeze(); return p; }
+
     private readonly List<(Rect Bounds, int Index, HistogramBin Bin)> _cachedBins = new();
     private int _hoveredBinIndex = -1;
     private double _lastLeftMargin;
@@ -182,11 +207,7 @@ public class HistogramChartControl : FrameworkElement
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
         // Background
-        var bgBrush = new SolidColorBrush(Color.FromRgb(250, 250, 250));
-        bgBrush.Freeze();
-        var borderPen = new Pen(new SolidColorBrush(Color.FromRgb(224, 224, 224)), 1.0);
-        borderPen.Freeze();
-        drawingContext.DrawRoundedRectangle(bgBrush, borderPen, new Rect(0, 0, w, h), 4, 4);
+        drawingContext.DrawRoundedRectangle(BgBrush, BorderPen, new Rect(0, 0, w, h), 4, 4);
 
         if (Capability == null || Capability.Bins == null || Capability.Bins.Count == 0)
         {
@@ -246,21 +267,15 @@ public class HistogramChartControl : FrameworkElement
         double MapY(double countVal) => topMargin + plotH - ((countVal / maxCountY) * plotH);
 
         // Plot Area Background
-        var plotBgBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-        plotBgBrush.Freeze();
-        var plotBorderPen = new Pen(new SolidColorBrush(Color.FromRgb(200, 200, 200)), 1.0);
-        plotBorderPen.Freeze();
-        drawingContext.DrawRectangle(plotBgBrush, plotBorderPen, new Rect(leftMargin, topMargin, plotW, plotH));
+        drawingContext.DrawRectangle(PlotBgBrush, PlotBorderPen, new Rect(leftMargin, topMargin, plotW, plotH));
 
         // Horizontal Gridlines for Counts
-        var gridPen = new Pen(new SolidColorBrush(Color.FromRgb(240, 240, 240)), 1.0);
-        gridPen.Freeze();
         int yTicks = 4;
         for (int i = 1; i <= yTicks; i++)
         {
             double countLevel = (maxCountY / yTicks) * i;
             double gy = MapY(countLevel);
-            drawingContext.DrawLine(gridPen, new Point(leftMargin, gy), new Point(leftMargin + plotW, gy));
+            drawingContext.DrawLine(GridPen, new Point(leftMargin, gy), new Point(leftMargin + plotW, gy));
 
             var countText = new FormattedText(
                 ((int)Math.Round(countLevel)).ToString(CultureInfo.InvariantCulture),
@@ -268,7 +283,7 @@ public class HistogramChartControl : FrameworkElement
                 FlowDirection.LeftToRight,
                 MonoTypeface,
                 8.5,
-                new SolidColorBrush(Color.FromRgb(150, 150, 150)),
+                TextMutedBrush,
                 dpi);
             drawingContext.DrawText(countText, new Point(leftMargin - countText.Width - 4, gy - 6));
         }
@@ -280,22 +295,12 @@ public class HistogramChartControl : FrameworkElement
             FlowDirection.LeftToRight,
             BoldTypeface,
             12.0,
-            new SolidColorBrush(Color.FromRgb(33, 33, 33)),
+            TextDarkBrush,
             dpi);
         drawingContext.DrawText(titleText, new Point(leftMargin, 8));
 
         // Draw Histogram Bars
-        var barFillBrush = new SolidColorBrush(Color.FromRgb(66, 165, 245)); // Material Blue
-        barFillBrush.Freeze();
-        var barStrokePen = new Pen(new SolidColorBrush(Color.FromRgb(25, 118, 210)), 1.0);
-        barStrokePen.Freeze();
-
         string numFmt = $"F{Math.Clamp(DecimalPlaces, 2, 5)}";
-
-        var barHighlightBrush = new SolidColorBrush(Color.FromRgb(33, 150, 243)); // Vibrant Blue
-        barHighlightBrush.Freeze();
-        var barHighlightPen = new Pen(new SolidColorBrush(Color.FromRgb(13, 71, 161)), 2.0);
-        barHighlightPen.Freeze();
 
         for (int i = 0; i < bins.Count; i++)
         {
@@ -310,7 +315,7 @@ public class HistogramChartControl : FrameworkElement
             _cachedBins.Add((new Rect(bx1 + 0.75, topMargin, barWidth, plotH), i, bin));
 
             bool isHovered = (_hoveredBinIndex == i);
-            drawingContext.DrawRectangle(isHovered ? barHighlightBrush : barFillBrush, isHovered ? barHighlightPen : barStrokePen, barRect);
+            drawingContext.DrawRectangle(isHovered ? BarHighlightBrush : BarFillBrush, isHovered ? BarHighlightPen : BarStrokePen, barRect);
 
             // Count label on top of bar
             if (bin.Count > 0)
@@ -321,7 +326,7 @@ public class HistogramChartControl : FrameworkElement
                     FlowDirection.LeftToRight,
                     BoldTypeface,
                     8.5,
-                    new SolidColorBrush(Color.FromRgb(30, 70, 120)),
+                    TextLabelBrush,
                     dpi);
                 drawingContext.DrawText(label, new Point(bx1 + (barWidth - label.Width) / 2.0, by - 12));
             }
@@ -335,7 +340,7 @@ public class HistogramChartControl : FrameworkElement
                     FlowDirection.LeftToRight,
                     MonoTypeface,
                     8.0,
-                    new SolidColorBrush(Color.FromRgb(100, 100, 100)),
+                    TextAxisBrush,
                     dpi);
                 drawingContext.DrawText(midText, new Point(bx1 + (barWidth - midText.Width) / 2.0, topMargin + plotH + 4));
             }
@@ -362,10 +367,7 @@ public class HistogramChartControl : FrameworkElement
                 }
             }
             curveGeometry.Freeze();
-
-            var curvePen = new Pen(new SolidColorBrush(Color.FromRgb(142, 36, 170)), 2.5); // Purple
-            curvePen.Freeze();
-            drawingContext.DrawGeometry(null, curvePen, curveGeometry);
+            drawingContext.DrawGeometry(null, CurvePen, curveGeometry);
         }
 
         // Draw Spec Limit Lines: LSL, Nominal, USL
@@ -375,12 +377,7 @@ public class HistogramChartControl : FrameworkElement
             double lslPx = MapX(Capability.Lsl);
             if (lslPx >= leftMargin && lslPx <= leftMargin + plotW)
             {
-                var lslPen = new Pen(new SolidColorBrush(Color.FromRgb(211, 47, 47)), 2.0)
-                {
-                    DashStyle = new DashStyle(new double[] { 5, 3 }, 0)
-                };
-                lslPen.Freeze();
-                drawingContext.DrawLine(lslPen, new Point(lslPx, topMargin), new Point(lslPx, topMargin + plotH));
+                drawingContext.DrawLine(LslPen, new Point(lslPx, topMargin), new Point(lslPx, topMargin + plotH));
 
                 var lslBadge = new FormattedText(
                     $"LSL",
@@ -388,7 +385,7 @@ public class HistogramChartControl : FrameworkElement
                     FlowDirection.LeftToRight,
                     BoldTypeface,
                     9.0,
-                    new SolidColorBrush(Color.FromRgb(211, 47, 47)),
+                    TextLslBrush,
                     dpi);
                 drawingContext.DrawText(lslBadge, new Point(lslPx - (lslBadge.Width / 2.0), topMargin + 2));
             }
@@ -397,12 +394,7 @@ public class HistogramChartControl : FrameworkElement
             double uslPx = MapX(Capability.Usl);
             if (uslPx >= leftMargin && uslPx <= leftMargin + plotW)
             {
-                var uslPen = new Pen(new SolidColorBrush(Color.FromRgb(211, 47, 47)), 2.0)
-                {
-                    DashStyle = new DashStyle(new double[] { 5, 3 }, 0)
-                };
-                uslPen.Freeze();
-                drawingContext.DrawLine(uslPen, new Point(uslPx, topMargin), new Point(uslPx, topMargin + plotH));
+                drawingContext.DrawLine(UslPen, new Point(uslPx, topMargin), new Point(uslPx, topMargin + plotH));
 
                 var uslBadge = new FormattedText(
                     $"USL",
@@ -410,7 +402,7 @@ public class HistogramChartControl : FrameworkElement
                     FlowDirection.LeftToRight,
                     BoldTypeface,
                     9.0,
-                    new SolidColorBrush(Color.FromRgb(211, 47, 47)),
+                    TextLslBrush,
                     dpi);
                 drawingContext.DrawText(uslBadge, new Point(uslPx - (uslBadge.Width / 2.0), topMargin + 2));
             }
@@ -420,9 +412,7 @@ public class HistogramChartControl : FrameworkElement
         double nomPx = MapX(Capability.Target);
         if (nomPx >= leftMargin && nomPx <= leftMargin + plotW)
         {
-            var nomPen = new Pen(new SolidColorBrush(Color.FromRgb(46, 125, 50)), 2.0);
-            nomPen.Freeze();
-            drawingContext.DrawLine(nomPen, new Point(nomPx, topMargin), new Point(nomPx, topMargin + plotH));
+            drawingContext.DrawLine(NomPen, new Point(nomPx, topMargin), new Point(nomPx, topMargin + plotH));
 
             var nomBadge = new FormattedText(
                 $"NOM",
@@ -430,7 +420,7 @@ public class HistogramChartControl : FrameworkElement
                 FlowDirection.LeftToRight,
                 BoldTypeface,
                 9.0,
-                new SolidColorBrush(Color.FromRgb(46, 125, 50)),
+                TextNomBrush,
                 dpi);
             drawingContext.DrawText(nomBadge, new Point(nomPx - (nomBadge.Width / 2.0), topMargin + 2));
         }
@@ -441,11 +431,7 @@ public class HistogramChartControl : FrameworkElement
         double badgeX = leftMargin + plotW - badgeW - 8.0;
         double badgeY = topMargin + 8.0;
 
-        var badgeBg = new SolidColorBrush(Color.FromArgb(220, 255, 255, 255));
-        badgeBg.Freeze();
-        var badgeBorder = new Pen(new SolidColorBrush(Color.FromRgb(200, 200, 200)), 1.0);
-        badgeBorder.Freeze();
-        drawingContext.DrawRoundedRectangle(badgeBg, badgeBorder, new Rect(badgeX, badgeY, badgeW, badgeH), 4, 4);
+        drawingContext.DrawRoundedRectangle(BadgeBgBrush, BadgeBorderPen, new Rect(badgeX, badgeY, badgeW, badgeH), 4, 4);
 
         var cpkColor = Capability.Cpk >= 1.33 ? Color.FromRgb(46, 125, 50) : (Capability.Cpk >= 1.0 ? Color.FromRgb(245, 124, 0) : Color.FromRgb(211, 47, 47));
         var stat1 = new FormattedText(

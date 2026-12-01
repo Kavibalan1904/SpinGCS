@@ -16,6 +16,12 @@ public class User : EntityBase
     public UserRole Role { get; set; } = UserRole.Operator;
     public string PasswordHash { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
+    public bool CanCalibrate { get; set; }
+    public bool CanManageParts { get; set; }
+    public bool CanManageDevices { get; set; }
+    public bool CanExportReports { get; set; }
+    public bool CanViewAudit { get; set; }
+    public bool CanManageSettings { get; set; }
 }
 
 public class Device : EntityBase
@@ -92,6 +98,7 @@ public class Batch : EntityBase
     public Part? Part { get; set; }
     public string Lot { get; set; } = string.Empty;
     public string Shift { get; set; } = string.Empty;
+    public string ScannerId { get; set; } = string.Empty;
     public int UserId { get; set; }
     public User? User { get; set; }
     public DateTime StartUtc { get; set; } = DateTime.UtcNow;

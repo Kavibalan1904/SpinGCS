@@ -117,6 +117,27 @@ public class XBarChartControl : FrameworkElement
     private static readonly Typeface MonoTypeface = new("Consolas");
     private static readonly Typeface MonoBoldTypeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
+    private static readonly SolidColorBrush BgBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(250, 250, 250)));
+    private static readonly Pen BorderPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(224, 224, 224)), 1.0));
+    private static readonly SolidColorBrush PlotBgBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(255, 255, 255)));
+    private static readonly Pen PlotBorderPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(200, 200, 200)), 1.0));
+    private static readonly Pen SpecPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(30, 136, 229)), 1.5) { DashStyle = new DashStyle(new double[] { 6, 3 }, 0) });
+    private static readonly Pen UclPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(229, 57, 53)), 2.0) { DashStyle = new DashStyle(new double[] { 4, 2 }, 0) });
+    private static readonly Pen ClPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(46, 125, 50)), 2.0));
+    private static readonly Pen LinePen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(25, 118, 210)), 2.0));
+    private static readonly SolidColorBrush NormalNodeBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(25, 118, 210)));
+    private static readonly SolidColorBrush ViolationNodeBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(229, 57, 53)));
+    private static readonly Pen ViolationHaloPen = FreezePen(new Pen(new SolidColorBrush(Color.FromRgb(229, 57, 53)), 2.0));
+    private static readonly Pen NodeBorderPen = FreezePen(new Pen(Brushes.White, 1.5));
+    private static readonly SolidColorBrush TextDarkBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(33, 33, 33)));
+    private static readonly SolidColorBrush TextMutedBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(100, 100, 100)));
+    private static readonly SolidColorBrush TextSpecBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(21, 101, 192)));
+    private static readonly SolidColorBrush TextUclBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(198, 40, 40)));
+    private static readonly SolidColorBrush TextClBrush = FreezeBrush(new SolidColorBrush(Color.FromRgb(46, 125, 50)));
+
+    private static SolidColorBrush FreezeBrush(SolidColorBrush b) { b.Freeze(); return b; }
+    private static Pen FreezePen(Pen p) { p.Freeze(); return p; }
+
     private readonly List<(Point ScreenPos, int Index, double Value)> _cachedPoints = new();
     private int _hoveredIndex = -1;
     private double _lastLeftMargin;
@@ -196,11 +217,7 @@ public class XBarChartControl : FrameworkElement
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
         // Background
-        var bgBrush = new SolidColorBrush(Color.FromRgb(250, 250, 250));
-        bgBrush.Freeze();
-        var borderPen = new Pen(new SolidColorBrush(Color.FromRgb(224, 224, 224)), 1.0);
-        borderPen.Freeze();
-        drawingContext.DrawRoundedRectangle(bgBrush, borderPen, new Rect(0, 0, w, h), 4, 4);
+        drawingContext.DrawRoundedRectangle(BgBrush, BorderPen, new Rect(0, 0, w, h), 4, 4);
 
         // Determine data points and limits
         IReadOnlyList<double> points;
@@ -250,9 +267,18 @@ public class XBarChartControl : FrameworkElement
         _lastPlotH = plotH;
         _cachedPoints.Clear();
 
-        // Range calculation with padding
-        double minY = Math.Min(lcl, points.Min());
-        double maxY = Math.Max(ucl, points.Max());
+        // Single-pass range calculation with padding
+        double minPt = double.MaxValue;
+        double maxPt = double.MinValue;
+        for (int i = 0; i < points.Count; i++)
+        {
+            double v = points[i];
+            if (v < minPt) minPt = v;
+            if (v > maxPt) maxPt = v;
+        }
+        if (minPt == double.MaxValue) { minPt = 0; maxPt = 0; }
+        double minY = Math.Min(lcl, minPt);
+        double maxY = Math.Max(ucl, maxPt);
 
         if (Usl > Lsl)
         {
@@ -270,11 +296,7 @@ public class XBarChartControl : FrameworkElement
         double MapX(int index, int count) => leftMargin + (count <= 1 ? plotW / 2.0 : ((double)index / (count - 1)) * plotW);
 
         // Plot Area Background
-        var plotBgBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-        plotBgBrush.Freeze();
-        var plotBorderPen = new Pen(new SolidColorBrush(Color.FromRgb(200, 200, 200)), 1.0);
-        plotBorderPen.Freeze();
-        drawingContext.DrawRectangle(plotBgBrush, plotBorderPen, new Rect(leftMargin, topMargin, plotW, plotH));
+        drawingContext.DrawRectangle(PlotBgBrush, PlotBorderPen, new Rect(leftMargin, topMargin, plotW, plotH));
 
         // Draw Title & Subtitle
         var titleText = new FormattedText(
@@ -283,7 +305,7 @@ public class XBarChartControl : FrameworkElement
             FlowDirection.LeftToRight,
             BoldTypeface,
             12.0,
-            new SolidColorBrush(Color.FromRgb(33, 33, 33)),
+            TextDarkBrush,
             dpi);
         drawingContext.DrawText(titleText, new Point(leftMargin, 8));
 
@@ -295,12 +317,7 @@ public class XBarChartControl : FrameworkElement
             double uslY = MapY(Usl);
             if (uslY >= topMargin - 10 && uslY <= topMargin + plotH + 10)
             {
-                var specPen = new Pen(new SolidColorBrush(Color.FromRgb(30, 136, 229)), 1.5)
-                {
-                    DashStyle = new DashStyle(new double[] { 6, 3 }, 0)
-                };
-                specPen.Freeze();
-                drawingContext.DrawLine(specPen, new Point(leftMargin, uslY), new Point(leftMargin + plotW, uslY));
+                drawingContext.DrawLine(SpecPen, new Point(leftMargin, uslY), new Point(leftMargin + plotW, uslY));
 
                 var uslLabel = new FormattedText(
                     $"USL: {Usl.ToString(numFmt, CultureInfo.InvariantCulture)}",
@@ -308,7 +325,7 @@ public class XBarChartControl : FrameworkElement
                     FlowDirection.LeftToRight,
                     MonoTypeface,
                     9.5,
-                    new SolidColorBrush(Color.FromRgb(21, 101, 192)),
+                    TextSpecBrush,
                     dpi);
                 drawingContext.DrawText(uslLabel, new Point(leftMargin + plotW + 6, uslY - 6));
             }
@@ -316,12 +333,7 @@ public class XBarChartControl : FrameworkElement
             double lslY = MapY(Lsl);
             if (lslY >= topMargin - 10 && lslY <= topMargin + plotH + 10)
             {
-                var specPen = new Pen(new SolidColorBrush(Color.FromRgb(30, 136, 229)), 1.5)
-                {
-                    DashStyle = new DashStyle(new double[] { 6, 3 }, 0)
-                };
-                specPen.Freeze();
-                drawingContext.DrawLine(specPen, new Point(leftMargin, lslY), new Point(leftMargin + plotW, lslY));
+                drawingContext.DrawLine(SpecPen, new Point(leftMargin, lslY), new Point(leftMargin + plotW, lslY));
 
                 var lslLabel = new FormattedText(
                     $"LSL: {Lsl.ToString(numFmt, CultureInfo.InvariantCulture)}",
@@ -329,7 +341,7 @@ public class XBarChartControl : FrameworkElement
                     FlowDirection.LeftToRight,
                     MonoTypeface,
                     9.5,
-                    new SolidColorBrush(Color.FromRgb(21, 101, 192)),
+                    TextSpecBrush,
                     dpi);
                 drawingContext.DrawText(lslLabel, new Point(leftMargin + plotW + 6, lslY - 6));
             }
@@ -338,12 +350,7 @@ public class XBarChartControl : FrameworkElement
         // Draw Control Limits: UCL, CL, LCL
         // 1. UCL
         double uclY = MapY(ucl);
-        var uclPen = new Pen(new SolidColorBrush(Color.FromRgb(229, 57, 53)), 2.0)
-        {
-            DashStyle = new DashStyle(new double[] { 4, 2 }, 0)
-        };
-        uclPen.Freeze();
-        drawingContext.DrawLine(uclPen, new Point(leftMargin, uclY), new Point(leftMargin + plotW, uclY));
+        drawingContext.DrawLine(UclPen, new Point(leftMargin, uclY), new Point(leftMargin + plotW, uclY));
 
         var uclLabel = new FormattedText(
             $"UCL: {ucl.ToString(numFmt, CultureInfo.InvariantCulture)}",
@@ -351,15 +358,13 @@ public class XBarChartControl : FrameworkElement
             FlowDirection.LeftToRight,
             MonoTypeface,
             9.5,
-            new SolidColorBrush(Color.FromRgb(198, 40, 40)),
+            TextUclBrush,
             dpi);
         drawingContext.DrawText(uclLabel, new Point(leftMargin + plotW + 6, uclY - 6));
 
         // 2. Center Line (CL)
         double clY = MapY(cl);
-        var clPen = new Pen(new SolidColorBrush(Color.FromRgb(46, 125, 50)), 2.0);
-        clPen.Freeze();
-        drawingContext.DrawLine(clPen, new Point(leftMargin, clY), new Point(leftMargin + plotW, clY));
+        drawingContext.DrawLine(ClPen, new Point(leftMargin, clY), new Point(leftMargin + plotW, clY));
 
         var clLabel = new FormattedText(
             $"CL:  {cl.ToString(numFmt, CultureInfo.InvariantCulture)}",
@@ -367,18 +372,13 @@ public class XBarChartControl : FrameworkElement
             FlowDirection.LeftToRight,
             MonoTypeface,
             9.5,
-            new SolidColorBrush(Color.FromRgb(46, 125, 50)),
+            TextClBrush,
             dpi);
         drawingContext.DrawText(clLabel, new Point(leftMargin + plotW + 6, clY - 6));
 
         // 3. LCL
         double lclY = MapY(lcl);
-        var lclPen = new Pen(new SolidColorBrush(Color.FromRgb(229, 57, 53)), 2.0)
-        {
-            DashStyle = new DashStyle(new double[] { 4, 2 }, 0)
-        };
-        lclPen.Freeze();
-        drawingContext.DrawLine(lclPen, new Point(leftMargin, lclY), new Point(leftMargin + plotW, lclY));
+        drawingContext.DrawLine(UclPen, new Point(leftMargin, lclY), new Point(leftMargin + plotW, lclY));
 
         var lclLabel = new FormattedText(
             $"LCL: {lcl.ToString(numFmt, CultureInfo.InvariantCulture)}",
@@ -386,7 +386,7 @@ public class XBarChartControl : FrameworkElement
             FlowDirection.LeftToRight,
             MonoTypeface,
             9.5,
-            new SolidColorBrush(Color.FromRgb(198, 40, 40)),
+            TextUclBrush,
             dpi);
         drawingContext.DrawText(lclLabel, new Point(leftMargin + plotW + 6, lclY - 6));
 
@@ -398,9 +398,6 @@ public class XBarChartControl : FrameworkElement
         }
 
         // Draw Connected Data Polyline
-        var linePen = new Pen(new SolidColorBrush(Color.FromRgb(25, 118, 210)), 2.0);
-        linePen.Freeze();
-
         Point? prevPoint = null;
         for (int i = 0; i < points.Count; i++)
         {
@@ -410,22 +407,12 @@ public class XBarChartControl : FrameworkElement
 
             if (prevPoint.HasValue)
             {
-                drawingContext.DrawLine(linePen, prevPoint.Value, curPoint);
+                drawingContext.DrawLine(LinePen, prevPoint.Value, curPoint);
             }
             prevPoint = curPoint;
         }
 
         // Draw Data Point Nodes
-        var normalNodeBrush = new SolidColorBrush(Color.FromRgb(25, 118, 210));
-        normalNodeBrush.Freeze();
-        var nodeBorderPen = new Pen(Brushes.White, 1.5);
-        nodeBorderPen.Freeze();
-
-        var violationNodeBrush = new SolidColorBrush(Color.FromRgb(211, 47, 47));
-        violationNodeBrush.Freeze();
-        var violationHaloPen = new Pen(new SolidColorBrush(Color.FromRgb(229, 57, 53)), 2.0);
-        violationHaloPen.Freeze();
-
         for (int i = 0; i < points.Count; i++)
         {
             double px = MapX(i, points.Count);
@@ -435,8 +422,8 @@ public class XBarChartControl : FrameworkElement
 
             if (isViolation)
             {
-                drawingContext.DrawEllipse(Brushes.Transparent, violationHaloPen, new Point(px, py), 7.5, 7.5);
-                drawingContext.DrawEllipse(violationNodeBrush, nodeBorderPen, new Point(px, py), 4.5, 4.5);
+                drawingContext.DrawEllipse(Brushes.Transparent, ViolationHaloPen, new Point(px, py), 7.5, 7.5);
+                drawingContext.DrawEllipse(ViolationNodeBrush, NodeBorderPen, new Point(px, py), 4.5, 4.5);
 
                 var alertText = new FormattedText(
                     "!",
@@ -450,7 +437,7 @@ public class XBarChartControl : FrameworkElement
             }
             else
             {
-                drawingContext.DrawEllipse(normalNodeBrush, nodeBorderPen, new Point(px, py), 4.0, 4.0);
+                drawingContext.DrawEllipse(NormalNodeBrush, NodeBorderPen, new Point(px, py), 4.0, 4.0);
             }
 
             // X-Axis Subgroup Number Labels
@@ -463,11 +450,11 @@ public class XBarChartControl : FrameworkElement
                     FlowDirection.LeftToRight,
                     DefaultTypeface,
                     9.0,
-                    new SolidColorBrush(Color.FromRgb(100, 100, 100)),
+                    TextMutedBrush,
                     dpi);
                 drawingContext.DrawText(xLabel, new Point(px - (xLabel.Width / 2.0), topMargin + plotH + 5));
 
-                drawingContext.DrawLine(plotBorderPen, new Point(px, topMargin + plotH), new Point(px, topMargin + plotH + 3));
+                drawingContext.DrawLine(PlotBorderPen, new Point(px, topMargin + plotH), new Point(px, topMargin + plotH + 3));
             }
         }
 

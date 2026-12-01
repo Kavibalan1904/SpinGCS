@@ -132,7 +132,13 @@ public class AcquisitionEngine : IAcquisitionEngine
 
     public IReadOnlyList<ChannelReading> GetAllLatestReadings()
     {
-        return _channelWorkers.Values.Select(w => w.LatestReading).ToList();
+        var workers = _channelWorkers.Values;
+        var readings = new List<ChannelReading>(workers.Count);
+        foreach (var w in workers)
+        {
+            readings.Add(w.LatestReading);
+        }
+        return readings;
     }
 
     public IAsyncEnumerable<ChannelReading> StreamChannelAsync(int channelId, CancellationToken ct)
@@ -191,6 +197,7 @@ public class AcquisitionEngine : IAcquisitionEngine
     private sealed class ChannelWorker
     {
         private readonly DomainChannel _channel;
+        private readonly string _unitsString;
         private double _gain;
         private double _offset;
         private LinearityPointEntry[]? _linearityTable;
@@ -212,6 +219,7 @@ public class AcquisitionEngine : IAcquisitionEngine
             ILogger logger)
         {
             _channel = channel;
+            _unitsString = channel.Units.ToString();
             _gain = calibration?.Gain ?? 1.0;
             _offset = calibration?.Offset ?? 0.0;
             _linearityTable = ParseLinearityTable(calibration?.LinearityTableJson);
@@ -232,7 +240,7 @@ public class AcquisitionEngine : IAcquisitionEngine
 
             LatestReading = new ChannelReading(
                 _channel.Id, _channel.DeviceId, _channel.InputIndex, _channel.Name,
-                0.0, 0.0, 0m, _channel.Units.ToString(), DateTime.UtcNow,
+                0.0, 0.0, 0m, _unitsString, DateTime.UtcNow,
                 SampleQuality.Stale, false, null);
         }
 
@@ -276,32 +284,29 @@ public class AcquisitionEngine : IAcquisitionEngine
         {
             if (table == null || table.Length < 2) return nominalEng;
 
-            double error;
             if (rawValue <= table[0].RawValue)
             {
-                error = table[0].ErrorCorrection;
+                return nominalEng - table[0].ErrorCorrection;
             }
-            else if (rawValue >= table[^1].RawValue)
+            if (rawValue >= table[^1].RawValue)
             {
-                error = table[^1].ErrorCorrection;
-            }
-            else
-            {
-                error = 0.0;
-                for (int i = 0; i < table.Length - 1; i++)
-                {
-                    var p0 = table[i];
-                    var p1 = table[i + 1];
-                    if (rawValue >= p0.RawValue && rawValue <= p1.RawValue)
-                    {
-                        double span = p1.RawValue - p0.RawValue;
-                        double t = Math.Abs(span) > 1e-12 ? (rawValue - p0.RawValue) / span : 0.0;
-                        error = p0.ErrorCorrection + t * (p1.ErrorCorrection - p0.ErrorCorrection);
-                        break;
-                    }
-                }
+                return nominalEng - table[^1].ErrorCorrection;
             }
 
+            int low = 0;
+            int high = table.Length - 1;
+            while (low <= high)
+            {
+                int mid = (low + high) / 2;
+                if (table[mid].RawValue < rawValue) low = mid + 1;
+                else high = mid - 1;
+            }
+            int idx = Math.Max(0, low - 1);
+            var p0 = table[idx];
+            var p1 = table[idx + 1];
+            double span = p1.RawValue - p0.RawValue;
+            double t = Math.Abs(span) > 1e-12 ? (rawValue - p0.RawValue) / span : 0.0;
+            double error = p0.ErrorCorrection + t * (p1.ErrorCorrection - p0.ErrorCorrection);
             return nominalEng - error;
         }
 
@@ -328,7 +333,7 @@ public class AcquisitionEngine : IAcquisitionEngine
                             raw.RawValue,
                             _lastGoodValue ?? 0.0,
                             (decimal)(_lastGoodValue ?? 0.0),
-                            _channel.Units.ToString(),
+                            _unitsString,
                             raw.TimestampUtc,
                             raw.Quality,
                             IsFaulted: true,
@@ -361,7 +366,7 @@ public class AcquisitionEngine : IAcquisitionEngine
                         raw.RawValue,
                         finalValue,
                         displayVal,
-                        _channel.Units.ToString(),
+                        _unitsString,
                         raw.TimestampUtc,
                         SampleQuality.Good,
                         IsFaulted: false,
@@ -380,7 +385,7 @@ public class AcquisitionEngine : IAcquisitionEngine
                 _logger.LogError(ex, "Unexpected error in Channel {ChannelId} worker loop.", _channel.Id);
                 LatestReading = new ChannelReading(
                     _channel.Id, _channel.DeviceId, _channel.InputIndex, _channel.Name,
-                    0.0, _lastGoodValue ?? 0.0, (decimal)(_lastGoodValue ?? 0.0), _channel.Units.ToString(),
+                    0.0, _lastGoodValue ?? 0.0, (decimal)(_lastGoodValue ?? 0.0), _unitsString,
                     DateTime.UtcNow, SampleQuality.Fault, IsFaulted: true, LastGoodValue: _lastGoodValue);
             }
         }

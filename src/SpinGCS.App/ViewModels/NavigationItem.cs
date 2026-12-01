@@ -6,6 +6,7 @@ namespace SpinGCS.App.ViewModels;
 public class NavigationItem : ObservableObject
 {
     private bool _isSelected;
+    private bool _isEnabled = true;
 
     public string Title { get; }
     public string IconKey { get; }
@@ -17,6 +18,12 @@ public class NavigationItem : ObservableObject
     {
         get => _isSelected;
         set => SetProperty(ref _isSelected, value);
+    }
+
+    public bool IsEnabled
+    {
+        get => _isEnabled;
+        set => SetProperty(ref _isEnabled, value);
     }
 
     public NavigationItem(

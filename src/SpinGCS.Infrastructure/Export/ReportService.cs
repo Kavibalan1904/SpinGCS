@@ -7,6 +7,7 @@ using QuestPDF.Infrastructure;
 using SpinGCS.Application.Common.Interfaces;
 using SpinGCS.Application.Reports;
 using SpinGCS.Domain.Common;
+using SpinGCS.Domain.Entities;
 using SpinGCS.Domain.Enums;
 using SpinGCS.Spc;
 
@@ -44,31 +45,67 @@ public class ReportService : IReportService
         var channels = await _uow.Channels.GetAllAsync(ct);
         var channelMap = channels.ToDictionary(c => c.Id, c => c.Name);
 
-        var charReports = new List<CharacteristicReportData>();
+        var charReports = new List<CharacteristicReportData>(characteristics.Count);
         int totalOk = 0;
         int totalWarn = 0;
         int totalRej = 0;
 
+        // Group measurements by CharacteristicId to avoid repeated linear scans
+        var measurementsByChar = measurements
+            .GroupBy(m => m.CharacteristicId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(m => m.TimestampUtc).ToList());
+
         foreach (var ch in characteristics)
         {
-            var chMeasurements = measurements.Where(m => m.CharacteristicId == ch.Id).OrderBy(m => m.TimestampUtc).ToList();
-            var values = chMeasurements.Select(m => (double)m.Value).ToList();
+            if (!measurementsByChar.TryGetValue(ch.Id, out var chMeasurements) || chMeasurements == null)
+            {
+                chMeasurements = new List<Measurement>();
+            }
 
-            int okCount = chMeasurements.Count(m => m.Status == MeasurementStatus.Ok);
-            int warnCount = chMeasurements.Count(m => m.Status == MeasurementStatus.Warning);
-            int rejCount = chMeasurements.Count(m => m.Status == MeasurementStatus.Reject);
+            int count = chMeasurements.Count;
+            var values = new List<double>(count);
+
+            int okCount = 0;
+            int warnCount = 0;
+            int rejCount = 0;
+            double sum = 0.0;
+            double min = double.MaxValue;
+            double max = double.MinValue;
+
+            for (int i = 0; i < count; i++)
+            {
+                var m = chMeasurements[i];
+                double val = (double)m.Value;
+                values.Add(val);
+                sum += val;
+                if (val < min) min = val;
+                if (val > max) max = val;
+
+                switch (m.Status)
+                {
+                    case MeasurementStatus.Ok:
+                        okCount++;
+                        break;
+                    case MeasurementStatus.Warning:
+                        warnCount++;
+                        break;
+                    case MeasurementStatus.Reject:
+                        rejCount++;
+                        break;
+                }
+            }
 
             totalOk += okCount;
             totalWarn += warnCount;
             totalRej += rejCount;
 
-            double mean = values.Count > 0 ? values.Average() : 0.0;
-            double stdDev = values.Count > 1 ? SpcCalculations.CalculateSampleStdDev(values) : 0.0;
-            double range = values.Count > 0 ? values.Max() - values.Min() : 0.0;
+            double mean = count > 0 ? sum / count : 0.0;
+            double stdDev = count > 1 ? SpcCalculations.CalculateSampleStdDev(values) : 0.0;
+            double range = count > 0 ? max - min : 0.0;
 
             double? cp = null;
             double? cpk = null;
-            if (values.Count >= 5 && (ch.Usl > ch.Lsl))
+            if (count >= 5 && (ch.Usl > ch.Lsl))
             {
                 var cap = SpcEngine.ComputeCapability(values, (double)ch.Usl, (double)ch.Lsl, (double)ch.Nominal);
                 cp = cap.Pp;
@@ -84,7 +121,7 @@ public class ReportService : IReportService
                 ch.Nominal,
                 ch.Usl,
                 ch.Lsl,
-                chMeasurements.Count,
+                count,
                 mean,
                 stdDev,
                 range,
@@ -109,7 +146,8 @@ public class ReportService : IReportService
             totalOk,
             totalWarn,
             totalRej,
-            charReports);
+            charReports,
+            batch.ScannerId);
     }
 
     public async Task<byte[]> GenerateBatchPdfReportAsync(int batchId, CancellationToken ct = default)
@@ -137,6 +175,7 @@ public class ReportService : IReportService
                     row.RelativeItem().AlignRight().Column(col =>
                     {
                         col.Item().Text($"Batch ID: #{summary.BatchId:D5}").Bold();
+                        col.Item().Text($"Job Date: {TimeZoneHelper.FormatIstWithZone(summary.StartUtc)}").FontSize(8).FontColor("#495057");
                         col.Item().Text($"Generated: {TimeZoneHelper.FormatIstWithZone(DateTime.UtcNow)}").FontSize(8).FontColor("#6C757D");
                     });
                 });
@@ -158,6 +197,7 @@ public class ReportService : IReportService
                         {
                             c.Item().Text(t => { t.Span("Lot / Batch: ").Bold(); t.Span(summary.Lot); });
                             c.Item().Text(t => { t.Span("Shift: ").Bold(); t.Span(summary.Shift); });
+                            c.Item().Text(t => { t.Span("Scanner ID: ").Bold(); t.Span(string.IsNullOrWhiteSpace(summary.ScannerId) ? "-" : summary.ScannerId); });
                             c.Item().Text(t => { t.Span("Inspector: ").Bold(); t.Span(summary.OperatorName); });
                         });
 
@@ -252,27 +292,29 @@ public class ReportService : IReportService
 
         var measurements = await _uow.Measurements.FindAsync(m => m.BatchId == batchId, ct);
 
-        var sb = new StringBuilder();
-        sb.AppendLine("MeasurementId,BatchId,Lot,Shift,PartName,CharacteristicId,CharacteristicName,Value,Status,SubgroupNo,CalibrationId,TimestampUtc");
+        // Pre-allocate buffer based on measurement count (~140 chars per CSV row)
+        var sb = new StringBuilder(Math.Max(512, (measurements.Count + 1) * 140));
+        sb.AppendLine("MeasurementId,BatchId,Lot,Shift,PartName,CharacteristicId,CharacteristicName,Value,Status,SubgroupNo,CalibrationId,TimestampUtc,ScannerId");
 
         foreach (var m in measurements.OrderBy(x => x.SubgroupNo).ThenBy(x => x.TimestampUtc))
         {
             string charName = characteristics.TryGetValue(m.CharacteristicId, out var name) ? name : "Unknown";
             sb.AppendFormat(
                 CultureInfo.InvariantCulture,
-                "{0},{1},\"{2}\",\"{3}\",\"{4}\",{5},\"{6}\",{7:F5},{8},{9},{10},{11:O}\n",
+                "{0},{1},{2},{3},{4},{5},{6},{7:F5},{8},{9},{10},{11:O},{12}\n",
                 m.Id,
                 m.BatchId,
-                batch.Lot,
-                batch.Shift,
-                part?.Name ?? "",
+                EscapeCsvField(batch.Lot),
+                EscapeCsvField(batch.Shift),
+                EscapeCsvField(part?.Name),
                 m.CharacteristicId,
-                charName,
+                EscapeCsvField(charName),
                 m.Value,
                 m.Status,
                 m.SubgroupNo,
                 m.CalibrationId,
-                m.TimestampUtc);
+                m.TimestampUtc,
+                EscapeCsvField(batch.ScannerId));
         }
 
         return sb.ToString();
@@ -287,17 +329,18 @@ public class ReportService : IReportService
             ? await _uow.Measurements.FindAsync(m => m.CharacteristicId == characteristicId && m.BatchId == batchId.Value, ct)
             : await _uow.Measurements.FindAsync(m => m.CharacteristicId == characteristicId, ct);
 
-        var sb = new StringBuilder();
+        // Pre-allocate buffer based on measurement count (~130 chars per CSV row)
+        var sb = new StringBuilder(Math.Max(512, (measurements.Count + 1) * 130));
         sb.AppendLine("MeasurementId,CharacteristicId,CharacteristicName,Nominal,USL,LSL,Value,Status,SubgroupNo,CalibrationId,TimestampUtc");
 
         foreach (var m in measurements.OrderBy(x => x.TimestampUtc))
         {
             sb.AppendFormat(
                 CultureInfo.InvariantCulture,
-                "{0},{1},\"{2}\",{3:F4},{4:F4},{5:F4},{6:F5},{7},{8},{9},{10:O}\n",
+                "{0},{1},{2},{3:F4},{4:F4},{5:F4},{6:F5},{7},{8},{9},{10:O}\n",
                 m.Id,
                 m.CharacteristicId,
-                ch.Name,
+                EscapeCsvField(ch.Name),
                 ch.Nominal,
                 ch.Usl,
                 ch.Lsl,
@@ -309,5 +352,19 @@ public class ReportService : IReportService
         }
 
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// Quotes a CSV cell, escapes embedded double quotes, and neutralizes spreadsheet formula prefixes.
+    /// </summary>
+    private static string EscapeCsvField(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return "\"\"";
+
+        string safe = value[0] is '=' or '+' or '-' or '@' or '\t' or '\r'
+            ? "'" + value
+            : value;
+
+        return "\"" + safe.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
     }
 }

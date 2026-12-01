@@ -40,6 +40,8 @@ public partial class ReportsViewModel : ViewModelBase
         _reportService = reportService;
         _uow = uow;
         _sessionService = sessionService;
+
+        _ = LoadBatchesAsync();
     }
 
     [RelayCommand]
@@ -48,12 +50,17 @@ public partial class ReportsViewModel : ViewModelBase
         IsLoading = true;
         try
         {
+            int? previousId = SelectedBatch?.Id;
             var batches = await _uow.Batches.GetAllAsync();
             Batches = new ObservableCollection<Batch>(batches.OrderByDescending(b => b.StartUtc));
-            if (Batches.Count > 0 && SelectedBatch == null)
+            if (Batches.Count > 0)
             {
-                SelectedBatch = Batches[0];
+                SelectedBatch = (previousId.HasValue ? Batches.FirstOrDefault(b => b.Id == previousId.Value) : null) ?? Batches[0];
             }
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Error loading batches: {ex.Message}";
         }
         finally
         {
@@ -95,9 +102,7 @@ public partial class ReportsViewModel : ViewModelBase
         try
         {
             var bytes = await _reportService.GenerateBatchPdfReportAsync(SelectedBatch.Id);
-            string reportsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Reports");
-            Directory.CreateDirectory(reportsDir);
-            string filePath = Path.Combine(reportsDir, $"Batch_{SelectedBatch.Id:D5}_{SelectedBatch.Lot}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf");
+            string filePath = BuildSafeReportFilePath($"Batch_{SelectedBatch.Id:D5}_{SanitizeFileToken(SelectedBatch.Lot)}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf");
             await File.WriteAllBytesAsync(filePath, bytes);
             StatusMessage = $"PDF Certificate generated successfully: {filePath}";
         }
@@ -119,9 +124,7 @@ public partial class ReportsViewModel : ViewModelBase
         try
         {
             var csv = await _reportService.ExportBatchCsvAsync(SelectedBatch.Id);
-            string reportsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Reports");
-            Directory.CreateDirectory(reportsDir);
-            string filePath = Path.Combine(reportsDir, $"Batch_{SelectedBatch.Id:D5}_{SelectedBatch.Lot}_{DateTime.UtcNow:yyyyMMddHHmmss}.csv");
+            string filePath = BuildSafeReportFilePath($"Batch_{SelectedBatch.Id:D5}_{SanitizeFileToken(SelectedBatch.Lot)}_{DateTime.UtcNow:yyyyMMddHHmmss}.csv");
             await File.WriteAllTextAsync(filePath, csv);
             StatusMessage = $"CSV data exported successfully: {filePath}";
         }
@@ -133,5 +136,26 @@ public partial class ReportsViewModel : ViewModelBase
         {
             IsLoading = false;
         }
+    }
+
+    private static string SanitizeFileToken(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return "Unknown";
+        var invalid = Path.GetInvalidFileNameChars();
+        var chars = input.Trim().Select(c => invalid.Contains(c) || c == '/' || c == '\\' ? '_' : c).ToArray();
+        string sanitized = new string(chars).Replace("..", "_", StringComparison.Ordinal);
+        return string.IsNullOrWhiteSpace(sanitized) ? "Unknown" : sanitized;
+    }
+
+    private static string BuildSafeReportFilePath(string fileName)
+    {
+        string reportsDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Reports"));
+        Directory.CreateDirectory(reportsDir);
+        string fullPath = Path.GetFullPath(Path.Combine(reportsDir, fileName));
+        if (!fullPath.StartsWith(reportsDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("Resolved report path escapes the Reports directory.");
+        }
+        return fullPath;
     }
 }

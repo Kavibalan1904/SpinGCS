@@ -11,13 +11,20 @@ public class UserPreferences
     public int DecimalPlaces { get; set; } = 3;
     public int? SelectedPartId { get; set; }
     public string SelectedShift { get; set; } = "Shift 1";
+    public string SelectedScannerId { get; set; } = string.Empty;
     public string MeasureDisplayMode { get; set; } = "Column";
     public bool IsDarkTheme { get; set; }
+    public string DefaultUnits { get; set; } = "mm";
+    public int CalibrationExpiryDays { get; set; } = 180;
+    public bool AutoBackupOnExit { get; set; }
+    public bool RejectAlertEnabled { get; set; } = true;
+    public int DialsPerPage { get; set; } = 4;
 }
 
 public interface IUserPreferencesService
 {
     UserPreferences Current { get; }
+    event EventHandler<UserPreferences>? PreferencesChanged;
     void Update(Action<UserPreferences> updateAction);
 }
 
@@ -27,6 +34,8 @@ public class UserPreferencesService : IUserPreferencesService
     private readonly string _storagePath;
     private readonly object _sync = new();
     private UserPreferences _current = new();
+
+    public event EventHandler<UserPreferences>? PreferencesChanged;
 
     public UserPreferences Current
     {
@@ -39,8 +48,14 @@ public class UserPreferencesService : IUserPreferencesService
                     DecimalPlaces = _current.DecimalPlaces,
                     SelectedPartId = _current.SelectedPartId,
                     SelectedShift = _current.SelectedShift,
+                    SelectedScannerId = _current.SelectedScannerId,
                     MeasureDisplayMode = _current.MeasureDisplayMode,
-                    IsDarkTheme = _current.IsDarkTheme
+                    IsDarkTheme = _current.IsDarkTheme,
+                    DefaultUnits = _current.DefaultUnits,
+                    CalibrationExpiryDays = _current.CalibrationExpiryDays,
+                    AutoBackupOnExit = _current.AutoBackupOnExit,
+                    RejectAlertEnabled = _current.RejectAlertEnabled,
+                    DialsPerPage = _current.DialsPerPage
                 };
             }
         }
@@ -63,11 +78,14 @@ public class UserPreferencesService : IUserPreferencesService
 
     public void Update(Action<UserPreferences> updateAction)
     {
+        UserPreferences snapshot;
         lock (_sync)
         {
             updateAction(_current);
             PersistToDisk();
+            snapshot = Current;
         }
+        PreferencesChanged?.Invoke(this, snapshot);
     }
 
     private void LoadFromDisk()

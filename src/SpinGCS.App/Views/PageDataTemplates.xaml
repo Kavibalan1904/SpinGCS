@@ -2,7 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:SpinGCS.App.ViewModels.Pages"
                     xmlns:conv="clr-namespace:SpinGCS.App.Converters"
-                    xmlns:ctrl="clr-namespace:SpinGCS.App.Controls">
+                    xmlns:ctrl="clr-namespace:SpinGCS.App.Controls"
+                    xmlns:helpers="clr-namespace:SpinGCS.App.Helpers">
 
   <conv:InverseBooleanConverter x:Key="InverseBooleanConverter" />
   <conv:IconKeyToGeometryConverter x:Key="IconKeyToGeometryConverter" />
@@ -12,19 +13,19 @@
   <conv:UtcToIstConverter x:Key="UtcToIstConverter" />
   <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
-  <!-- Measure View (Exact AMETEK Solartron Orbit GCS Gauging System Interface) -->
+  <!-- Measure View (Exact Spin GCS Gauging System Interface) -->
   <DataTemplate DataType="{x:Type vm:MeasureViewModel}">
     <Grid Background="#EDEDED">
       <Grid.RowDefinitions>
-        <!-- 0: Orbit GCS Part Header & Batch Config Strip -->
+        <!-- 0: Spin GCS Part Header & Batch Config Strip -->
         <RowDefinition Height="Auto" />
         <!-- 1: Main Viewing Area + Right Action Rail -->
         <RowDefinition Height="*" />
-        <!-- 2: Orbit GCS Standard Bottom Control Bar -->
+        <!-- 2: Spin GCS Standard Bottom Control Bar -->
         <RowDefinition Height="38" />
       </Grid.RowDefinitions>
 
-      <!-- 0. Top Bar: Orbit GCS Title & Active Part Program Selection -->
+      <!-- 0. Top Bar: Spin GCS Title & Active Part Program Selection -->
       <Border Grid.Row="0"
               Background="#FAFAFA"
               BorderBrush="#BDBDBD"
@@ -55,6 +56,15 @@
             <TextBox Text="{Binding ShiftInput, UpdateSourceTrigger=PropertyChanged}"
                      Width="65"
                      Height="24"
+                     FontSize="11"
+                     Margin="0,0,10,0"
+                     Padding="4,1" />
+
+            <TextBlock Text="Scanner ID:" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#212121" />
+            <TextBox Text="{Binding ScannerIdInput, UpdateSourceTrigger=PropertyChanged}"
+                     Width="85"
+                     Height="24"
+                     FontFamily="Consolas"
                      FontSize="11"
                      Margin="0,0,10,0"
                      Padding="4,1" />
@@ -117,6 +127,15 @@
                         Background="{Binding IsHorizontalBarsMode, Converter={StaticResource InverseBooleanConverter}, FallbackValue=Transparent}"
                         Foreground="#000000"
                         Margin="1,0" />
+                <Button Command="{Binding SetDisplayModeCommand}"
+                        CommandParameter="Dial"
+                        Content="Dial Meters"
+                        Padding="8,2"
+                        FontSize="11"
+                        BorderThickness="0"
+                        Background="{Binding IsDialGaugeMode, Converter={StaticResource InverseBooleanConverter}, FallbackValue=Transparent}"
+                        Foreground="#000000"
+                        Margin="1,0" />
                 <Button Command="{Binding OpenDisplaySettingsCommand}"
                         Content="⊞ Layout..."
                         ToolTip="Configure display layout and number of channels per screen"
@@ -128,6 +147,21 @@
                         Background="#F5F5F5"
                         Foreground="#1565C0"
                         Margin="4,0,1,0" />
+
+                <!-- Dials Per Page Selector (multiples of 4, visible in Dial Meters mode) -->
+                <StackPanel Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Margin="6,0,2,0"
+                            Visibility="{Binding IsDialGaugeMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+                  <TextBlock Text="Dials:" FontSize="11" FontWeight="SemiBold" Foreground="#424242" VerticalAlignment="Center" Margin="0,0,4,0" />
+                  <ComboBox ItemsSource="{Binding AvailableDialsPerPage}"
+                            SelectedItem="{Binding DialsPerPage}"
+                            Width="52"
+                            Height="22"
+                            FontSize="11"
+                            Padding="4,1"
+                            ToolTip="Number of dials per page (multiples of 4)" />
+                </StackPanel>
 
                 <!-- Channel Pagination Pill (active when multiple 3-bar pages exist) -->
                 <Border Visibility="{Binding HasMultiplePages, Converter={StaticResource BooleanToVisibilityConverter}}"
@@ -183,14 +217,17 @@
       <!-- 1. Main Viewing Workspace + Right Programmable Action Rail -->
       <Grid Grid.Row="1" Margin="4,4,4,2">
         <Grid.ColumnDefinitions>
-          <!-- Left: Orbit GCS Gauging Display Workspace -->
+          <!-- Left: Spin GCS Gauging Display Workspace -->
           <ColumnDefinition Width="*" />
-          <!-- Right: Orbit GCS Programmable Buttons Rail -->
-          <ColumnDefinition Width="172" />
+          <!-- Right: Spin GCS Programmable Buttons Rail -->
+          <ColumnDefinition Width="196" />
         </Grid.ColumnDefinitions>
 
         <!-- A. MAIN VIEWING OPTIONS -->
         <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#BDBDBD" BorderThickness="1">
+          <Border.InputBindings>
+            <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ToggleBigGaugeModeCommand}" />
+          </Border.InputBindings>
           <Grid>
             <Grid.ColumnDefinitions>
               <!-- Left Navigation Arrow (auto width) -->
@@ -230,7 +267,7 @@
             <!-- Center Content (View 0, View 1, View 2, View 3) in Grid.Column="1" -->
             <Grid Grid.Column="1">
 
-            <!-- VIEW 0: COLUMN GAUGES (Dynamic Filled Bar & Tolerance Threshold Representation from Orbit GCS) -->
+            <!-- VIEW 0: COLUMN GAUGES (Dynamic Filled Bar & Tolerance Threshold Representation from Spin GCS) -->
             <Grid Visibility="{Binding IsColumnBarsMode, Converter={StaticResource BooleanToVisibilityConverter}}">
               <ItemsControl ItemsSource="{Binding DisplayedTiles}">
                 <ItemsControl.ItemsPanel>
@@ -247,7 +284,7 @@
                           <RowDefinition Height="24" />
                           <!-- 1: Channel Subtitle Box -->
                           <RowDefinition Height="22" />
-                          <!-- 2: Orbit-Style Column Gauge Chamber & Ruler -->
+                          <!-- 2: Column-Style Column Gauge Chamber & Ruler -->
                           <RowDefinition Height="*" MinHeight="260" />
                           <!-- 3: Right-Aligned Digital Readout Box -->
                           <RowDefinition Height="36" />
@@ -265,9 +302,9 @@
                           <TextBlock Text="{Binding ChannelSubtitle}" FontSize="11" Foreground="#000000" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
                         </Border>
 
-                        <!-- Orbit-Style Column Gauge with Major & Fine Minor Ticks -->
-                        <Viewbox Grid.Row="2" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="0,-6,0,-4">
-                          <Canvas Width="184" Height="284" ClipToBounds="False" Background="Transparent">
+                        <!-- Column-Style Column Gauge with Major & Fine Minor Ticks -->
+                        <Viewbox Grid.Row="2" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="6,6,6,6">
+                          <Canvas Width="184" Height="284" Margin="-16,-14,-10,-10" ClipToBounds="False" Background="Transparent">
                             <!-- Outer Column Chamber (X=30 to X=130, Y=24 to Y=264) -->
                             <Rectangle Canvas.Left="30" Canvas.Top="24" Width="100" Height="240" Fill="#FFFFFF" Stroke="#000000" StrokeThickness="0.65" />
 
@@ -390,18 +427,36 @@
 
                         <!-- Right-Aligned Digital Readout Box -->
                         <Border Grid.Row="3" Background="#FFFFFF" BorderBrush="#000000" BorderThickness="1" Margin="4,2">
-                          <TextBlock Text="{Binding DisplayValueFormatted}"
-                                     FontFamily="Segoe UI"
-                                     FontWeight="SemiBold"
-                                     FontSize="20"
-                                     Foreground="#000000"
-                                     HorizontalAlignment="Right"
-                                     VerticalAlignment="Center"
-                                     Margin="0,0,8,0" />
+                          <DockPanel LastChildFill="True" Margin="6,0,8,0">
+                            <TextBlock DockPanel.Dock="Right"
+                                       Text="{Binding Units}"
+                                       FontFamily="Segoe UI"
+                                       FontSize="11"
+                                       Foreground="#616161"
+                                       VerticalAlignment="Bottom"
+                                       Margin="5,0,0,5" />
+                            <TextBlock Text="{Binding DisplayValueFormatted}"
+                                       FontFamily="Segoe UI"
+                                       FontWeight="SemiBold"
+                                       FontSize="20"
+                                       Foreground="#000000"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" />
+                          </DockPanel>
                         </Border>
 
-                        <!-- Three Stacked Buttons: Abs, Zero, Preset (Orbit GCS Style) -->
+                        <!-- Three Stacked Buttons: Abs, Zero, Preset (Spin GCS Style) -->
                         <StackPanel Grid.Row="4" Margin="4,2,4,4">
+                          <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                              <Setter Property="Visibility" Value="Visible" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.IsBigGaugeMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </StackPanel.Style>
                           <Button Command="{Binding AbsCommand}" Content="Abs" Height="25" Background="{Binding AbsButtonBackground}" BorderBrush="{Binding AbsButtonBorder}" BorderThickness="1" Foreground="{Binding AbsButtonForeground}" FontSize="11" Margin="0,0,0,2" Padding="0" />
                           <Button Command="{Binding ZeroCommand}" Content="Zero" Height="25" Background="{Binding ZeroButtonBackground}" BorderBrush="{Binding ZeroButtonBorder}" BorderThickness="1" Foreground="{Binding ZeroButtonForeground}" FontSize="11" Margin="0,0,0,2" Padding="0" />
                           <Button Command="{Binding PresetCommand}" Content="Preset" Height="25" Background="{Binding PresetButtonBackground}" BorderBrush="{Binding PresetButtonBorder}" BorderThickness="1" Foreground="{Binding PresetButtonForeground}" FontSize="11" Margin="0" Padding="0" />
@@ -413,7 +468,7 @@
               </ItemsControl>
             </Grid>
 
-            <!-- VIEW 1: VERTICAL SCALES (4-Row Orbit GCS Horizontal Ruler + Side Controls) -->
+            <!-- VIEW 1: VERTICAL SCALES (4-Row Spin GCS Horizontal Ruler + Side Controls) -->
             <Grid Visibility="{Binding IsVerticalBarsMode, Converter={StaticResource BooleanToVisibilityConverter}}">
               <ItemsControl ItemsSource="{Binding DisplayedTiles}">
                 <ItemsControl.ItemsPanel>
@@ -442,6 +497,16 @@
                                      Margin="0,0,0,8"
                                      TextTrimming="CharacterEllipsis" />
                           <UniformGrid Columns="3">
+                            <UniformGrid.Style>
+                              <Style TargetType="UniformGrid">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding DataContext.IsBigGaugeMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </UniformGrid.Style>
                             <Button Command="{Binding AbsCommand}" Content="Abs" Height="42" Background="{Binding AbsButtonBackground}" BorderBrush="{Binding AbsButtonBorder}" BorderThickness="1" Foreground="{Binding AbsButtonForeground}" FontSize="12" Margin="0,0,4,0" Padding="0" />
                             <Button Command="{Binding ZeroCommand}" Content="Zero" Height="42" Background="{Binding ZeroButtonBackground}" BorderBrush="{Binding ZeroButtonBorder}" BorderThickness="1" Foreground="{Binding ZeroButtonForeground}" FontSize="12" Margin="2,0" Padding="0" />
                             <Button Command="{Binding PresetCommand}" Content="Preset" Height="42" Background="{Binding PresetButtonBackground}" BorderBrush="{Binding PresetButtonBorder}" BorderThickness="1" Foreground="{Binding PresetButtonForeground}" FontSize="12" Margin="4,0,0,0" Padding="0" />
@@ -609,81 +674,132 @@
               </ItemsControl>
             </Grid>
 
-            <!-- VIEW 2: BIG PURE DRO SCREEN (Exact Image 2) -->
-            <Grid Visibility="{Binding IsDroMatrixMode, Converter={StaticResource BooleanToVisibilityConverter}}">
-              <ItemsControl ItemsSource="{Binding DisplayedTiles}">
+            <!-- VIEW 2: BIG PURE DRO SCREEN (4-Dimension Spin GCS DRO Screen) -->
+            <Grid Visibility="{Binding IsDroMatrixMode, Converter={StaticResource BooleanToVisibilityConverter}}"
+                  SnapsToDevicePixels="True"
+                  UseLayoutRounding="True">
+              <ItemsControl ItemsSource="{Binding DisplayedTiles}"
+                            SnapsToDevicePixels="True"
+                            UseLayoutRounding="True">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Rows="4" Columns="1" SnapsToDevicePixels="True" UseLayoutRounding="True" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border BorderBrush="#E0E0E0" BorderThickness="0,0,0,1" Background="#FFFFFF" Padding="8,2">
-                      <Grid MinHeight="50">
+                    <Border BorderBrush="#9E9E9E" BorderThickness="0,0,0,1.5" Background="#FFFFFF" SnapsToDevicePixels="True" UseLayoutRounding="True">
+                      <Grid>
                         <Grid.ColumnDefinitions>
-                          <!-- 1: Dimension Name Label (Big Text) -->
-                          <ColumnDefinition Width="260" />
-                          <!-- 2: Giant Monospace DRO Box -->
+                          <!-- 1: Dimension Name Label (Light Gray Left Panel) -->
+                          <ColumnDefinition Width="280" />
+                          <!-- 2: Giant Crisp Numeric DRO Box (Pure White Center) -->
                           <ColumnDefinition Width="*" />
-                          <!-- 3: Three Push Buttons: Abs, Preset, Zero -->
-                          <ColumnDefinition Width="210" />
+                          <!-- 3: Three Full-Height Push Buttons: Abs | Preset | Zero -->
+                          <ColumnDefinition Width="260" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- Dimension Label (e.g. Dimension 1) -->
-                        <TextBlock Grid.Column="0"
-                                   Text="{Binding DimensionLabel}"
-                                   FontFamily="Segoe UI"
-                                   FontWeight="Normal"
-                                   FontSize="24"
-                                   Foreground="#000000"
-                                   VerticalAlignment="Center"
-                                   Margin="10,0" />
-
-                        <!-- Giant White DRO Box -->
-                        <Border Grid.Column="1"
-                                Background="#FFFFFF"
-                                BorderBrush="#BDBDBD"
-                                BorderThickness="1"
-                                Margin="6,2"
-                                Padding="10,2">
-                          <TextBlock Text="{Binding DisplayValueFormatted}"
+                        <!-- Dimension Label (e.g. Dimension 1) with light gray background -->
+                        <Border Grid.Column="0"
+                                Background="#F0F2F5"
+                                BorderBrush="#9E9E9E"
+                                BorderThickness="0,0,1,0"
+                                SnapsToDevicePixels="True">
+                          <TextBlock Text="{Binding DimensionLabel}"
                                      FontFamily="Segoe UI"
                                      FontWeight="Normal"
-                                     FontSize="28"
+                                     FontSize="34"
                                      Foreground="#000000"
-                                     HorizontalAlignment="Right"
                                      VerticalAlignment="Center"
-                                     Margin="0,0,20,0" />
+                                     HorizontalAlignment="Left"
+                                     Margin="28,0,12,0"
+                                     TextTrimming="CharacterEllipsis" />
                         </Border>
 
-                        <!-- Abs, Zero, Preset Buttons -->
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="6,0">
-                          <Button Command="{Binding AbsCommand}"
+                        <!-- Giant White DRO Box with Crisp Black Font -->
+                        <Border Grid.Column="1"
+                                Background="#FFFFFF"
+                                BorderBrush="#9E9E9E"
+                                BorderThickness="0,0,1,0"
+                                SnapsToDevicePixels="True">
+                          <DockPanel LastChildFill="True" Margin="16,0,28,0">
+                            <TextBlock DockPanel.Dock="Right"
+                                       Text="{Binding Units}"
+                                       FontFamily="Segoe UI"
+                                       FontSize="20"
+                                       Foreground="#616161"
+                                       VerticalAlignment="Bottom"
+                                       Margin="10,0,0,18" />
+                            <TextBlock Text="{Binding DisplayValueFormatted}"
+                                       FontFamily="Segoe UI"
+                                       FontWeight="Normal"
+                                       FontSize="56"
+                                       Foreground="#000000"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" />
+                          </DockPanel>
+                        </Border>
+
+                        <!-- Abs, Preset, Zero Full-Height Buttons -->
+                        <Grid Grid.Column="2" Margin="1">
+                          <Grid.Style>
+                            <Style TargetType="Grid">
+                              <Setter Property="Visibility" Value="Visible" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.IsBigGaugeMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </Grid.Style>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                          </Grid.ColumnDefinitions>
+
+                          <Button Grid.Column="0"
+                                  Command="{Binding AbsCommand}"
                                   Content="Abs"
-                                  Width="58"
-                                  Height="34"
+                                  VerticalAlignment="Stretch"
+                                  HorizontalAlignment="Stretch"
                                   Background="{Binding AbsButtonBackground}"
                                   BorderBrush="{Binding AbsButtonBorder}"
-                                  BorderThickness="1"
+                                  BorderThickness="1.5"
                                   Foreground="{Binding AbsButtonForeground}"
-                                  FontSize="12"
-                                  Margin="0,0,4,0" />
-                          <Button Command="{Binding ZeroCommand}"
-                                  Content="Zero"
-                                  Width="58"
-                                  Height="34"
-                                  Background="{Binding ZeroButtonBackground}"
-                                  BorderBrush="{Binding ZeroButtonBorder}"
-                                  BorderThickness="1"
-                                  Foreground="{Binding ZeroButtonForeground}"
-                                  FontSize="12"
-                                  Margin="0,0,4,0" />
-                          <Button Command="{Binding PresetCommand}"
+                                  FontFamily="Segoe UI"
+                                  FontSize="16"
+                                  FontWeight="Normal"
+                                  Margin="1" />
+
+                          <Button Grid.Column="1"
+                                  Command="{Binding PresetCommand}"
                                   Content="Preset"
-                                  Width="64"
-                                  Height="34"
+                                  VerticalAlignment="Stretch"
+                                  HorizontalAlignment="Stretch"
                                   Background="{Binding PresetButtonBackground}"
                                   BorderBrush="{Binding PresetButtonBorder}"
-                                  BorderThickness="1"
+                                  BorderThickness="1.5"
                                   Foreground="{Binding PresetButtonForeground}"
-                                  FontSize="12" />
-                        </StackPanel>
+                                  FontFamily="Segoe UI"
+                                  FontSize="16"
+                                  FontWeight="Normal"
+                                  Margin="1" />
+
+                          <Button Grid.Column="2"
+                                  Command="{Binding ZeroCommand}"
+                                  Content="Zero"
+                                  VerticalAlignment="Stretch"
+                                  HorizontalAlignment="Stretch"
+                                  Background="{Binding ZeroButtonBackground}"
+                                  BorderBrush="{Binding ZeroButtonBorder}"
+                                  BorderThickness="1.5"
+                                  Foreground="{Binding ZeroButtonForeground}"
+                                  FontFamily="Segoe UI"
+                                  FontSize="16"
+                                  FontWeight="Normal"
+                                  Margin="1" />
+                        </Grid>
                       </Grid>
                     </Border>
                   </DataTemplate>
@@ -719,6 +835,16 @@
                         <DockPanel Grid.Row="1" LastChildFill="True">
                           <!-- Left: Abs, Zero, Preset Buttons -->
                           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,14,0">
+                            <StackPanel.Style>
+                              <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding DataContext.IsBigGaugeMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </StackPanel.Style>
                             <Button Command="{Binding AbsCommand}" Content="Abs" Width="46" Height="24" Background="{Binding AbsButtonBackground}" BorderBrush="{Binding AbsButtonBorder}" BorderThickness="1" Foreground="{Binding AbsButtonForeground}" FontSize="11" Margin="0,0,4,0" />
                             <Button Command="{Binding ZeroCommand}" Content="Zero" Width="46" Height="24" Background="{Binding ZeroButtonBackground}" BorderBrush="{Binding ZeroButtonBorder}" BorderThickness="1" Foreground="{Binding ZeroButtonForeground}" FontSize="11" Margin="0,0,4,0" />
                             <Button Command="{Binding PresetCommand}" Content="Preset" Width="50" Height="24" Background="{Binding PresetButtonBackground}" BorderBrush="{Binding PresetButtonBorder}" BorderThickness="1" Foreground="{Binding PresetButtonForeground}" FontSize="11" />
@@ -819,6 +945,100 @@
               </ItemsControl>
             </ScrollViewer>
           </Grid>
+
+            <!-- VIEW 4: DIAL METERS (2x2 Analog Circular Dial Gauge Grid) -->
+            <Grid Visibility="{Binding IsDialGaugeMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+              <ItemsControl ItemsSource="{Binding DisplayedTiles}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Rows="{Binding DialGridRows}" Columns="{Binding DialGridColumns}" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Margin="3">
+                      <Grid>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="26" />
+                          <RowDefinition Height="*" />
+                          <RowDefinition Height="38" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Row 0: Dimension Label + Channel Subtitle -->
+                        <Border Grid.Row="0" Background="#F8F9FA" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1" Padding="10,0">
+                          <DockPanel LastChildFill="True">
+                            <TextBlock DockPanel.Dock="Right"
+                                       Text="{Binding ChannelSubtitle}"
+                                       FontSize="11"
+                                       Foreground="#616161"
+                                       VerticalAlignment="Center"
+                                       Margin="8,0,0,0" />
+                            <TextBlock Text="{Binding DimensionLabel}"
+                                       FontWeight="SemiBold"
+                                       FontSize="12.5"
+                                       Foreground="#000000"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                          </DockPanel>
+                        </Border>
+
+                        <!-- Row 1: Analog Circular Dial Meter -->
+                        <ctrl:DialGaugeControl Grid.Row="1"
+                                               Value="{Binding DialValue}"
+                                               ScaleMin="{Binding DialScaleMin}"
+                                               ScaleMax="{Binding DialScaleMax}"
+                                               Lsl="{Binding DialLsl}"
+                                               Usl="{Binding DialUsl}"
+                                               WarnLow="{Binding DialWarnLow}"
+                                               WarnHigh="{Binding DialWarnHigh}"
+                                               DecimalPlaces="{Binding Resolution}"
+                                               Margin="6,2" />
+
+                        <!-- Row 2: Digital Readout + Abs / Zero / Preset Buttons -->
+                        <Border Grid.Row="2" Background="#FAFAFA" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0" Padding="8,4">
+                          <DockPanel LastChildFill="True">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                              <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                  <Setter Property="Visibility" Value="Visible" />
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding DataContext.IsBigGaugeMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                      <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </StackPanel.Style>
+                              <Button Command="{Binding AbsCommand}" Content="Abs" Width="48" Height="26" Background="{Binding AbsButtonBackground}" BorderBrush="{Binding AbsButtonBorder}" BorderThickness="1" Foreground="{Binding AbsButtonForeground}" FontSize="11" Margin="0,0,4,0" />
+                              <Button Command="{Binding ZeroCommand}" Content="Zero" Width="48" Height="26" Background="{Binding ZeroButtonBackground}" BorderBrush="{Binding ZeroButtonBorder}" BorderThickness="1" Foreground="{Binding ZeroButtonForeground}" FontSize="11" Margin="0,0,4,0" />
+                              <Button Command="{Binding PresetCommand}" Content="Preset" Width="52" Height="26" Background="{Binding PresetButtonBackground}" BorderBrush="{Binding PresetButtonBorder}" BorderThickness="1" Foreground="{Binding PresetButtonForeground}" FontSize="11" />
+                            </StackPanel>
+
+                            <Border Background="#FFFFFF" BorderBrush="#9E9E9E" BorderThickness="1" Margin="0,0,8,0" Padding="8,0">
+                              <DockPanel LastChildFill="True">
+                                <TextBlock DockPanel.Dock="Right"
+                                           Text="{Binding Units}"
+                                           FontFamily="Segoe UI"
+                                           FontSize="10.5"
+                                           Foreground="#616161"
+                                           VerticalAlignment="Bottom"
+                                           Margin="4,0,0,4" />
+                                <TextBlock Text="{Binding DisplayValueFormatted}"
+                                           FontFamily="Segoe UI"
+                                           FontWeight="SemiBold"
+                                           FontSize="17"
+                                           Foreground="#000000"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" />
+                              </DockPanel>
+                            </Border>
+                          </DockPanel>
+                        </Border>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
           </Grid>
 
             <!-- 2. Right Arrow Button (visible when CanGoNextPage) -->
@@ -849,105 +1069,189 @@
           </Grid>
         </Border>
 
-        <!-- B. ORBIT GCS PROGRAMMABLE BUTTONS (Right Rail) -->
+        <!-- B. Spin GCS PROGRAMMABLE BUTTONS (Right Rail) -->
         <Border Grid.Column="1"
-                Background="#FFFFFF"
+                Background="#EDEDED"
                 BorderBrush="#BDBDBD"
                 BorderThickness="0,1,1,1"
-                Padding="6,8">
-          <DockPanel LastChildFill="False">
-            <!-- 4 Large Blue Function Buttons (Exact Orbit GCS layout) -->
-            <StackPanel DockPanel.Dock="Top">
-              <!-- Button 1: Trigger Sample / Capture -->
-              <Button Command="{Binding CaptureMeasurementCommand}"
-                      IsEnabled="{Binding IsBatchActive}"
-                      MinHeight="72"
-                      Background="#1976D2"
-                      BorderThickness="0"
+                Padding="4,4,4,4">
+          <DockPanel LastChildFill="True">
+            <!-- Bottom Status Indicator Bars -->
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
+              <!-- Measuring Bar: Green, pulses while measuring -->
+              <Border Height="18" CornerRadius="1" Margin="0,0,0,2">
+                <Border.Style>
+                  <Style TargetType="Border">
+                    <Setter Property="Background" Value="#2E7D32" />
+                    <Setter Property="Opacity" Value="1.0" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsMeasuring}" Value="True">
+                        <Setter Property="Background" Value="#43A047" />
+                        <DataTrigger.EnterActions>
+                          <BeginStoryboard x:Name="MeasuringPulseStoryboard">
+                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                              <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                               From="1.0" To="0.30" Duration="0:0:0.55" />
+                            </Storyboard>
+                          </BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                        <DataTrigger.ExitActions>
+                          <StopStoryboard BeginStoryboardName="MeasuringPulseStoryboard" />
+                        </DataTrigger.ExitActions>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Border.Style>
+                <TextBlock Text="Measuring" Foreground="#FFFFFF" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <!-- Logging Bar: Red, pulses while logging (IsBatchActive) -->
+              <Border Height="18" CornerRadius="1">
+                <Border.Style>
+                  <Style TargetType="Border">
+                    <Setter Property="Background" Value="#B71C1C" />
+                    <Setter Property="Opacity" Value="1.0" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsBatchActive}" Value="True">
+                        <Setter Property="Background" Value="#E53935" />
+                        <DataTrigger.EnterActions>
+                          <BeginStoryboard x:Name="LoggingPulseStoryboard">
+                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                              <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                               From="1.0" To="0.30" Duration="0:0:0.55" />
+                            </Storyboard>
+                          </BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                        <DataTrigger.ExitActions>
+                          <StopStoryboard BeginStoryboardName="LoggingPulseStoryboard" />
+                        </DataTrigger.ExitActions>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Border.Style>
+                <TextBlock Text="Logging" Foreground="#FFFFFF" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </StackPanel>
+
+            <!-- 4 Large Full-Height Blue Function Buttons -->
+            <UniformGrid Rows="4" Columns="1">
+              <!-- Button 1: Set Display Option -->
+              <Button Command="{Binding OpenDisplaySettingsCommand}"
+                      Background="{DynamicResource BrushAccent}"
+                      BorderBrush="{DynamicResource BrushAccentHover}"
+                      BorderThickness="1"
                       Foreground="#FFFFFF"
-                      FontWeight="Normal"
-                      FontSize="16"
-                      Margin="0,0,0,8"
+                      FontWeight="SemiBold"
+                      FontSize="20"
+                      Margin="0,0,0,4"
                       Padding="6">
-                <TextBlock Text="Trigger&#x0a;Sample" TextAlignment="Center" />
+                <TextBlock Text="Set&#x0a;Display" TextAlignment="Center" TextWrapping="Wrap" />
               </Button>
 
-              <!-- Button 2: Start / Stop Log -->
-              <Button Command="{Binding StartBatchCommand}"
-                      Visibility="{Binding IsBatchActive, Converter={StaticResource InverseBooleanConverter}}"
-                      MinHeight="72"
-                      Background="#1976D2"
-                      BorderThickness="0"
-                      Foreground="#FFFFFF"
-                      FontWeight="Normal"
-                      FontSize="16"
-                      Margin="0,0,0,8"
-                      Padding="6">
-                <TextBlock Text="Start&#x0a;Log" TextAlignment="Center" />
-              </Button>
-              <Button Command="{Binding EndBatchCommand}"
-                      Visibility="{Binding IsBatchActive, Converter={StaticResource BooleanToVisibilityConverter}}"
-                      MinHeight="72"
-                      Background="#1976D2"
-                      BorderThickness="0"
-                      Foreground="#FFFFFF"
-                      FontWeight="Normal"
-                      FontSize="16"
-                      Margin="0,0,0,8"
-                      Padding="6">
-                <TextBlock Text="Stop&#x0a;Log" TextAlignment="Center" />
-              </Button>
+              <!-- Button 2: Start / Stop Log (single slot toggling cleanly) -->
+              <Grid Margin="0,0,0,4">
+                <Button Command="{Binding StartBatchCommand}"
+                        Background="{DynamicResource BrushAccent}"
+                        BorderBrush="{DynamicResource BrushAccentHover}"
+                        BorderThickness="1"
+                        Foreground="#FFFFFF"
+                        FontWeight="SemiBold"
+                        FontSize="20"
+                        Padding="6">
+                  <Button.Style>
+                    <Style TargetType="Button">
+                      <Setter Property="Visibility" Value="Visible" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsBatchActive}" Value="True">
+                          <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Button.Style>
+                  <TextBlock Text="Start&#x0a;Log" TextAlignment="Center" TextWrapping="Wrap" />
+                </Button>
+                <Button Command="{Binding EndBatchCommand}"
+                        Visibility="{Binding IsBatchActive, Converter={StaticResource BooleanToVisibilityConverter}}"
+                        Background="{DynamicResource BrushAccent}"
+                        BorderBrush="{DynamicResource BrushAccentHover}"
+                        BorderThickness="1"
+                        Foreground="#FFFFFF"
+                        FontWeight="SemiBold"
+                        FontSize="20"
+                        Padding="6">
+                  <TextBlock Text="Stop&#x0a;Log" TextAlignment="Center" TextWrapping="Wrap" />
+                </Button>
+              </Grid>
 
               <!-- Button 3: SPC Sample All Dimensions -->
               <Button Command="{Binding CaptureMeasurementCommand}"
                       IsEnabled="{Binding IsBatchActive}"
-                      MinHeight="72"
-                      Background="#1976D2"
-                      BorderThickness="0"
-                      Foreground="#FFFFFF"
-                      FontWeight="Normal"
-                      FontSize="14"
-                      Margin="0,0,0,8"
+                      BorderThickness="1"
+                      FontWeight="SemiBold"
+                      FontSize="18"
+                      Margin="0,0,0,4"
                       Padding="6">
-                <TextBlock Text="SPC Sample&#x0a;All Dimensions" TextAlignment="Center" />
+                <Button.Style>
+                  <Style TargetType="Button">
+                    <Setter Property="Background" Value="{DynamicResource BrushAccent}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource BrushAccentHover}" />
+                    <Setter Property="Foreground" Value="#FFFFFF" />
+                    <Style.Triggers>
+                      <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Background" Value="#E2E8F0" />
+                        <Setter Property="BorderBrush" Value="#CBD5E1" />
+                        <Setter Property="Foreground" Value="#475569" />
+                      </Trigger>
+                    </Style.Triggers>
+                  </Style>
+                </Button.Style>
+                <TextBlock Text="SPC Sample&#x0a;All Dimensions" TextAlignment="Center" TextWrapping="Wrap" />
               </Button>
 
-              <!-- Button 4: Set Display Option -->
-              <Button Command="{Binding OpenDisplaySettingsCommand}"
-                      MinHeight="72"
-                      Background="#1976D2"
-                      BorderThickness="0"
-                      Foreground="#FFFFFF"
-                      FontWeight="Normal"
-                      FontSize="16"
-                      Margin="0,0,0,8"
+              <!-- Button 4: Trigger Sample / Capture -->
+              <Button Command="{Binding CaptureMeasurementCommand}"
+                      IsEnabled="{Binding IsBatchActive}"
+                      BorderThickness="1"
+                      FontWeight="SemiBold"
+                      FontSize="20"
+                      Margin="0"
                       Padding="6">
-                <TextBlock Text="Set&#x0a;Display" TextAlignment="Center" />
+                <Button.Style>
+                  <Style TargetType="Button">
+                    <Setter Property="Background" Value="{DynamicResource BrushAccent}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource BrushAccentHover}" />
+                    <Setter Property="Foreground" Value="#FFFFFF" />
+                    <Style.Triggers>
+                      <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Background" Value="#E2E8F0" />
+                        <Setter Property="BorderBrush" Value="#CBD5E1" />
+                        <Setter Property="Foreground" Value="#475569" />
+                      </Trigger>
+                    </Style.Triggers>
+                  </Style>
+                </Button.Style>
+                <TextBlock Text="Trigger&#x0a;Sample" TextAlignment="Center" TextWrapping="Wrap" />
               </Button>
-            </StackPanel>
-
-            <!-- Bottom Status Indicator Bars (Exact Image 1, 2, 3) -->
-            <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
-              <!-- Measuring Bar: Solid Green -->
-              <Border Background="#2E7D32" Height="16" CornerRadius="1" Margin="0,0,0,2">
-                <TextBlock Text="Measuring" Foreground="#FFFFFF" FontSize="9" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </Border>
-              <!-- Logging Bar: Green when logging active, Red when stopped -->
-              <Border Height="16" CornerRadius="1"
-                      Background="{Binding IsBatchActive, Converter={StaticResource InverseBooleanConverter}, FallbackValue=#D32F2F}">
-                <TextBlock Text="Logging" Foreground="#FFFFFF" FontSize="9" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </Border>
-            </StackPanel>
+            </UniformGrid>
           </DockPanel>
         </Border>
       </Grid>
 
-      <!-- 2. Orbit GCS Standard Bottom Control Bar (Image 1, 2, 3) -->
+      <!-- 2. Spin GCS Standard Bottom Control Bar (Image 1, 2, 3) -->
       <Border Grid.Row="2"
               Background="#F0F0F0"
               BorderBrush="#BDBDBD"
               BorderThickness="0,1,0,0"
               Padding="6,4">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Setter Property="Visibility" Value="Visible" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsBigGaugeMode}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
         <DockPanel LastChildFill="False">
           <!-- Left: Start Log / Stop Log Button -->
           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1007,6 +1311,18 @@
                     BorderThickness="1"
                     Foreground="#000000"
                     Margin="3,0" />
+            <Button Command="{Binding OpenSetPresetDialogCommand}"
+                    Content="Set Preset..."
+                    ToolTip="Set a custom center/master value (e.g. 1.2345 mm) on the scale"
+                    MinWidth="76"
+                    Height="26"
+                    FontSize="11"
+                    FontWeight="SemiBold"
+                    Background="#E3F2FD"
+                    BorderBrush="#90CAF9"
+                    BorderThickness="1"
+                    Foreground="#1565C0"
+                    Margin="3,0" />
             <Button Command="{Binding ClearMinMaxAllCommand}"
                     Content="Clear Peak All"
                     MinWidth="92"
@@ -1017,7 +1333,7 @@
                     BorderThickness="1"
                     Foreground="#000000"
                     Margin="3,0" />
-            <!-- The signature 'Set Display' button from Orbit GCS! -->
+            <!-- The signature 'Set Display' button from Spin GCS! -->
             <Button Command="{Binding OpenDisplaySettingsCommand}"
                     Content="Set Display"
                     MinWidth="84"
@@ -1099,14 +1415,119 @@
         </DockPanel>
       </Border>
 
+      <!-- Modal Overlay: Set Custom Preset / Center Value -->
+      <Grid Visibility="{Binding IsSetPresetDialogOpen, Converter={StaticResource BooleanToVisibilityConverter}}"
+            Grid.Row="0" Grid.RowSpan="3"
+            Background="#70000000">
+        <Border Width="440"
+                Background="#FFFFFF"
+                BorderBrush="#1565C0"
+                BorderThickness="2"
+                CornerRadius="6"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="38" />
+              <RowDefinition Height="*" />
+              <RowDefinition Height="50" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="#1565C0" CornerRadius="4,4,0,0" Padding="14,0">
+              <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right"
+                        Command="{Binding CloseSetPresetDialogCommand}"
+                        Content="✕"
+                        Width="28"
+                        Height="24"
+                        FontSize="13"
+                        FontWeight="Bold"
+                        Foreground="#FFFFFF"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        VerticalAlignment="Center" />
+                <TextBlock Text="Set Preset Center Value"
+                           Foreground="#FFFFFF"
+                           FontWeight="Bold"
+                           FontSize="13"
+                           VerticalAlignment="Center" />
+              </DockPanel>
+            </Border>
+
+            <StackPanel Grid.Row="1" Margin="20,16,20,10">
+              <TextBlock Text="Target Dimension:" FontWeight="SemiBold" FontSize="12" Foreground="#212121" Margin="0,0,0,6" />
+              <ComboBox ItemsSource="{Binding SetPresetTargetOptions}"
+                        SelectedItem="{Binding SelectedSetPresetTarget}"
+                        DisplayMemberPath="DimensionLabel"
+                        IsEnabled="{Binding ApplyPresetToAllDimensions, Converter={StaticResource InverseBooleanConverter}}"
+                        Height="30"
+                        FontSize="12"
+                        Margin="0,0,0,8" />
+
+              <CheckBox IsChecked="{Binding ApplyPresetToAllDimensions}"
+                        Content="Apply to All Probe Dimensions"
+                        FontSize="11.5"
+                        Foreground="#333333"
+                        Margin="0,0,0,14" />
+
+              <TextBlock Text="Center / Master Preset Value (mm):" FontWeight="SemiBold" FontSize="12" Foreground="#212121" Margin="0,0,0,6" />
+              <TextBox Text="{Binding SetPresetValueInput, UpdateSourceTrigger=PropertyChanged}"
+                       Height="34"
+                       FontSize="16"
+                       FontWeight="SemiBold"
+                       VerticalContentAlignment="Center"
+                       Padding="8,2"
+                       BorderBrush="#90CAF9"
+                       BorderThickness="1.5"
+                       Margin="0,0,0,8" />
+
+              <TextBlock Text="Changes the scale center from 0.000 to your entered value (e.g. 1.2345) and measures ± tolerance around it."
+                         TextWrapping="Wrap"
+                         FontSize="11"
+                         Foreground="#616161"
+                         Margin="0,0,0,6" />
+
+              <TextBlock Text="{Binding SetPresetErrorText}"
+                         Foreground="#D32F2F"
+                         FontSize="11.5"
+                         FontWeight="SemiBold" />
+            </StackPanel>
+
+            <Border Grid.Row="2" Background="#F5F5F5" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0" CornerRadius="0,0,4,4" Padding="14,0">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Command="{Binding CloseSetPresetDialogCommand}"
+                        Content="Cancel"
+                        MinWidth="80"
+                        Height="30"
+                        Margin="0,0,8,0"
+                        FontSize="12"
+                        Background="#FFFFFF"
+                        BorderBrush="#BDBDBD"
+                        BorderThickness="1" />
+                <Button Command="{Binding ApplySetPresetCommand}"
+                        Content="Apply Preset"
+                        IsDefault="True"
+                        MinWidth="96"
+                        Height="30"
+                        FontSize="12"
+                        FontWeight="SemiBold"
+                        Background="#1565C0"
+                        BorderThickness="0"
+                        Foreground="#FFFFFF" />
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+      </Grid>
+
       <!-- Modal Overlay: Display Mode & Screen Layout Settings (Set Display) -->
       <Grid Visibility="{Binding IsDisplaySettingsOpen, Converter={StaticResource BooleanToVisibilityConverter}}"
             Grid.Row="0" Grid.RowSpan="3"
             Background="#70000000">
         <Border Width="600"
-                Background="#FFFFFF"
-                BorderBrush="#1565C0"
-                BorderThickness="2"
+                Background="{DynamicResource BrushSurface}"
+                BorderBrush="{DynamicResource BrushRailBackground}"
+                BorderThickness="1.5"
                 CornerRadius="6"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center">
@@ -1121,7 +1542,7 @@
             </Grid.RowDefinitions>
 
             <!-- Window Header Strip -->
-            <Border Grid.Row="0" Background="#1565C0" CornerRadius="4,4,0,0" Padding="14,0">
+            <Border Grid.Row="0" Background="{DynamicResource BrushRailBackground}" CornerRadius="4,4,0,0" Padding="14,0">
               <DockPanel LastChildFill="True">
                 <Button DockPanel.Dock="Right"
                         Command="{Binding CloseDisplaySettingsCommand}"
@@ -1146,19 +1567,22 @@
             <StackPanel Grid.Row="1" Margin="22,16,22,10">
               <!-- Section 1: Display Mode Selector -->
               <TextBlock Text="Display Mode:" FontWeight="Bold" FontSize="12" Foreground="#212121" Margin="0,0,0,6" />
-              <UniformGrid Rows="1" Columns="4" Margin="0,0,0,16">
+              <UniformGrid Rows="1" Columns="5" Margin="0,0,0,16">
                 <Button Command="{Binding SetDisplayModeCommand}" CommandParameter="Column"
                         Content="Column Gauges" Height="32" Margin="2" FontSize="11"
-                        Background="#E3F2FD" BorderBrush="#1565C0" BorderThickness="1.5" Foreground="#0D47A1" FontWeight="SemiBold" />
+                        Background="{DynamicResource BrushSurfaceSecondary}" BorderBrush="{DynamicResource BrushAccent}" BorderThickness="1.5" Foreground="{DynamicResource BrushAccent}" FontWeight="SemiBold" />
                 <Button Command="{Binding SetDisplayModeCommand}" CommandParameter="Vertical"
                         Content="Vertical Scales" Height="32" Margin="2" FontSize="11"
-                        Background="#FAFAFA" BorderBrush="#BDBDBD" BorderThickness="1" Foreground="#333333" />
+                        Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Foreground="{DynamicResource BrushTextPrimary}" />
                 <Button Command="{Binding SetDisplayModeCommand}" CommandParameter="Dro"
                         Content="Big DRO" Height="32" Margin="2" FontSize="11"
-                        Background="#FAFAFA" BorderBrush="#BDBDBD" BorderThickness="1" Foreground="#333333" />
+                        Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Foreground="{DynamicResource BrushTextPrimary}" />
                 <Button Command="{Binding SetDisplayModeCommand}" CommandParameter="Horizontal"
                         Content="Horizontal Scales" Height="32" Margin="2" FontSize="11"
-                        Background="#FAFAFA" BorderBrush="#BDBDBD" BorderThickness="1" Foreground="#333333" />
+                        Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Foreground="{DynamicResource BrushTextPrimary}" />
+                <Button Command="{Binding SetDisplayModeCommand}" CommandParameter="Dial"
+                        Content="Dial Meters" Height="32" Margin="2" FontSize="11"
+                        Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Foreground="{DynamicResource BrushTextPrimary}" />
               </UniformGrid>
 
               <!-- Section 2: Channels to Display (Readouts Per Screen) -->
@@ -1174,10 +1598,10 @@
                 <Button Command="{Binding SetQuickChannelsCountCommand}" CommandParameter="4" Content="4" Width="32" Height="28" Margin="2,0" FontSize="11" Background="#F5F5F5" BorderBrush="#BDBDBD" BorderThickness="1" />
                 <Button Command="{Binding SetQuickChannelsCountCommand}" CommandParameter="6" Content="6" Width="32" Height="28" Margin="2,0" FontSize="11" Background="#F5F5F5" BorderBrush="#BDBDBD" BorderThickness="1" />
                 <Button Command="{Binding SetQuickChannelsCountCommand}" CommandParameter="8" Content="8" Width="32" Height="28" Margin="2,0" FontSize="11" Background="#F5F5F5" BorderBrush="#BDBDBD" BorderThickness="1" />
-                <Button Command="{Binding SetQuickChannelsCountCommand}" CommandParameter="0" Content="Show All" Height="28" Padding="10,0" Margin="4,0,0,0" FontSize="11" FontWeight="SemiBold" Background="#E8EAF6" BorderBrush="#3F51B5" BorderThickness="1" Foreground="#1A237E" />
+                <Button Command="{Binding SetQuickChannelsCountCommand}" CommandParameter="0" Content="Show All" Height="28" Padding="10,0" Margin="4,0,0,0" FontSize="11" FontWeight="SemiBold" Background="{DynamicResource BrushSurfaceSecondary}" BorderBrush="{DynamicResource BrushAccent}" BorderThickness="1" Foreground="{DynamicResource BrushAccent}" />
               </StackPanel>
 
-              <!-- Per-Mode Channel Adjusters (matching Orbit GCS layout) -->
+              <!-- Per-Mode Channel Adjusters (matching Spin GCS layout) -->
               <!-- Vertical / Column Bars Option -->
               <Grid Margin="0,0,0,10">
                 <Grid.ColumnDefinitions>
@@ -1187,8 +1611,8 @@
                   <ColumnDefinition Width="36" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Background="#0000FF" Height="34" Padding="10,0" CornerRadius="2">
-                  <TextBlock Text="Vertical Bars" Foreground="#FFFFFF" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Grid.Column="0" Background="{DynamicResource BrushSurfaceSecondary}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Height="34" Padding="10,0" CornerRadius="4">
+                  <TextBlock Text="Vertical Bars" Foreground="{DynamicResource BrushTextPrimary}" FontWeight="SemiBold" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <TextBox Grid.Column="1" Text="{Binding VerticalBarsReadoutCount, UpdateSourceTrigger=PropertyChanged}"
                          FontFamily="Consolas" FontWeight="Bold" FontSize="15" Height="34"
@@ -1208,8 +1632,8 @@
                   <ColumnDefinition Width="36" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Background="#0000FF" Height="34" Padding="10,0" CornerRadius="2">
-                  <TextBlock Text="Horizontal Bars" Foreground="#FFFFFF" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Grid.Column="0" Background="{DynamicResource BrushSurfaceSecondary}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Height="34" Padding="10,0" CornerRadius="4">
+                  <TextBlock Text="Horizontal Bars" Foreground="{DynamicResource BrushTextPrimary}" FontWeight="SemiBold" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <TextBox Grid.Column="1" Text="{Binding HorizontalBarsReadoutCount, UpdateSourceTrigger=PropertyChanged}"
                          FontFamily="Consolas" FontWeight="Bold" FontSize="15" Height="34"
@@ -1229,8 +1653,8 @@
                   <ColumnDefinition Width="36" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Background="#0000FF" Height="34" Padding="10,0" CornerRadius="2">
-                  <TextBlock Text="Readout" Foreground="#FFFFFF" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Grid.Column="0" Background="{DynamicResource BrushSurfaceSecondary}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Height="34" Padding="10,0" CornerRadius="4">
+                  <TextBlock Text="Readout" Foreground="{DynamicResource BrushTextPrimary}" FontWeight="SemiBold" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <TextBox Grid.Column="1" Text="{Binding NumericReadoutCount, UpdateSourceTrigger=PropertyChanged}"
                          FontFamily="Consolas" FontWeight="Bold" FontSize="15" Height="34"
@@ -1250,7 +1674,7 @@
                   <ColumnDefinition Width="36" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Background="#1565C0" Height="34" Padding="10,0" CornerRadius="2">
+                <Border Grid.Column="0" Background="{DynamicResource BrushAccent}" Height="34" Padding="10,0" CornerRadius="4">
                   <TextBlock Text="Decimal Places" Foreground="#FFFFFF" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <TextBox Grid.Column="1" Text="{Binding DecimalPlaces, UpdateSourceTrigger=PropertyChanged}"
@@ -1276,7 +1700,7 @@
             </StackPanel>
 
             <!-- Footer: Close Button -->
-            <Border Grid.Row="2" Background="#F5F5F5" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0" Padding="16,8" CornerRadius="0,0,4,4">
+            <Border Grid.Row="2" Background="{DynamicResource BrushSurfaceSecondary}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0" Padding="16,8" CornerRadius="0,0,4,4">
               <DockPanel LastChildFill="False">
                 <Button DockPanel.Dock="Right"
                         Command="{Binding CloseDisplaySettingsCommand}"
@@ -1285,7 +1709,7 @@
                         Height="32"
                         FontWeight="Bold"
                         FontSize="11"
-                        Background="#1976D2"
+                        Background="{DynamicResource BrushAccent}"
                         Foreground="#FFFFFF"
                         BorderThickness="0" />
               </DockPanel>
@@ -1294,7 +1718,7 @@
         </Border>
       </Grid>
 
-      <!-- Modal Overlay: Orbit GCS Edit Readout Dimension & Formula Settings -->
+      <!-- Modal Overlay: Spin GCS Edit Readout Dimension & Formula Settings -->
       <Grid Visibility="{Binding IsDimensionEditorOpen, Converter={StaticResource BooleanToVisibilityConverter}}"
             Grid.Row="0" Grid.RowSpan="3"
             Background="#70000000">
@@ -1327,7 +1751,7 @@
                         Background="Transparent"
                         BorderThickness="0"
                         VerticalAlignment="Center" />
-                <TextBlock Text="Orbit GCS - Edit Readout Dimension &amp; Formula Settings"
+                <TextBlock Text="Spin GCS - Edit Readout Dimension &amp; Formula Settings"
                            Foreground="#FFFFFF"
                            FontWeight="Bold"
                            FontSize="12"
@@ -1343,7 +1767,7 @@
     </Grid>
   </DataTemplate>
 
-  <!-- Orbit GCS Dimension & Formula Editor -->
+  <!-- Spin GCS Dimension & Formula Editor -->
   <DataTemplate DataType="{x:Type vm:DimensionEditorViewModel}">
     <Grid>
       <Border Background="#EDEDED" BorderBrush="#BDBDBD" BorderThickness="1" Padding="12">
@@ -1609,7 +2033,7 @@
                 </Grid>
               </Border>
 
-              <!-- 4. Bottom 4 Limit Sections (Exact Orbit GCS layout) -->
+              <!-- 4. Bottom 4 Limit Sections (Exact Spin GCS layout) -->
               <Grid Margin="0,0,0,14">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*" />
@@ -2090,7 +2514,7 @@
     </Grid>
 
     <!-- ========================================================================= -->
-    <!-- MODAL OVERLAY 2: PARAMETER MAPPING (Orbit GCS Inspiration) -->
+    <!-- MODAL OVERLAY 2: PARAMETER MAPPING (Spin GCS Inspiration) -->
     <!-- ========================================================================= -->
     <Grid Background="#7F000000" Visibility="{Binding IsParameterMappingOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
       <Border Background="#ECEFF1" BorderBrush="#90A4AE" BorderThickness="1.5" CornerRadius="4" Width="920" Height="580" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -2387,6 +2811,561 @@
       </Border>
     </Grid>
   </Grid>
+  </DataTemplate>
+
+  <!-- Visual Gauge View (Dedicated Blueprint / Part Image Gauging Section) -->
+  <DataTemplate DataType="{x:Type vm:VisualGaugeViewModel}">
+    <Grid DataContext="{Binding Measure}" Background="{DynamicResource BrushBackground}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <!-- Minimal Top Bar: Active Part + Live Actions + Setup Toggle -->
+      <Border Grid.Row="0"
+              Background="{DynamicResource BrushSurface}"
+              BorderBrush="{DynamicResource BrushBorder}"
+              BorderThickness="0,0,0,1"
+              Padding="12,6">
+        <DockPanel LastChildFill="False">
+          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="VISUAL GAUGE" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource BrushAccent}" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBlock Text="{Binding SelectedPart.Name, FallbackValue='No Part Selected'}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource BrushTextPrimary}" VerticalAlignment="Center" />
+          </StackPanel>
+
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Command="{Binding ZeroAllCommand}" Content="Zero All" Height="28" Padding="10,0" Margin="0,0,6,0" FontSize="11" />
+            <Button Command="{Binding CaptureMeasurementCommand}"
+                    IsEnabled="{Binding IsBatchActive}"
+                    Content="Trigger Sample"
+                    Height="28"
+                    Padding="12,0"
+                    Margin="0,0,8,0"
+                    Background="{DynamicResource BrushAccent}"
+                    Foreground="White"
+                    FontWeight="SemiBold"
+                    FontSize="11" />
+            <Button Command="{Binding OpenVisualGaugeSetupCommand}"
+                    Content="⚙ Setup"
+                    Height="28"
+                    Padding="12,0"
+                    FontWeight="SemiBold"
+                    FontSize="11" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Drawing Surface + Draggable Probe Gauges -->
+      <Grid Grid.Row="1" Margin="10" ClipToBounds="True">
+        <Border Background="{DynamicResource BrushSurface}"
+                BorderBrush="{DynamicResource BrushBorder}"
+                BorderThickness="1"
+                CornerRadius="6">
+          <Grid>
+            <!-- Empty State Hint -->
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+              <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding DrawingBackgroundImagePath}" Value="{x:Null}">
+                      <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding DrawingBackgroundImagePath}" Value="">
+                      <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </StackPanel.Style>
+              <TextBlock Text="NO PART DRAWING UPLOADED" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource BrushTextSecondary}" HorizontalAlignment="Center" />
+              <TextBlock Text="Click 'Upload Drawing / Image...' above to load a CAD export, blueprint, or part photo, then place probes anywhere on it." FontSize="12" Foreground="{DynamicResource BrushTextMuted}" Margin="0,4,0,0" HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Uploaded Part Image -->
+            <Image Source="{Binding DrawingBackgroundImagePath, TargetNullValue={x:Null}}"
+                   Stretch="Uniform"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center" />
+
+            <!-- Callout Leader Lines (behind gauge cards) -->
+            <ItemsControl ItemsSource="{Binding ProbeOverlays}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <Canvas IsHitTestVisible="False" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Line X1="{Binding CardCenterX}" Y1="{Binding CardCenterY}"
+                        X2="{Binding TargetCanvasX}" Y2="{Binding TargetCanvasY}"
+                        Stroke="#EF4444"
+                        StrokeThickness="2"
+                        StrokeDashArray="4 2"
+                        Visibility="{Binding HasPointer, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Draggable Probe Overlays -->
+            <ItemsControl ItemsSource="{Binding ProbeOverlays}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <Canvas helpers:OverlayDragHelper.TrackCanvasSize="True" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ContentPresenter">
+                  <Setter Property="Canvas.Left" Value="{Binding CanvasX}" />
+                  <Setter Property="Canvas.Top" Value="{Binding CanvasY}" />
+                </Style>
+              </ItemsControl.ItemContainerStyle>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border helpers:OverlayDragHelper.IsDraggable="{Binding DataContext.IsEditingDrawingLayout, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                          Background="{DynamicResource BrushSurface}"
+                          BorderBrush="{DynamicResource BrushRailBackground}"
+                          BorderThickness="1.5"
+                          CornerRadius="6"
+                          Cursor="SizeAll">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Setter Property="Padding" Value="8" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding DataContext.IsVisualGaugeCompactMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                            <Setter Property="Padding" Value="2" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <Border.LayoutTransform>
+                      <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}" />
+                    </Border.LayoutTransform>
+                    <Border.Effect>
+                      <DropShadowEffect ShadowDepth="2" BlurRadius="6" Opacity="0.18" />
+                    </Border.Effect>
+                    <StackPanel>
+                      <!-- Format 1: Horizontal Gauge -->
+                      <StackPanel Width="280" Visibility="{Binding IsHorizontal, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <DockPanel Margin="0,0,0,6">
+                          <DockPanel.Style>
+                            <Style TargetType="DockPanel">
+                              <Setter Property="Visibility" Value="Visible" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.IsVisualGaugeCompactMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </DockPanel.Style>
+                          <TextBlock Text="{Binding Tile.Name}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" VerticalAlignment="Center" />
+                          <Border DockPanel.Dock="Right" CornerRadius="4" Padding="10,3" HorizontalAlignment="Right">
+                            <Border.Style>
+                              <Style TargetType="Border">
+                                <Setter Property="Background" Value="#1A7F37" />
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding Tile.Status}" Value="Warning">
+                                    <Setter Property="Background" Value="#D97706" />
+                                  </DataTrigger>
+                                  <DataTrigger Binding="{Binding Tile.Status}" Value="Reject">
+                                    <Setter Property="Background" Value="#CF222E" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding Tile.DisplayValueString}" FontFamily="Consolas" FontWeight="Bold" FontSize="16" Foreground="#FFFFFF" />
+                          </Border>
+                        </DockPanel>
+                        <Grid>
+                          <Grid.Style>
+                            <Style TargetType="Grid">
+                              <Setter Property="Height" Value="22" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.IsVisualGaugeCompactMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                  <Setter Property="Height" Value="38" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </Grid.Style>
+                          <ProgressBar Minimum="0" Maximum="100" Value="{Binding Tile.BargraphValue}" Background="#E5E7EB" BorderBrush="#94A3B8" BorderThickness="1">
+                            <ProgressBar.Style>
+                              <Style TargetType="ProgressBar">
+                                <Setter Property="Foreground" Value="#1A7F37" />
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding Tile.Status}" Value="Warning">
+                                    <Setter Property="Foreground" Value="#D97706" />
+                                  </DataTrigger>
+                                  <DataTrigger Binding="{Binding Tile.Status}" Value="Reject">
+                                    <Setter Property="Foreground" Value="#CF222E" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </ProgressBar.Style>
+                          </ProgressBar>
+                          <Grid IsHitTestVisible="False">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="15*" />
+                              <ColumnDefinition Width="35*" />
+                              <ColumnDefinition Width="35*" />
+                              <ColumnDefinition Width="15*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" BorderBrush="#CF222E" BorderThickness="0,0,2,0" />
+                            <Border Grid.Column="1" BorderBrush="#182026" BorderThickness="0,0,2,0" Opacity="0.75" />
+                            <Border Grid.Column="2" BorderBrush="#CF222E" BorderThickness="0,0,2,0" />
+                          </Grid>
+                        </Grid>
+                        <DockPanel Margin="0,4,0,0">
+                          <DockPanel.Style>
+                            <Style TargetType="DockPanel">
+                              <Setter Property="Visibility" Value="Visible" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.IsVisualGaugeCompactMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </DockPanel.Style>
+                          <TextBlock Text="{Binding Tile.Lsl, StringFormat='LSL {0:F3}'}" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}" />
+                          <TextBlock DockPanel.Dock="Right" Text="{Binding Tile.Usl, StringFormat='USL {0:F3}'}" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}" HorizontalAlignment="Right" />
+                        </DockPanel>
+                      </StackPanel>
+
+                      <!-- Format 2: Vertical Gauge -->
+                      <StackPanel Visibility="{Binding IsVertical, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <StackPanel.Style>
+                          <Style TargetType="StackPanel">
+                            <Setter Property="Width" Value="128" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding DataContext.IsVisualGaugeCompactMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                <Setter Property="Width" Value="42" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="{Binding Tile.Name}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis">
+                          <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                              <Setter Property="Visibility" Value="Visible" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.IsVisualGaugeCompactMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBlock.Style>
+                        </TextBlock>
+                        <Grid Height="150" Width="38" Margin="0,2">
+                          <ProgressBar Minimum="0" Maximum="100" Value="{Binding Tile.BargraphValue}" Orientation="Vertical" Width="38" Background="#E5E7EB" BorderBrush="#94A3B8" BorderThickness="1">
+                            <ProgressBar.Style>
+                              <Style TargetType="ProgressBar">
+                                <Setter Property="Foreground" Value="#1A7F37" />
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding Tile.Status}" Value="Warning">
+                                    <Setter Property="Foreground" Value="#D97706" />
+                                  </DataTrigger>
+                                  <DataTrigger Binding="{Binding Tile.Status}" Value="Reject">
+                                    <Setter Property="Foreground" Value="#CF222E" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </ProgressBar.Style>
+                          </ProgressBar>
+                        </Grid>
+                        <Border CornerRadius="4" Padding="8,3" HorizontalAlignment="Center">
+                          <Border.Style>
+                            <Style TargetType="Border">
+                              <Setter Property="Visibility" Value="Visible" />
+                              <Setter Property="Background" Value="#1A7F37" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.IsVisualGaugeCompactMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Tile.Status}" Value="Warning">
+                                  <Setter Property="Background" Value="#D97706" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Tile.Status}" Value="Reject">
+                                  <Setter Property="Background" Value="#CF222E" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </Border.Style>
+                          <TextBlock Text="{Binding Tile.DisplayValueFormatted}" FontFamily="Consolas" FontWeight="Bold" FontSize="15" Foreground="#FFFFFF" HorizontalAlignment="Center" />
+                        </Border>
+                      </StackPanel>
+
+                      <!-- Format 3: Dial Meter -->
+                      <StackPanel Width="230" Visibility="{Binding IsDial, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <TextBlock Text="{Binding Tile.Name}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" HorizontalAlignment="Center">
+                          <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                              <Setter Property="Visibility" Value="Visible" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.IsVisualGaugeCompactMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBlock.Style>
+                        </TextBlock>
+                        <ctrl:DialGaugeControl Width="216" Height="192"
+                                               Value="{Binding DialValue}"
+                                               ScaleMin="{Binding DialScaleMin}"
+                                               ScaleMax="{Binding DialScaleMax}"
+                                               Lsl="{Binding DialLsl}"
+                                               Usl="{Binding DialUsl}"
+                                               WarnLow="{Binding DialWarnLow}"
+                                               WarnHigh="{Binding DialWarnHigh}"
+                                               DecimalPlaces="{Binding DataContext.DecimalPlaces, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                        <Border Background="{DynamicResource BrushSurfaceSecondary}" CornerRadius="4" Padding="10,3" Margin="0,4,0,0" HorizontalAlignment="Center">
+                          <Border.Style>
+                            <Style TargetType="Border">
+                              <Setter Property="Visibility" Value="Visible" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.IsVisualGaugeCompactMode, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </Border.Style>
+                          <TextBlock Text="{Binding Tile.DisplayValueFormatted}" FontFamily="Consolas" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource BrushTextPrimary}" HorizontalAlignment="Center" />
+                        </Border>
+                      </StackPanel>
+
+                      <!-- Format 4: Digital DRO -->
+                      <StackPanel Width="230" Visibility="{Binding IsDro, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <DockPanel Margin="0,0,0,5">
+                          <TextBlock Text="{Binding Tile.Name}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource BrushTextSecondary}" />
+                          <TextBlock DockPanel.Dock="Right" Text="{Binding Tile.StatusBadgeText}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BrushAccent}" HorizontalAlignment="Right" />
+                        </DockPanel>
+                        <Border CornerRadius="4" Padding="12,6">
+                          <Border.Style>
+                            <Style TargetType="Border">
+                              <Setter Property="Background" Value="#1A7F37" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding Tile.Status}" Value="Warning">
+                                  <Setter Property="Background" Value="#D97706" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Tile.Status}" Value="Reject">
+                                  <Setter Property="Background" Value="#CF222E" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </Border.Style>
+                          <TextBlock Text="{Binding Tile.DisplayValueString}" FontFamily="Consolas" FontWeight="Bold" FontSize="26" Foreground="#FFFFFF" HorizontalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="{Binding Tile.DeviationString}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,4,0,0" HorizontalAlignment="Center" />
+                      </StackPanel>
+
+                      <!-- Format 5: Compact Pill -->
+                      <Border CornerRadius="5" Padding="12,6" Visibility="{Binding IsPill, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Border.Style>
+                          <Style TargetType="Border">
+                            <Setter Property="Background" Value="#1A7F37" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Tile.Status}" Value="Warning">
+                                <Setter Property="Background" Value="#D97706" />
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding Tile.Status}" Value="Reject">
+                                <Setter Property="Background" Value="#CF222E" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Border.Style>
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{Binding Tile.Name}" FontSize="14" FontWeight="Bold" Foreground="#E2E8F0" VerticalAlignment="Center" Margin="0,0,10,0" />
+                          <TextBlock Text="{Binding Tile.DisplayValueString}" FontFamily="Consolas" FontWeight="Bold" FontSize="16" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Border>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Draggable Callout Target Dots (above cards so always draggable) -->
+            <ItemsControl ItemsSource="{Binding ProbeOverlays}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <Canvas />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ContentPresenter">
+                  <Setter Property="Canvas.Left" Value="{Binding TargetCanvasX}" />
+                  <Setter Property="Canvas.Top" Value="{Binding TargetCanvasY}" />
+                </Style>
+              </ItemsControl.ItemContainerStyle>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Ellipse Width="14" Height="14"
+                           Margin="-7,-7,0,0"
+                           Fill="#EF4444"
+                           Stroke="#FFFFFF"
+                           StrokeThickness="2"
+                           Cursor="Hand"
+                           ToolTip="Drag target point onto part feature"
+                           helpers:OverlayDragHelper.IsTargetDraggable="{Binding DataContext.IsEditingDrawingLayout, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                           Visibility="{Binding HasPointer, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <!-- Floating Visual Gauge Setup Panel (hidden during normal gauging) -->
+            <Border HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Margin="12"
+                    Width="310"
+                    Background="{DynamicResource BrushSurface}"
+                    BorderBrush="{DynamicResource BrushRailBackground}"
+                    BorderThickness="1.5"
+                    CornerRadius="6"
+                    Padding="14"
+                    Visibility="{Binding IsVisualGaugeSetupOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+              <Border.Effect>
+                <DropShadowEffect ShadowDepth="3" BlurRadius="10" Opacity="0.25" />
+              </Border.Effect>
+              <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                  <TextBlock Text="VISUAL GAUGE SETUP" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource BrushAccent}" VerticalAlignment="Center" />
+                  <Button DockPanel.Dock="Right"
+                          Command="{Binding CloseVisualGaugeSetupCommand}"
+                          Content="Done"
+                          Height="24"
+                          Padding="12,0"
+                          Background="{DynamicResource BrushAccent}"
+                          Foreground="White"
+                          FontWeight="SemiBold"
+                          FontSize="11"
+                          HorizontalAlignment="Right" />
+                </DockPanel>
+
+                <TextBlock Text="Part Program" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,3" />
+                <ComboBox ItemsSource="{Binding AvailableParts}"
+                          SelectedItem="{Binding SelectedPart}"
+                          DisplayMemberPath="Name"
+                          Height="28"
+                          Margin="0,0,0,10"
+                          FontSize="11" />
+
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Button Grid.Column="0"
+                          Command="{Binding UploadPartImageCommand}"
+                          Content="Upload Drawing / Image..."
+                          Height="28"
+                          Margin="0,0,6,0"
+                          Background="{DynamicResource BrushAccent}"
+                          Foreground="White"
+                          FontWeight="SemiBold"
+                          FontSize="11" />
+                  <Button Grid.Column="1"
+                          Command="{Binding ClearPartImageCommand}"
+                          Content="Clear"
+                          Height="28"
+                          Padding="10,0"
+                          FontSize="11" />
+                </Grid>
+
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="105" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                    <TextBlock Text="Probe / Dimension" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,3" />
+                    <ComboBox ItemsSource="{Binding AvailableOverlayCharacteristics}"
+                              SelectedItem="{Binding SelectedOverlayCharacteristic}"
+                              DisplayMemberPath="Name"
+                              Height="28"
+                              FontSize="11" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1">
+                    <TextBlock Text="Format" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,3" />
+                    <ComboBox ItemsSource="{Binding AvailableOverlayFormats}"
+                              SelectedItem="{Binding SelectedOverlayFormat}"
+                              Height="28"
+                              FontSize="11" />
+                  </StackPanel>
+                </Grid>
+
+                <Button Command="{Binding AddProbeOverlayCommand}"
+                        IsEnabled="{Binding CanAddProbeOverlay}"
+                        Content="+ Place Probe on Drawing"
+                        Height="28"
+                        Margin="0,0,0,10"
+                        FontWeight="SemiBold"
+                        FontSize="11" />
+
+                <CheckBox IsChecked="{Binding IsEditingDrawingLayout}"
+                          Content="Allow Dragging &amp; Pin Editing"
+                          FontSize="11"
+                          FontWeight="SemiBold"
+                          Margin="0,0,0,10" />
+
+                <TextBlock Text="Placed Probes" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,4" />
+                <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding ProbeOverlays}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                              BorderBrush="{DynamicResource BrushBorder}"
+                              BorderThickness="1"
+                              CornerRadius="4"
+                              Padding="6,4"
+                              Margin="0,0,0,4">
+                        <StackPanel>
+                          <DockPanel>
+                            <Button DockPanel.Dock="Right"
+                                    Content="×"
+                                    Command="{Binding DataContext.RemoveProbeOverlayCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}"
+                                    Width="20" Height="20"
+                                    Padding="0"
+                                    FontWeight="Bold"
+                                    Foreground="{DynamicResource BrushDanger}"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    ToolTip="Remove Probe" />
+                            <CheckBox DockPanel.Dock="Right"
+                                      IsChecked="{Binding HasPointer}"
+                                      Content="Pin"
+                                      FontSize="10"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,6,0"
+                                      ToolTip="Show callout pointer line to part feature" />
+                            <ComboBox DockPanel.Dock="Right"
+                                      ItemsSource="{Binding DataContext.AvailableOverlayFormats, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                      SelectedItem="{Binding VisualFormat, Mode=TwoWay}"
+                                      Width="82"
+                                      Height="22"
+                                      FontSize="10"
+                                      Margin="0,0,6,0"
+                                      Padding="4,1" />
+                            <TextBlock Text="{Binding Tile.Name}"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource BrushTextPrimary}"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                          </DockPanel>
+                          <DockPanel Margin="0,4,0,0">
+                            <TextBlock DockPanel.Dock="Left" Text="Size:" FontSize="10" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Scale, StringFormat='{}{0:P0}'}" FontSize="10" FontFamily="Consolas" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center" Width="36" TextAlignment="Right" />
+                            <Slider Minimum="0.5" Maximum="2.0" TickFrequency="0.25" IsSnapToTickEnabled="True" TickPlacement="BottomRight" Value="{Binding Scale, Mode=TwoWay}" VerticalAlignment="Center" />
+                          </DockPanel>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                </ScrollViewer>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
   </DataTemplate>
 
   <!-- Charts View -->
@@ -2717,15 +3696,15 @@
     </Grid>
   </DataTemplate>
 
-  <!-- Parts View (Solartron Orbit GCS Inspired Part Configuration & Screen Layout) -->
+  <!-- Parts View (SPIN GCS Inspired Part Configuration & Screen Layout) -->
   <DataTemplate DataType="{x:Type vm:PartsViewModel}">
     <Grid Margin="12">
       <Grid.RowDefinitions>
         <!-- Row 0: Part Program Selection & Name Strip -->
         <RowDefinition Height="Auto" />
-        <!-- Row 1: Orbit GCS Part Configuration Main View (Sidebar + Content Card) -->
+        <!-- Row 1: Spin GCS Part Configuration Main View (Sidebar + Content Card) -->
         <RowDefinition Height="*" />
-        <!-- Row 2: Bottom Orbit GCS Navigation & Action Bar -->
+        <!-- Row 2: Bottom Spin GCS Navigation & Action Bar -->
         <RowDefinition Height="46" />
       </Grid.RowDefinitions>
 
@@ -2785,7 +3764,7 @@
         </Grid>
       </Border>
 
-      <!-- Row 1: Orbit GCS Part Configuration Main Frame -->
+      <!-- Row 1: Spin GCS Part Configuration Main Frame -->
       <Border Grid.Row="1" Background="#ECEFF1" BorderBrush="#BDBDBD" BorderThickness="1" Padding="16">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -2857,8 +3836,8 @@
                         <ColumnDefinition Width="*" />
                       </Grid.ColumnDefinitions>
 
-                      <Border Grid.Column="0" Background="#0000FF" Height="38" Padding="12,0" CornerRadius="2">
-                        <TextBlock Text="Vertical Bars" Foreground="#FFFFFF" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Border Grid.Column="0" Background="{DynamicResource BrushSurfaceSecondary}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Height="38" Padding="12,0" CornerRadius="4">
+                        <TextBlock Text="Vertical Bars" Foreground="{DynamicResource BrushTextPrimary}" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
 
                       <TextBox Grid.Column="1" Text="{Binding VerticalBarsReadoutCount, UpdateSourceTrigger=PropertyChanged}"
@@ -2882,14 +3861,14 @@
                         <ColumnDefinition Width="*" />
                       </Grid.ColumnDefinitions>
 
-                      <Border Grid.Column="0" Background="#0000FF" Height="38" Padding="12,0" CornerRadius="2">
-                        <TextBlock Text="Horizontal Bars" Foreground="#FFFFFF" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Border Grid.Column="0" Background="{DynamicResource BrushSurfaceSecondary}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Height="38" Padding="12,0" CornerRadius="4">
+                        <TextBlock Text="Horizontal Bars" Foreground="{DynamicResource BrushTextPrimary}" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
 
                       <TextBox Grid.Column="1" Text="{Binding HorizontalBarsReadoutCount, UpdateSourceTrigger=PropertyChanged}"
                                FontFamily="Consolas" FontWeight="Bold" FontSize="16" Height="38"
                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                               BorderBrush="#9E9E9E" BorderThickness="1" Margin="4,0" />
+                              BorderBrush="#9E9E9E" BorderThickness="1" Margin="4,0" />
 
                       <Button Grid.Column="2" Command="{Binding IncrementHorizontalBarsCommand}" Content="▲" Height="38" FontSize="11" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,0,2,0" />
                       <Button Grid.Column="3" Command="{Binding DecrementHorizontalBarsCommand}" Content="▼" Height="38" FontSize="11" Background="#E0E0E0" BorderBrush="#BDBDBD" BorderThickness="1" />
@@ -2907,8 +3886,8 @@
                         <ColumnDefinition Width="*" />
                       </Grid.ColumnDefinitions>
 
-                      <Border Grid.Column="0" Background="#0000FF" Height="38" Padding="12,0" CornerRadius="2">
-                        <TextBlock Text="Readout" Foreground="#FFFFFF" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Border Grid.Column="0" Background="{DynamicResource BrushSurfaceSecondary}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Height="38" Padding="12,0" CornerRadius="4">
+                        <TextBlock Text="Readout" Foreground="{DynamicResource BrushTextPrimary}" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
 
                       <TextBox Grid.Column="1" Text="{Binding NumericReadoutCount, UpdateSourceTrigger=PropertyChanged}"
@@ -2960,7 +3939,11 @@
                 <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
                   <StackPanel>
                     <TextBlock Text="Inspection Data Logs" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,12" />
-                    <TextBlock Text="All part inspection logs and batch runs are indexed in the Reports and Audit modules." FontSize="11" Foreground="#616161" Margin="0,0,0,10" />
+                    <TextBlock Text="All part inspection logs and batch runs are indexed in the Reports and Audit modules." FontSize="11" Foreground="#616161" Margin="0,0,0,14" />
+                    <StackPanel Orientation="Horizontal">
+                      <Button Command="{Binding NavigateToReportsCommand}" Content="Open Reports" Height="30" Padding="14,0" FontSize="11" FontWeight="SemiBold" Background="#1976D2" Foreground="#FFFFFF" BorderThickness="0" Margin="0,0,8,0" />
+                      <Button Command="{Binding NavigateToAuditCommand}" Content="Open Audit Log" Height="30" Padding="14,0" FontSize="11" FontWeight="SemiBold" Background="#FAFAFA" Foreground="#212121" BorderBrush="#BDBDBD" BorderThickness="1" />
+                    </StackPanel>
                   </StackPanel>
                 </Border>
               </Grid>
@@ -2970,7 +3953,8 @@
                 <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
                   <StackPanel>
                     <TextBlock Text="Mastering &amp; Preset Calibration" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,12" />
-                    <TextBlock Text="Set master gauge block / ring standard values for nominal dimension mastering." FontSize="11" Foreground="#616161" Margin="0,0,0,10" />
+                    <TextBlock Text="Set master gauge block / ring standard values for nominal dimension mastering." FontSize="11" Foreground="#616161" Margin="0,0,0,14" />
+                    <Button Command="{Binding MasterAllFromPartsCommand}" Content="Master / Preset All &amp; Go to Gauge" HorizontalAlignment="Left" Height="30" Padding="14,0" FontSize="11" FontWeight="SemiBold" Background="#1976D2" Foreground="#FFFFFF" BorderThickness="0" />
                   </StackPanel>
                 </Border>
               </Grid>
@@ -2980,7 +3964,8 @@
                 <Border BorderBrush="#BDBDBD" BorderThickness="1" Background="#FFFFFF" Padding="20" HorizontalAlignment="Left" VerticalAlignment="Top" Width="680">
                   <StackPanel>
                     <TextBlock Text="Clear Mastering Offsets" FontWeight="Bold" FontSize="13" Foreground="#212121" Margin="0,0,0,12" />
-                    <TextBlock Text="Reset all transducers and dimensions back to factory raw calibration values." FontSize="11" Foreground="#616161" Margin="0,0,0,10" />
+                    <TextBlock Text="Reset all transducers and dimensions back to factory raw calibration values." FontSize="11" Foreground="#616161" Margin="0,0,0,14" />
+                    <Button Command="{Binding ClearMasteringFromPartsCommand}" Content="Clear Mastering (Abs All) &amp; Go to Gauge" HorizontalAlignment="Left" Height="30" Padding="14,0" FontSize="11" FontWeight="SemiBold" Background="#D32F2F" Foreground="#FFFFFF" BorderThickness="0" />
                   </StackPanel>
                 </Border>
               </Grid>
@@ -3002,13 +3987,13 @@
         </Grid>
       </Border>
 
-      <!-- Row 2: Bottom Orbit GCS Navigation Strip (System, Hardware, Dimensions, Formulas, Part, Save, Gauge) -->
+      <!-- Row 2: Bottom Spin GCS Navigation Strip (System, Hardware, Dimensions, Formulas, Part, Save, Gauge) -->
       <Border Grid.Row="2" Background="#D6D6D6" BorderBrush="#BDBDBD" BorderThickness="1" Margin="0,6,0,0" Padding="8,4">
         <DockPanel LastChildFill="False">
-          <!-- Left Orbit GCS System Tabs -->
+          <!-- Left Spin GCS System Tabs -->
           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Content="System" Width="80" Height="30" FontSize="11" Background="#ECEFF1" BorderBrush="#B0BEC5" BorderThickness="1" Margin="0,0,4,0" />
-            <Button Content="Hardware" Width="80" Height="30" FontSize="11" Background="#ECEFF1" BorderBrush="#B0BEC5" BorderThickness="1" Margin="0,0,4,0" />
+            <Button Command="{Binding NavigateToSystemCommand}" Content="System" Width="80" Height="30" FontSize="11" Background="#ECEFF1" BorderBrush="#B0BEC5" BorderThickness="1" Margin="0,0,4,0" />
+            <Button Command="{Binding NavigateToHardwareCommand}" Content="Hardware" Width="80" Height="30" FontSize="11" Background="#ECEFF1" BorderBrush="#B0BEC5" BorderThickness="1" Margin="0,0,4,0" />
             <Button Command="{Binding OpenDimensionsEditorCommand}" Content="Dimensions" Width="90" Height="30" FontSize="11" Background="#ECEFF1" BorderBrush="#1976D2" BorderThickness="1.5" Foreground="#1976D2" FontWeight="SemiBold" Margin="0,0,4,0" />
             <Button Command="{Binding OpenDimensionsEditorCommand}" Content="Formulas" Width="80" Height="30" FontSize="11" Background="#ECEFF1" BorderBrush="#B0BEC5" BorderThickness="1" Margin="0,0,4,0" />
             <Button Content="Part" Width="80" Height="30" FontSize="11" Background="#FFFFFF" BorderBrush="#1565C0" BorderThickness="1.5" Foreground="#1565C0" FontWeight="Bold" Margin="0,0,4,0" />
@@ -3062,6 +4047,7 @@
                     Content="Refresh Channels"
                     Margin="0,0,8,0" />
             <Button Command="{Binding StartWizardCommand}"
+                    IsEnabled="{Binding CanCalibrate}"
                     Style="{DynamicResource IndustrialPrimaryButtonStyle}"
                     MinHeight="38"
                     Padding="16,6"
@@ -3071,7 +4057,7 @@
       </Border>
 
       <!-- Main Workspace: Split between Channel Status Overview and Wizard / Quick Zero -->
-      <Grid Grid.Row="1">
+      <Grid Grid.Row="1" IsEnabled="{Binding CanCalibrate}">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="460" />
           <ColumnDefinition Width="*" />
@@ -3836,15 +4822,15 @@
                       <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Live Engineering Value:" Foreground="{DynamicResource BrushTextSecondary}" />
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Live Engineering Value:" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,12,0" />
                     <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SignalTestValue}" FontFamily="{DynamicResource MonospaceFontFamily}" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" />
 
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Status:" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,6,0,0" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SignalTestStatus}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent}" Margin="0,6,0,0" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Status:" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,6,12,0" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SignalTestStatus}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent}" Margin="0,6,0,0" />
                   </Grid>
                 </StackPanel>
               </Border>
@@ -4183,120 +5169,242 @@
           <ColumnDefinition Width="4*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Left Column: User Management -->
-        <Border Grid.Column="0"
-                Background="{DynamicResource BrushSurface}"
-                BorderBrush="{DynamicResource BrushBorder}"
-                BorderThickness="1"
-                CornerRadius="6"
-                Padding="16"
-                Margin="0,0,12,0">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="*" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
+        <!-- Left Column: Session / Login & User Management -->
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,12,0">
+          <Border Background="{DynamicResource BrushSurface}"
+                  BorderBrush="{DynamicResource BrushBorder}"
+                  BorderThickness="1"
+                  CornerRadius="6"
+                  Padding="16">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
 
-            <DockPanel Grid.Row="0" Margin="0,0,0,12">
-              <TextBlock Text="USER ACCOUNTS &amp; ROLES" FontWeight="Bold" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
-              <Button DockPanel.Dock="Right" Content="Refresh Users" Command="{Binding LoadUsersCommand}" Height="26" Padding="8,0" />
-            </DockPanel>
+              <!-- Switch User & Change Password Card -->
+              <Border Grid.Row="0"
+                      Background="{DynamicResource BrushSurfaceSecondary}"
+                      CornerRadius="4"
+                      Padding="12"
+                      Margin="0,0,0,12">
+                <StackPanel>
+                  <DockPanel Margin="0,0,0,8">
+                    <TextBlock Text="ACTIVE SESSION &amp; PASSWORD" FontWeight="Bold" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding CurrentUserDisplay}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent}" HorizontalAlignment="Right" />
+                  </DockPanel>
 
-            <DataGrid Grid.Row="1"
-                      ItemsSource="{Binding Users}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      HeadersVisibility="Column"
-                      GridLinesVisibility="Horizontal"
-                      HorizontalGridLinesBrush="{DynamicResource BrushBorder}"
-                      Background="Transparent"
-                      BorderThickness="0">
-              <DataGrid.Columns>
-                <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="50" />
-                <DataGridTextColumn Header="Username" Binding="{Binding Name}" Width="140" FontWeight="SemiBold" />
-                <DataGridTextColumn Header="Role" Binding="{Binding Role}" Width="100" />
-                <DataGridCheckBoxColumn Header="Active" Binding="{Binding IsActive}" Width="70" />
-                <DataGridTemplateColumn Header="Action" Width="100">
-                  <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate>
-                      <Button Content="Toggle Active"
-                              Command="{Binding DataContext.ToggleUserActiveCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                              CommandParameter="{Binding}"
-                              Height="24"
-                              Padding="4,0"
-                              FontSize="{DynamicResource FontSizeCaption}" />
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-              </DataGrid.Columns>
-            </DataGrid>
+                  <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                      <TextBlock Text="Username" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,3" />
+                      <TextBox Text="{Binding LoginUsername, UpdateSourceTrigger=PropertyChanged}" ToolTip="Username to Sign In" Height="28" VerticalContentAlignment="Center" Padding="6,0">
+                        <TextBox.InputBindings>
+                          <KeyBinding Key="Return" Command="{Binding SwitchUserCommand}" />
+                        </TextBox.InputBindings>
+                      </TextBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                      <TextBlock Text="Password" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,3" />
+                      <PasswordBox helpers:PasswordBoxHelper.BindPassword="True" helpers:PasswordBoxHelper.BoundPassword="{Binding LoginPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="Password" Height="28" VerticalContentAlignment="Center" Padding="6,0">
+                        <PasswordBox.InputBindings>
+                          <KeyBinding Key="Return" Command="{Binding SwitchUserCommand}" />
+                        </PasswordBox.InputBindings>
+                      </PasswordBox>
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Switch User" Command="{Binding SwitchUserCommand}" Height="28" Padding="12,0" VerticalAlignment="Bottom" />
+                  </Grid>
 
-            <!-- New User Form -->
-            <Border Grid.Row="2"
-                    Background="{DynamicResource BrushSurfaceSecondary}"
-                    CornerRadius="4"
-                    Padding="12"
-                    Margin="0,12,0,0">
-              <StackPanel>
-                <TextBlock Text="Create New User" FontWeight="SemiBold" Margin="0,0,0,8" />
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <TextBox Grid.Column="0" Text="{Binding NewUsername, UpdateSourceTrigger=PropertyChanged}" Height="28" VerticalContentAlignment="Center" Margin="0,0,8,0" />
-                  <TextBox Grid.Column="1" Text="{Binding NewPassword, UpdateSourceTrigger=PropertyChanged}" Height="28" VerticalContentAlignment="Center" Margin="0,0,8,0" />
-                  <Button Grid.Column="2" Content="Add User" Command="{Binding CreateUserCommand}" Height="28" Padding="12,0" Background="{DynamicResource BrushAccent}" Foreground="White" />
-                </Grid>
-                <TextBlock Text="Enter Username and initial password. Password will be hashed using Argon2id." FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,4,0,0" />
+                  <TextBlock Text="{Binding SessionStatusMessage}"
+                             FontSize="{DynamicResource FontSizeCaption}"
+                             FontWeight="SemiBold"
+                             Margin="0,0,0,8"
+                             TextWrapping="Wrap">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Setter Property="Foreground" Value="{DynamicResource BrushStatusOk}" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding SessionStatusMessage}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding IsSessionStatusError}" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource BrushDanger}" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                      <TextBlock Text="Current Password" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,3" />
+                      <PasswordBox helpers:PasswordBoxHelper.BindPassword="True" helpers:PasswordBoxHelper.BoundPassword="{Binding OldPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="Current Password" Height="28" VerticalContentAlignment="Center" Padding="6,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                      <TextBlock Text="New Password" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,3" />
+                      <PasswordBox helpers:PasswordBoxHelper.BindPassword="True" helpers:PasswordBoxHelper.BoundPassword="{Binding NewAccountPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="New Password" Height="28" VerticalContentAlignment="Center" Padding="6,0" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Change Password" Command="{Binding ChangePasswordCommand}" Height="28" Padding="10,0" VerticalAlignment="Bottom" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <!-- Access Management Launcher (Admin / Developer Only) -->
+              <Border Grid.Row="1"
+                      Background="{DynamicResource BrushSurfaceSecondary}"
+                      CornerRadius="4"
+                      Padding="12"
+                      Visibility="{Binding IsAdmin, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <DockPanel LastChildFill="False">
+                  <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <TextBlock Text="ACCESS MANAGEMENT" FontWeight="Bold" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+                    <TextBlock Text="Manage user accounts, roles, and feature permissions in a dedicated window." FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,2,0,0" />
+                  </StackPanel>
+                  <Button DockPanel.Dock="Right"
+                          Content="Open Access Management..."
+                          Command="{Binding OpenAccessManagementCommand}"
+                          Height="30"
+                          Padding="14,0"
+                          Background="{DynamicResource BrushAccent}"
+                          Foreground="White"
+                          FontWeight="SemiBold"
+                          VerticalAlignment="Center" />
+                </DockPanel>
+              </Border>
+            </Grid>
+          </Border>
+        </ScrollViewer>
+
+        <!-- Right Column: Defaults, Policies, Database Backup & Diagnostics -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Margin="12,0,0,0">
+          <Border Background="{DynamicResource BrushSurface}"
+                  BorderBrush="{DynamicResource BrushBorder}"
+                  BorderThickness="1"
+                  CornerRadius="6"
+                  Padding="16">
+            <StackPanel>
+              <StackPanel Visibility="{Binding CanSeeDefaultsSection, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <TextBlock Text="GLOBAL MEASUREMENT DEFAULTS &amp; POLICIES" FontWeight="Bold" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,8" />
+
+                <Border Background="{DynamicResource BrushSurfaceSecondary}" CornerRadius="4" Padding="12" Margin="0,0,0,14">
+                <StackPanel>
+                  <Grid Margin="0,0,0,8" IsEnabled="{Binding CanManageSettings}">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                      <TextBlock Text="Default Decimal Places" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,3" />
+                      <ComboBox ItemsSource="{Binding AvailableDecimalPlaces}" SelectedItem="{Binding DefaultDecimalPlaces}" Height="28" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="Default Units" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,3" />
+                      <ComboBox ItemsSource="{Binding AvailableUnits}" SelectedItem="{Binding DefaultUnits}" Height="28" />
+                    </StackPanel>
+                  </Grid>
+
+                  <Grid Margin="0,0,0,8" IsEnabled="{Binding CanManageSettings}">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                      <TextBlock Text="Default Shift" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,3" />
+                      <TextBox Text="{Binding DefaultShift, UpdateSourceTrigger=PropertyChanged}" Height="28" VerticalContentAlignment="Center" Padding="6,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="Default Display Mode" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,3" />
+                      <ComboBox ItemsSource="{Binding AvailableDisplayModes}" SelectedItem="{Binding DefaultDisplayMode}" Height="28" />
+                    </StackPanel>
+                  </Grid>
+
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0" Visibility="{Binding CanCalibrate, Converter={StaticResource BooleanToVisibilityConverter}}">
+                      <TextBlock Text="Calibration Expiry (Days)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,3" />
+                      <ComboBox ItemsSource="{Binding AvailableExpiryDays}" SelectedItem="{Binding CalibrationExpiryDays}" Height="28" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Save Defaults" Command="{Binding SavePreferencesCommand}" Height="28" Padding="14,0" VerticalAlignment="Bottom" Background="{DynamicResource BrushAccent}" Foreground="White" FontWeight="SemiBold" />
+                  </Grid>
+
+                  <CheckBox Content="Auto-Backup Database on Exit" IsChecked="{Binding AutoBackupOnExit}" IsEnabled="{Binding CanManageSettings}" FontSize="{DynamicResource FontSizeCaption}" Margin="0,4,0,4" />
+                  <CheckBox Content="Enable Audio / Visual Reject Alert" IsChecked="{Binding RejectAlertEnabled}" IsEnabled="{Binding CanManageSettings}" FontSize="{DynamicResource FontSizeCaption}" />
+                </StackPanel>
+              </Border>
               </StackPanel>
-            </Border>
-          </Grid>
-        </Border>
 
-        <!-- Right Column: Database Backup & System Diagnostics -->
-        <Border Grid.Column="1"
-                Background="{DynamicResource BrushSurface}"
-                BorderBrush="{DynamicResource BrushBorder}"
-                BorderThickness="1"
-                CornerRadius="6"
-                Padding="16"
-                Margin="12,0,0,0">
-          <StackPanel>
-            <TextBlock Text="DATABASE BACKUP &amp; MAINTENANCE" FontWeight="Bold" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+              <StackPanel Visibility="{Binding CanManageSettings, Converter={StaticResource BooleanToVisibilityConverter}}">
+              <TextBlock Text="DATABASE BACKUP &amp; DIAGNOSTICS" FontWeight="Bold" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,8" />
 
-            <Border Background="{DynamicResource BrushSurfaceSecondary}" CornerRadius="4" Padding="12" Margin="0,8,0,16">
-              <StackPanel>
-                <TextBlock Text="Online Database Snapshot" FontWeight="SemiBold" />
-                <TextBlock Text="Creates an atomic SQLite snapshot via VACUUM INTO into the Backups directory." FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,2,0,8" />
-                <Button Content="Backup Database Now" Command="{Binding BackupDatabaseNowCommand}" Height="32" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding BackupStatus}" Margin="0,6,0,0" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+              <Border Background="{DynamicResource BrushSurfaceSecondary}" CornerRadius="4" Padding="12" Margin="0,0,0,12">
+                <StackPanel>
+                  <TextBlock Text="Online Database Snapshot" FontWeight="SemiBold" />
+                  <TextBlock Text="Creates an atomic SQLite snapshot via VACUUM INTO into the Backups directory." TextWrapping="Wrap" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,2,0,8" />
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <Button Content="Backup Database Now" Command="{Binding BackupDatabaseNowCommand}" Height="30" Padding="10,0" FontWeight="SemiBold" Margin="0,0,6,0" />
+                    <Button Content="Verify Integrity" Command="{Binding CheckIntegrityCommand}" Height="30" Padding="10,0" FontWeight="SemiBold" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal">
+                    <Button Content="Open Backups" Command="{Binding OpenBackupsFolderCommand}" Height="26" Padding="8,0" Margin="0,0,6,0" FontSize="{DynamicResource FontSizeCaption}" />
+                    <Button Content="Open Reports" Command="{Binding OpenReportsFolderCommand}" Height="26" Padding="8,0" Margin="0,0,6,0" FontSize="{DynamicResource FontSizeCaption}" />
+                    <Button Content="Open Logs" Command="{Binding OpenLogsFolderCommand}" Height="26" Padding="8,0" FontSize="{DynamicResource FontSizeCaption}" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding BackupStatus}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+                  <TextBlock Text="{Binding IntegrityStatus}" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="{DynamicResource FontSizeCaption}" FontWeight="Bold" Foreground="{DynamicResource BrushStatusOk}" />
+                </StackPanel>
+              </Border>
+
+              <TextBlock Text="SYSTEM ENVIRONMENT" FontWeight="Bold" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,4,0,4" />
+              <TextBlock Text="{Binding DatabasePath, StringFormat='Database: {0}'}" TextWrapping="Wrap" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+              <TextBlock Text="{Binding DatabaseSizeText, StringFormat='Database Size: {0}'}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
+              <TextBlock Text="Framework: .NET 8.0 LTS (x64 Windows) | Argon2id | QuestPDF" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
               </StackPanel>
-            </Border>
 
-            <Border Background="{DynamicResource BrushSurfaceSecondary}" CornerRadius="4" Padding="12" Margin="0,0,0,16">
-              <StackPanel>
-                <TextBlock Text="Database Integrity Verification" FontWeight="SemiBold" />
-                <TextBlock Text="Executes PRAGMA integrity_check to verify page allocation and B-tree consistency." FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,2,0,8" />
-                <Button Content="Verify Integrity" Command="{Binding CheckIntegrityCommand}" Height="32" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding IntegrityStatus}" Margin="0,6,0,0" FontSize="{DynamicResource FontSizeCaption}" FontWeight="Bold" Foreground="{DynamicResource BrushStatusOk}" />
-              </StackPanel>
-            </Border>
-
-            <TextBlock Text="SYSTEM ENVIRONMENT" FontWeight="Bold" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,8,0,4" />
-            <TextBlock Text="Framework: .NET 8.0 LTS (x64 Windows)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
-            <TextBlock Text="Storage Engine: SQLite + EF Core (Repository Pattern)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
-            <TextBlock Text="Password Cryptography: Argon2id (Konscious)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
-            <TextBlock Text="Reporting Engine: QuestPDF (Community License)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" />
-          </StackPanel>
-        </Border>
+              <Border Background="{DynamicResource BrushSurfaceSecondary}"
+                      CornerRadius="4"
+                      Padding="12">
+                <Border.Style>
+                  <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding CanSeeDefaultsSection}" Value="False">
+                        <Setter Property="Visibility" Value="Visible" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Border.Style>
+                <StackPanel>
+                  <TextBlock Text="RESTRICTED ACCESS" FontWeight="Bold" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,4" />
+                  <TextBlock Text="System configuration, user management, and database diagnostics are restricted to Administrators or authorized users. Use Switch User on the left to sign in with an elevated account."
+                             TextWrapping="Wrap"
+                             FontSize="{DynamicResource FontSizeCaption}"
+                             Foreground="{DynamicResource BrushTextSecondary}" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
       </Grid>
 
       <!-- Status Bar -->
       <TextBlock Grid.Row="2"
                  Text="{Binding StatusMessage}"
+                 TextWrapping="Wrap"
                  FontSize="{DynamicResource FontSizeCaption}"
                  Foreground="{DynamicResource BrushTextSecondary}"
                  Margin="0,8,0,0" />

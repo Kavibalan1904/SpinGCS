@@ -51,7 +51,8 @@ public class AuthServiceTests : IDisposable
     [Fact]
     public async Task AuthenticateAsync_ValidCredentials_ReturnsUser()
     {
-        var user = await _service.CreateUserAsync("OperatorBob", "P@ss123", UserRole.Operator, currentUserId: 1);
+        var admin = await _service.CreateUserAsync("AdminUser", "AdminPass1", UserRole.Admin, currentUserId: 1);
+        var user = await _service.CreateUserAsync("OperatorBob", "P@ss123", UserRole.Operator, currentUserId: admin.Id);
 
         var authenticated = await _service.AuthenticateAsync("OperatorBob", "P@ss123");
         authenticated.Should().NotBeNull();
@@ -63,7 +64,7 @@ public class AuthServiceTests : IDisposable
         wrongPass.Should().BeNull();
 
         // Inactive user fails
-        await _service.SetUserActiveStatusAsync(user.Id, false, currentUserId: 1);
+        await _service.SetUserActiveStatusAsync(user.Id, false, currentUserId: admin.Id);
         var inactive = await _service.AuthenticateAsync("OperatorBob", "P@ss123");
         inactive.Should().BeNull();
     }
@@ -71,9 +72,10 @@ public class AuthServiceTests : IDisposable
     [Fact]
     public async Task CreateUserAsync_DuplicateUsername_ThrowsInvalidOperationException()
     {
-        await _service.CreateUserAsync("UniqueUser", "P@ss123", UserRole.Supervisor, currentUserId: 1);
+        var admin = await _service.CreateUserAsync("AdminUser", "AdminPass1", UserRole.Admin, currentUserId: 1);
+        await _service.CreateUserAsync("UniqueUser", "P@ss123", UserRole.Supervisor, currentUserId: admin.Id);
 
-        var act = async () => await _service.CreateUserAsync("UniqueUser", "AnotherPass", UserRole.Operator, currentUserId: 1);
+        var act = async () => await _service.CreateUserAsync("UniqueUser", "AnotherPass", UserRole.Operator, currentUserId: admin.Id);
         await act.Should().ThrowAsync<InvalidOperationException>();
     }
 
@@ -122,6 +124,127 @@ public class AuthServiceTests : IDisposable
 
         // Inactive users always fail
         _service.HasRole(inactive, UserRole.Operator).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task NonAdminUser_CannotManageUsers_ThrowsUnauthorizedAccessException()
+    {
+        var admin = await _service.CreateUserAsync("AdminUser", "AdminPass1", UserRole.Admin, currentUserId: 1);
+        var op = await _service.CreateUserAsync("OperatorBob", "P@ss123", UserRole.Operator, currentUserId: admin.Id);
+
+        var createAct = async () => await _service.CreateUserAsync("AnotherUser", "P@ss123", UserRole.Operator, currentUserId: op.Id);
+        await createAct.Should().ThrowAsync<UnauthorizedAccessException>();
+
+        var toggleAct = async () => await _service.SetUserActiveStatusAsync(admin.Id, false, currentUserId: op.Id);
+        await toggleAct.Should().ThrowAsync<UnauthorizedAccessException>();
+
+        var deleteAct = async () => await _service.DeleteUserAsync(admin.Id, currentUserId: op.Id);
+        await deleteAct.Should().ThrowAsync<UnauthorizedAccessException>();
+    }
+
+    [Fact]
+    public async Task CreateUserWithPermissions_And_UpdateUserPermissions_WorksForAdminAndDeveloper()
+    {
+        var admin = await _service.CreateUserAsync("AdminUser", "AdminPass1", UserRole.Admin, currentUserId: 1);
+
+        // Neither Operator nor Admin has calibration permission by default
+        var opDefault = await _service.CreateUserAsync("OpDefault", "Pass123!", UserRole.Operator, currentUserId: admin.Id);
+        _service.HasPermission(opDefault, PermissionKind.Calibrate).Should().BeFalse();
+        _service.HasPermission(admin, PermissionKind.Calibrate).Should().BeFalse();
+
+        // Admin can grant non-calibration permissions (Parts, Reports) at creation time
+        var customPerms = new UserPermissionSet(
+            CanCalibrate: false,
+            CanManageParts: true,
+            CanManageDevices: false,
+            CanExportReports: true,
+            CanViewAudit: false,
+            CanManageSettings: false);
+        var opParts = await _service.CreateUserAsync("OpParts", "Pass123!", UserRole.Operator, currentUserId: admin.Id, customPerms);
+        _service.HasPermission(opParts, PermissionKind.Calibrate).Should().BeFalse();
+        _service.HasPermission(opParts, PermissionKind.ManageParts).Should().BeTrue();
+        _service.HasPermission(opParts, PermissionKind.ManageDevices).Should().BeFalse();
+        _service.HasPermission(opParts, PermissionKind.ManageSettings).Should().BeFalse();
+
+        // Non-Developer Admin cannot grant Calibration permission
+        var adminGrantCalAct = async () => await _service.UpdateUserPermissionsAsync(
+            opDefault.Id,
+            new UserPermissionSet(CanCalibrate: true),
+            currentUserId: admin.Id);
+        await adminGrantCalAct.Should().ThrowAsync<UnauthorizedAccessException>();
+
+        // Admin can update non-calibration permissions later
+        bool updated = await _service.UpdateUserPermissionsAsync(
+            opDefault.Id,
+            new UserPermissionSet(CanManageParts: true, CanManageDevices: true),
+            currentUserId: admin.Id);
+        updated.Should().BeTrue();
+        _service.HasPermission(opDefault, PermissionKind.ManageParts).Should().BeTrue();
+        _service.HasPermission(opDefault, PermissionKind.ManageDevices).Should().BeTrue();
+
+        // Non-admin cannot update permissions
+        var nonAdminAct = async () => await _service.UpdateUserPermissionsAsync(opDefault.Id, UserPermissionSet.All, currentUserId: opParts.Id);
+        await nonAdminAct.Should().ThrowAsync<UnauthorizedAccessException>();
+    }
+
+    [Fact]
+    public async Task DatabaseInitializer_SeedsDeveloperUserWithStrongPasswordAndAllPermissions()
+    {
+        await DatabaseInitializer.InitializeAsync(_db);
+
+        var dev = await _service.AuthenticateAsync("Developer", "Dev@SpinGcs#2026!");
+        dev.Should().NotBeNull();
+        dev!.Role.Should().Be(UserRole.Admin);
+        dev.IsActive.Should().BeTrue();
+        _service.HasPermission(dev, PermissionKind.Calibrate).Should().BeTrue();
+        _service.HasPermission(dev, PermissionKind.ManageSettings).Should().BeTrue();
+
+        var admin = await _service.AuthenticateAsync("Administrator", "admin");
+        admin.Should().NotBeNull();
+        _service.HasPermission(admin, PermissionKind.Calibrate).Should().BeFalse();
+
+        var defaultOp = await _service.AuthenticateAsync("Operator", "operator");
+        defaultOp.Should().NotBeNull();
+        defaultOp!.Role.Should().Be(UserRole.Operator);
+        _service.HasPermission(defaultOp, PermissionKind.Calibrate).Should().BeFalse();
+        _service.HasPermission(defaultOp, PermissionKind.ManageSettings).Should().BeFalse();
+
+        // Admin has control over Operator (non-calibration permissions)
+        bool opUpdated = await _service.UpdateUserPermissionsAsync(
+            defaultOp.Id,
+            new UserPermissionSet(CanManageParts: true, CanExportReports: true),
+            currentUserId: admin!.Id);
+        opUpdated.Should().BeTrue();
+        _service.HasPermission(defaultOp, PermissionKind.ManageParts).Should().BeTrue();
+
+        // Developer can grant Calibration permission to Administrator or Operator
+        bool devGranted = await _service.UpdateUserPermissionsAsync(
+            admin.Id,
+            UserPermissionSet.All,
+            currentUserId: dev.Id);
+        devGranted.Should().BeTrue();
+        _service.HasPermission(admin, PermissionKind.Calibrate).Should().BeTrue();
+
+        // Admin cannot create another Admin account
+        var adminCreateAdminAct = async () => await _service.CreateUserAsync("SecondAdmin", "Pass123!", UserRole.Admin, currentUserId: admin.Id);
+        await adminCreateAdminAct.Should().ThrowAsync<UnauthorizedAccessException>();
+
+        // Administrator cannot modify, deactivate, or delete Developer
+        var modifyDevAct = async () => await _service.UpdateUserPermissionsAsync(dev.Id, UserPermissionSet.All, currentUserId: admin.Id);
+        await modifyDevAct.Should().ThrowAsync<UnauthorizedAccessException>();
+
+        var deactivateDevAct = async () => await _service.SetUserActiveStatusAsync(dev.Id, false, currentUserId: admin.Id);
+        await deactivateDevAct.Should().ThrowAsync<UnauthorizedAccessException>();
+
+        var deleteDevAct = async () => await _service.DeleteUserAsync(dev.Id, currentUserId: admin.Id);
+        await deleteDevAct.Should().ThrowAsync<UnauthorizedAccessException>();
+
+        // Developer can re-activate Administrator if Administrator was deactivated
+        await _service.SetUserActiveStatusAsync(admin!.Id, false, currentUserId: dev.Id);
+        (await _service.AuthenticateAsync("Administrator", "admin")).Should().BeNull();
+
+        await _service.SetUserActiveStatusAsync(admin.Id, true, currentUserId: dev.Id);
+        (await _service.AuthenticateAsync("Administrator", "admin")).Should().NotBeNull();
     }
 
     public void Dispose()

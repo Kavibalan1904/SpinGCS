@@ -24,7 +24,7 @@ public record SubgroupCaptureResult(
 public interface IMeasurementService
 {
     Task<Batch?> GetActiveBatchAsync(CancellationToken ct = default);
-    Task<Batch> StartBatchAsync(int partId, string lot, string shift, int userId, CancellationToken ct = default);
+    Task<Batch> StartBatchAsync(int partId, string lot, string shift, int userId, string scannerId = "", CancellationToken ct = default);
     Task<Batch> EndBatchAsync(int batchId, int userId, CancellationToken ct = default);
 
     /// <summary>
